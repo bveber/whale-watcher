@@ -1,0 +1,25 @@
+# Whale Watch Log — Project Documentation
+
+An iPhone app for chronicling whale watching trips: log whale behaviors in real time during a trip, then review past trips.
+
+This folder is the source of truth for the project. All feature work and bugfixes flow through the spec-driven process defined in `WORKFLOW.md`.
+
+## Contents
+
+| File | Purpose |
+|------|---------|
+| `REQUIREMENTS.md` | Product requirements with stable IDs (FR-x, NFR-x). The canonical description of what the app does. |
+| `WORKFLOW.md` | The spec-driven development process: how features/bugfixes are proposed, planned, approved, implemented, and reviewed. |
+| `OPEN_QUESTIONS.md` | Decisions not yet made. Agents must not invent answers to these — ask or flag instead. |
+| `DECISIONS.md` | Log of resolved decisions (lightweight ADRs). When an open question is answered, it moves here. |
+| `specs/` | One spec file per feature or bugfix, produced via the workflow. |
+| `specs/templates/FEATURE_SPEC.md` | Template the agent fills out for a new feature. |
+| `specs/templates/BUGFIX_SPEC.md` | Template the agent fills out for a bugfix. |
+
+## Ground rules for AI coding agents
+
+1. Read `REQUIREMENTS.md`, `OPEN_QUESTIONS.md`, and `DECISIONS.md` before planning any task.
+2. Never implement anything without an approved spec (see `WORKFLOW.md`).
+3. Reference requirement IDs (e.g., FR-12) in specs, commits, and PR descriptions.
+4. If a task touches an item in `OPEN_QUESTIONS.md`, surface it in the spec's "Open questions / assumptions" section rather than silently deciding.
+5. Keep specs and requirements in sync: if an implementation changes behavior, the PR must include the corresponding edit to `REQUIREMENTS.md`.

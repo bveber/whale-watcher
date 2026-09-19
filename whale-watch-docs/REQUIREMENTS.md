@@ -1,0 +1,106 @@
+# Whale Watch Log — Product Requirements
+
+Status: v0.1 (initial draft)
+Owner: Project owner (human)
+Last updated: 2026-09-19
+
+Requirement IDs are stable. Do not renumber; deprecate with a strikethrough note and add new IDs at the end of each section.
+
+---
+
+## 1. Product overview
+
+Whale Watch Log is an iOS (iPhone) app for passengers on whale watching trips. The user opens the app while waiting for the boat (or shortly after boarding), starts a trip log, records whale behaviors in real time with one-tap buttons, optionally annotates entries, and ends the trip. Later, they review past trips and drill into the behaviors recorded on each.
+
+Primary usage context: outdoors, on a moving boat, bright sunlight, potentially wet hands, potentially no cell signal. Speed and one-handed operation matter more than density of information.
+
+### Personas
+- **Logger (primary):** a frequent whale watcher who wants a fast, low-friction way to record sightings as they happen.
+
+### Out of scope (v1)
+- Multi-user accounts, sharing, or social features
+- Photo/video capture
+- Export (CSV/share) — candidate for v2
+- iPad / Apple Watch targets
+
+GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each event with a coordinate at the moment it's logged — it does not include continuous route tracking/breadcrumbs, a map view, or geofencing.
+
+---
+
+## 2. Functional requirements
+
+### 2.1 Home screen
+
+- **FR-1** — On launch, the app shows a home screen with exactly two primary actions: **Log a trip** and **Review**.
+- **FR-2** — If a trip is currently in progress (started but not ended), the home screen surfaces a way to resume it directly (e.g., a "Resume trip" affordance). This does not replace the two primary actions.
+
+### 2.2 Trip setup (boat + time selection)
+
+- **FR-3** — Tapping **Log a trip** navigates to a boat selection screen with three options: **Kai**, **Aloha**, and **Other**.
+- **FR-4** — Selecting **Kai** shows Kai's pre-populated time slots for the user to choose from. (Slot values: see OQ-2.)
+- **FR-5** — Selecting **Aloha** shows Aloha's pre-populated time slots for the user to choose from. (Slot values: see OQ-2.)
+- **FR-6** — Selecting **Other** shows:
+  - a free-text field for the boat name, and
+  - a wheel-style time picker (hh:mm) for the trip start time.
+- **FR-7** — For all boats, the trip's date (year, month, day) is inferred from the phone's current date; the user does not enter it during setup.
+- **FR-8** — Duplicate trips are allowed: the app must not block or warn-and-prevent creating a second trip with the same boat + time + day combination. (A non-blocking informational cue is permitted; see OQ-6.)
+- **FR-9** — Confirming boat + time creates the trip record and navigates to the live logging screen.
+
+### 2.3 Live logging screen
+
+- **FR-10** — The logging screen presents **12 behavior buttons arranged in a 6×2 grid** (6 rows × 2 columns; see OQ-1 for final orientation and labels).
+- **FR-11** — Behavior labels and their grid positions are defined in a single configuration source (one file/constant) so the owner can reorder buttons to put the most frequent behaviors in the most convenient positions without touching layout code. (Labels and order: see OQ-1.)
+- **FR-12** — Tapping a behavior button immediately creates a new **event** on the current trip. No confirmation step; logging must be one tap.
+- **FR-13** — Each event records at minimum: behavior type and timestamp (device time at tap). Additional fields: see OQ-3.
+- **FR-14** — The logging screen shows the trip's events as they accumulate (most recent first), displaying simple data elements per event (behavior name, time).
+- **FR-15** — For any event, the user can add or edit an **optional free-text note**.
+- **FR-16** — For any event, the user can **change its behavior type** after creation (e.g., correcting a mis-tap).
+- **FR-17** — The logging screen has an **End trip** button that finishes logging for the trip and marks it ended.
+- **FR-18** — Ending a trip requires a confirmation step (to prevent accidental endings), but the confirmation must be lightweight (single extra tap).
+- **FR-27** — When an event is created (FR-12), the app also captures the device's current geographic coordinates (latitude/longitude) via location services and stores them on the event. This capture must not block or delay event creation (see NFR-2): if a location fix isn't available yet or location access is off/denied, the event is still created immediately and its coordinates are stored as null. Coordinates are never backfilled after the fact.
+
+### 2.4 Resuming ended trips
+
+- **FR-19** — If a trip was ended prematurely, the user can locate that trip (via Review or an equivalent path) and **continue it**: the trip reopens for logging and new events append to it.
+- **FR-20** — Continuing a trip is always an alternative to starting a new one; the app never forces the user into either path.
+
+### 2.5 Review
+
+- **FR-21** — The **Review** screen lists all trips as **cards**, filtered by **year**, with a control to change the selected year. Default: current year.
+- **FR-22** — Each trip card shows at minimum: boat name, date, start time, and a summary (e.g., event count). Exact card contents: see OQ-4.
+- **FR-23** — Tapping a card opens a **trip detail** screen with a **table of all recorded behaviors** (events) for that trip, including behavior, time, and note (if any).
+- **FR-24** — From trip detail, the user can invoke **Continue trip** (supports FR-19), and can still edit event notes/behaviors (FR-15, FR-16).
+
+### 2.6 Data lifecycle
+
+- **FR-25** — All trip and event data persists locally on device and survives app termination and device restart.
+- **FR-26** — If the app is killed or crashes mid-trip, the trip and all previously logged events must be intact on next launch, and the trip is treated as in-progress (FR-2).
+
+---
+
+## 3. Non-functional requirements
+
+- **NFR-1 (Offline-first)** — Every feature above must work with no network connectivity. No feature may block on a network call.
+- **NFR-2 (Speed of capture)** — From app-in-foreground on the logging screen, recording a behavior takes exactly one tap and reflects in the event list in under 500 ms.
+- **NFR-3 (Outdoor usability)** — Behavior buttons must be large touch targets (≥ 44pt, ideally larger) and legible in bright sunlight; support Dynamic Type where feasible.
+- **NFR-4 (Data safety)** — Writes are committed immediately on each event; no batching that could lose events on crash.
+- **NFR-5 (Platform)** — iOS 16+, iPhone only, portrait orientation for v1. Swift + SwiftUI unless a decision in DECISIONS.md says otherwise (see D-001).
+- **NFR-6 (Privacy)** — No analytics, tracking, or data leaves the device in v1.
+
+---
+
+## 4. Data model (initial sketch — refine per-spec)
+
+- **Trip**: id, boatName, startTime (date+time), createdAt, endedAt (nullable), status (inProgress / ended)
+- **Event**: id, tripId, behaviorType, timestamp (device time at tap, per FR-13), latitude (nullable), longitude (nullable), note (nullable), createdAt, updatedAt
+- **BehaviorType**: 12 enumerated values + display label + grid position (configuration-driven; see FR-11, OQ-1)
+
+Event.latitude/Event.longitude are populated from the device's location services at the moment of capture (FR-27); both are nullable and left null together when no GPS fix is available. Event.timestamp is always the device clock at tap time — it does not depend on location availability.
+
+Duplicate boat+startTime+day Trip rows are legal (FR-8); Trip.id is the only uniqueness constraint.
+
+---
+
+## 5. Traceability
+
+Every spec in `specs/` must list the FR/NFR IDs it implements or modifies. PRs must reference the spec file and IDs.
