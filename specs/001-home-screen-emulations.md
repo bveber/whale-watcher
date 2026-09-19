@@ -68,15 +68,15 @@ Contents:
 
 ## 4. Task list
 
-- [ ] Create new Xcode project (SwiftUI App template, iOS 16+ deployment target, iPhone-only, portrait-only per NFR-5)
-- [ ] Implement `HomeView` with "Log a trip" and "Review" placeholder buttons (FR-1), ≥44pt targets (NFR-3)
-- [ ] Wire `WhaleWatchLogApp` entry point to launch directly to `HomeView`
-- [ ] Add smoke test asserting Home screen renders both button labels
-- [ ] Verify app builds and runs in iOS Simulator
-- [ ] Verify app builds and runs on a physical iPhone via personal-team signing
-- [ ] Write `whale-watch-docs/DEV_SETUP.md` covering Simulator emulation and real-device testing (see §3 outline)
-- [ ] Record OQ-5 answer in `DECISIONS.md` and remove it from `OPEN_QUESTIONS.md` once owner confirms
-- [ ] Update `REQUIREMENTS.md` if any behavior deviates from FR-1/NFR-5 as written
+- [x] Create new Xcode project (SwiftUI App template, iOS 16+ deployment target, iPhone-only, portrait-only per NFR-5)
+- [x] Implement `HomeView` with "Log a trip" and "Review" placeholder buttons (FR-1), ≥44pt targets (NFR-3)
+- [x] Wire `WhaleWatchLogApp` entry point to launch directly to `HomeView`
+- [x] Add smoke test asserting Home screen renders both button labels
+- [x] Verify app builds and runs in iOS Simulator
+- [ ] Verify app builds and runs on a physical iPhone via personal-team signing — **not done**: this sandboxed dev environment has no physical iPhone or code-signing identity attached; needs manual verification by the owner using `whale-watch-docs/DEV_SETUP.md` §3.2
+- [x] Write `whale-watch-docs/DEV_SETUP.md` covering Simulator emulation and real-device testing (see §3 outline)
+- [x] Record OQ-5 answer in `DECISIONS.md` and remove it from `OPEN_QUESTIONS.md` once owner confirms
+- [x] Update `REQUIREMENTS.md` if any behavior deviates from FR-1/NFR-5 as written (NFR-5 iOS version lowered to 16+, see D-001)
 - [ ] Raise PR referencing this spec and FR-1, NFR-5
 
 ## 5. Approval
