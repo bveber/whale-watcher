@@ -29,7 +29,7 @@ Change only code that the range added or modified. Never reformat untouched file
 - state kept in two places when one would do;
 - a pure calculation that could be a unit-tested helper in `trips.js` instead of sitting inside a screen.
 
-**Formatting.** There is no formatter, so match the existing style:
+**Formatting.** There is no formatter. Match the existing style, which `.editorconfig` also encodes:
 - 2-space indentation, double quotes, semicolons, trailing commas in multi-line literals and calls;
 - lines up to about 120 characters (a few existing longer ones are fine);
 - ES modules with named exports. No framework or build step (D-002).

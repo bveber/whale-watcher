@@ -25,6 +25,8 @@ This folder is the source of truth for the project. All feature work and bugfixe
 4. If a task touches an item in `OPEN_QUESTIONS.md`, surface it in the spec's "Open questions / assumptions" section rather than silently deciding.
 5. Keep specs and requirements in sync: if an implementation changes behavior, the PR must include the corresponding edit to `REQUIREMENTS.md`.
 
+The full rules for agents, including data-safety, offline and git rules, are in [`CLAUDE.md`](../CLAUDE.md) at the repo root.
+
 ## Claude Code skills and hooks
 
 Project skills live in `.claude/skills/` and Claude uses them automatically; the owner can also type `/name`:
