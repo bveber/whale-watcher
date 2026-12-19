@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Approved |
+| **Status** | In Progress |
 | **Type** | Feature |
 | **Branch** | `006-times-captain-behaviors-claude` |
 | **Requirements touched** | FR-4, FR-5 (real time slots), FR-6, FR-9 (crew step), FR-10, FR-11 (labels, order, colors), FR-22, FR-23 (crew shown in Review), FR-29 (new: captain and mate), NFR-3 (bigger logging screen); resolves OQ-1 and OQ-2 |
@@ -118,7 +118,7 @@ Changes from user feedback. After this ships:
 
 ## 4. Task list
 
-- [ ] Real Kai and Aloha time slots (FR-4, FR-5) + config tests
+- [x] Real Kai and Aloha time slots (FR-4, FR-5) + config tests
 - [ ] Behaviors: new names, order and tones; retired keys keep their labels (FR-10, FR-11) + unit tests
 - [ ] Behavior colors and bigger logging screen (NFR-3)
 - [ ] Crew config, `buildTrip` crew fields, `crewLine`, `Store.updateTripCrew` + unit tests

@@ -32,5 +32,7 @@ test("Kai and Aloha exist with valid, unique HH:MM slots (FR-3 – FR-5)", () =>
     }
   }
   assert.equal(findBoat("kai").name, "Kai");
+  assert.deepEqual(findBoat("kai").slots, ["07:30", "09:50", "12:20", "14:40", "17:00"]); // spec 006
+  assert.deepEqual(findBoat("aloha").slots, ["07:00", "09:20", "11:50", "14:10", "16:00"]);
   assert.equal(findBoat("nope"), undefined);
 });

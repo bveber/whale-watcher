@@ -48,7 +48,7 @@ test("Review lists the year's trips newest first, switches year, and Back keeps 
   await page.goto("./");
   await logTrip(page, {
     boat: "Kai",
-    slot: "9:30 AM",
+    slot: "9:50 AM",
     startAt: "2025-06-01T08:00:00",
     taps: [["Blow", "2025-06-01T09:40:00"]],
   });
@@ -60,7 +60,7 @@ test("Review lists the year's trips newest first, switches year, and Back keeps 
   });
   await logTrip(page, {
     boat: "Kai",
-    slot: "9:30 AM",
+    slot: "9:50 AM",
     startAt: "2026-12-19T09:00:00",
     taps: [["Spyhop", "2026-12-19T09:35:00"]],
     end: false,
@@ -70,7 +70,7 @@ test("Review lists the year's trips newest first, switches year, and Back keeps 
   await expect(yearSelect(page)).toHaveValue("2026");
   await expect(yearSelect(page).locator("option")).toHaveText(["2026", "2025"]);
   await expect(cardBoats(page)).toHaveText(["Kai", "Aloha"]);
-  await expect(cards(page).first()).toContainText("Sat, Dec 19 · 9:30 AM");
+  await expect(cards(page).first()).toContainText("Sat, Dec 19 · 9:50 AM");
   await expect(cards(page).first()).toContainText("1 sighting");
   await expect(cards(page).first().locator(".badge")).toHaveText("In progress");
   await expect(cards(page).nth(1)).toContainText("2 sightings");
@@ -78,11 +78,11 @@ test("Review lists the year's trips newest first, switches year, and Back keeps 
 
   await yearSelect(page).selectOption("2025");
   await expect(cardBoats(page)).toHaveText(["Kai"]);
-  await expect(cards(page).first()).toContainText("Sun, Jun 1 · 9:30 AM");
+  await expect(cards(page).first()).toContainText("Sun, Jun 1 · 9:50 AM");
 
   // Back from trip detail returns to the same year.
   await cards(page).first().click();
-  await expect(heading(page)).toHaveText("Kai · 9:30 AM");
+  await expect(heading(page)).toHaveText("Kai · 9:50 AM");
   await page.getByRole("button", { name: "‹ Back" }).click();
   await expect(heading(page)).toHaveText("Trips");
   await expect(yearSelect(page)).toHaveValue("2025");
@@ -115,7 +115,7 @@ test("trip detail lists sightings oldest first, and edits from it save automatic
   await page.goto("./");
   await logTrip(page, {
     boat: "Kai",
-    slot: "9:30 AM",
+    slot: "9:50 AM",
     startAt: "2026-12-19T09:00:00",
     taps: [["Blow", "2026-12-19T09:40:00"], ["Breach", "2026-12-19T09:41:00"], ["Spyhop", "2026-12-19T09:42:00"]],
   });
@@ -154,7 +154,7 @@ test("a saved location shows only as 📍: no coordinates, and nothing to edit (
   await page.goto("./");
   await page.getByRole("button", { name: "Log a trip" }).click();
   await page.getByRole("button", { name: "Kai", exact: true }).click();
-  await page.getByRole("button", { name: "9:30 AM" }).click();
+  await page.getByRole("button", { name: "9:50 AM" }).click();
   await expect(page.getByText("📍 GPS on")).toBeVisible();
   await grid(page).getByRole("button", { name: "Blow", exact: true }).click();
   await expect(page.locator(".event").getByLabel("location saved")).toHaveCount(1);
@@ -177,13 +177,13 @@ test("Continue trip asks before ending another trip, then reopens it for logging
   await page.goto("./");
   await logTrip(page, {
     boat: "Kai",
-    slot: "9:30 AM",
+    slot: "9:50 AM",
     startAt: "2026-12-19T09:00:00",
     taps: [["Blow", "2026-12-19T09:40:00"]],
   });
   await logTrip(page, {
     boat: "Aloha",
-    slot: "12:00 PM",
+    slot: "11:50 AM",
     startAt: "2026-12-19T11:50:00",
     taps: [["Breach", "2026-12-19T12:10:00"]],
     end: false,
@@ -193,21 +193,21 @@ test("Continue trip asks before ending another trip, then reopens it for logging
   await cards(page).filter({ hasText: "Kai" }).click();
   await page.getByRole("button", { name: "Continue trip" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("End the current Aloha · 12:00 PM trip and continue this one?");
+  await expect(dialog).toContainText("End the current Aloha · 11:50 AM trip and continue this one?");
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(heading(page)).toHaveText("Kai · 9:30 AM");
+  await expect(heading(page)).toHaveText("Kai · 9:50 AM");
   await expect(page.getByRole("button", { name: "Continue trip" })).toBeVisible();
 
   await page.getByRole("button", { name: "Continue trip" }).click();
   await page.getByRole("button", { name: "End & continue" }).click();
-  await expect(heading(page)).toHaveText("Kai · 9:30 AM");
+  await expect(heading(page)).toHaveText("Kai · 9:50 AM");
   await expect(page.getByText("1 logged")).toBeVisible(); // the logging screen, with its old sighting
   await page.clock.setFixedTime(at("2026-12-19T12:30:00"));
   await grid(page).getByRole("button", { name: "Spyhop", exact: true }).click();
   await expect(page.getByText("2 logged")).toBeVisible();
 
   await page.getByRole("button", { name: "‹ Home" }).click();
-  await expect(homeActions(page).first()).toHaveText("Resume tripKai · 9:30 AM");
+  await expect(homeActions(page).first()).toHaveText("Resume tripKai · 9:50 AM");
   await openReview(page);
   const kai = cards(page).filter({ hasText: "Kai" });
   await expect(kai).toContainText("2 sightings");
@@ -225,13 +225,13 @@ test("Delete trip takes two taps, and Undo brings it back until another screen o
   await page.goto("./");
   await logTrip(page, {
     boat: "Kai",
-    slot: "9:30 AM",
+    slot: "9:50 AM",
     startAt: "2026-12-19T09:00:00",
     taps: [["Blow", "2026-12-19T09:40:00"], ["Breach", "2026-12-19T09:41:00"]],
   });
   await logTrip(page, {
     boat: "Aloha",
-    slot: "12:00 PM",
+    slot: "11:50 AM",
     startAt: "2026-12-19T11:50:00",
     taps: [["Breach", "2026-12-19T12:10:00"]],
     end: false,
@@ -241,11 +241,11 @@ test("Delete trip takes two taps, and Undo brings it back until another screen o
   await openReview(page);
   await cards(page).filter({ hasText: "Aloha" }).click();
   await page.getByRole("button", { name: "Delete trip" }).click();
-  await expect(heading(page)).toHaveText("Aloha · 12:00 PM"); // one tap only arms it
+  await expect(heading(page)).toHaveText("Aloha · 11:50 AM"); // one tap only arms it
   await page.getByRole("button", { name: "Tap again to delete trip" }).click();
   await expect(heading(page)).toHaveText("Trips");
   await expect(cardBoats(page)).toHaveText(["Kai"]);
-  await expect(undoBar(page)).toContainText("Deleted Aloha · 12:00 PM");
+  await expect(undoBar(page)).toContainText("Deleted Aloha · 11:50 AM");
 
   await undoBar(page).getByRole("button", { name: "Undo" }).click();
   await expect(undoBar(page)).toHaveCount(0);
@@ -253,14 +253,14 @@ test("Delete trip takes two taps, and Undo brings it back until another screen o
   await expect(cards(page).filter({ hasText: "Aloha" })).toContainText("1 sighting");
   await expect(cards(page).filter({ hasText: "Aloha" }).locator(".badge")).toHaveText("In progress");
   await page.getByRole("button", { name: "‹ Home" }).click();
-  await expect(homeActions(page).first()).toHaveText("Resume tripAloha · 12:00 PM");
+  await expect(homeActions(page).first()).toHaveText("Resume tripAloha · 11:50 AM");
 
   // Delete the ended trip; leaving the list ends the chance to undo.
   await openReview(page);
   await cards(page).filter({ hasText: "Kai" }).click();
   await page.getByRole("button", { name: "Delete trip" }).click();
   await page.getByRole("button", { name: "Tap again to delete trip" }).click();
-  await expect(undoBar(page)).toContainText("Deleted Kai · 9:30 AM");
+  await expect(undoBar(page)).toContainText("Deleted Kai · 9:50 AM");
   await expect(cardBoats(page)).toHaveText(["Aloha"]);
   await page.getByRole("button", { name: "‹ Home" }).click();
   await openReview(page);

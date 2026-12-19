@@ -25,8 +25,8 @@ async function startKaiTrip(page) {
   await page.goto("./");
   await page.getByRole("button", { name: "Log a trip" }).click();
   await page.getByRole("button", { name: "Kai", exact: true }).click();
-  await page.getByRole("button", { name: "9:30 AM" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:30 AM");
+  await page.getByRole("button", { name: "9:50 AM" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:50 AM");
 }
 
 test("home shows exactly the two FR-1 actions when no trip is in progress", async ({ page }) => {
@@ -73,13 +73,13 @@ test("log, edit, delete, survive a reload, resume, and end a trip", async ({ pag
 
   // FR-2: Resume from home.
   await page.getByRole("button", { name: "‹ Home" }).click();
-  await expect(homeActions(page)).toHaveText(["Resume tripKai · 9:30 AM", "Log a trip", "Review"]);
+  await expect(homeActions(page)).toHaveText(["Resume tripKai · 9:50 AM", "Log a trip", "Review"]);
   await page.getByRole("button", { name: /Resume trip/ }).click();
   await expect(rowLabels(page)).toHaveText(["Tail slap", "Blow"]);
 
   // FR-17/FR-18: End trip takes exactly one extra tap.
   await page.getByRole("button", { name: "End trip" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:30 AM"); // still logging
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:50 AM"); // still logging
   await page.getByRole("button", { name: "Tap again to end" }).click();
   await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]);
 });
@@ -112,9 +112,9 @@ test("starting a new trip while one is in progress offers resume or end (Q5)", a
   await page.getByRole("button", { name: "‹ Home" }).click();
 
   await page.getByRole("button", { name: "Log a trip" }).click();
-  await expect(page.getByRole("dialog")).toContainText("End the current Kai · 9:30 AM trip");
+  await expect(page.getByRole("dialog")).toContainText("End the current Kai · 9:50 AM trip");
   await page.getByRole("button", { name: "Resume instead" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:30 AM");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:50 AM");
 
   await page.getByRole("button", { name: "‹ Home" }).click();
   await page.getByRole("button", { name: "Log a trip" }).click();
@@ -189,21 +189,21 @@ test("the edit sheet closes with Back, the phone's back gesture, or a backdrop t
   await rows(page).first().click();
   await sheet.getByRole("button", { name: "‹ Back" }).click();
   await expect(sheet).toBeHidden();
-  await expect(heading).toHaveText("Kai · 9:30 AM");
+  await expect(heading).toHaveText("Kai · 9:50 AM");
 
   // Browser/phone Back closes the sheet but stays on the trip.
   await rows(page).first().click();
   await expect(sheet).toBeVisible();
   await page.goBack();
   await expect(sheet).toBeHidden();
-  await expect(heading).toHaveText("Kai · 9:30 AM");
+  await expect(heading).toHaveText("Kai · 9:50 AM");
 
   // Tapping the dimmed area above the sheet.
   await rows(page).first().click();
   await expect(sheet).toBeVisible();
   await page.mouse.click(20, 20);
   await expect(sheet).toBeHidden();
-  await expect(heading).toHaveText("Kai · 9:30 AM");
+  await expect(heading).toHaveText("Kai · 9:50 AM");
 
   // After closing with a button, Back leaves the screen as normal (no dead entries).
   await page.goBack();
