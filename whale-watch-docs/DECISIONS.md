@@ -14,6 +14,14 @@ Format:
 
 ---
 
+## D-005 — Stop tracking the archived iOS scaffold (2026-12-19)
+**Resolves:** — (owner direction)
+**Decision:** `archive/` is in `.gitignore` and no longer tracked. The spec 001 SwiftUI scaffold that D-002 archived there leaves the repo. It stays in the Git history (any commit before this one), and a local `archive/` folder is simply ignored.
+**Rationale:** Owner request. The native app was superseded by the web app (D-002), and the tracked Xcode files showed up as noise in `git status`.
+**Affects:** `.gitignore`, README.md, DEV_SETUP.md, REQUIREMENTS.md (out of scope note)
+
+---
+
 ## D-004 — Review trips (spec 005) (2026-12-19)
 **Resolves:** OQ-4, OQ-9, OQ-7 (trips)
 **Decision:**

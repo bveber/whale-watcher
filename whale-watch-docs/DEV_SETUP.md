@@ -2,7 +2,7 @@
 
 How to run Whale Watch Log locally, test it quickly, and put it on a real phone for user testing. Assumes no prior familiarity with the project.
 
-The app is a static, installable web app (a PWA): plain HTML/CSS/JavaScript in `web/`, with no framework and no build step (see `DECISIONS.md`, D-002). The native iOS version is archived in `archive/ios/`.
+The app is a static, installable web app (a PWA): plain HTML/CSS/JavaScript in `web/`, with no framework and no build step (see `DECISIONS.md`, D-002). The earlier native iOS scaffold is no longer in the repo; it is kept in the Git history (D-005).
 
 ## 1. Prerequisites
 

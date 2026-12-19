@@ -21,7 +21,7 @@ Primary usage context: outdoors, on a moving boat, bright sunlight, potentially 
 - Multi-user accounts, sharing, or social features
 - Photo/video capture
 - Export (CSV/share) — candidate for v2
-- Tablet / desktop-optimized layouts, Apple Watch, and native app-store builds (native iOS scaffold archived in `archive/ios/`, see D-002)
+- Tablet / desktop-optimized layouts, Apple Watch, and native app-store builds (the native iOS scaffold was dropped, see D-002 and D-005)
 
 GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each event with a coordinate at the moment it's logged — it does not include continuous route tracking/breadcrumbs, a map view, or geofencing.
 

@@ -9,3 +9,6 @@ DerivedData/
 node_modules/
 test-results/
 playwright-report/
+
+# Other
+archive/
