@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Status** | Awaiting Approval |
+| **Status** | In Progress |
 | **Type** | Feature |
 | **Branch** | `004-trip-setup-live-logging-claude` |
 | **Requirements touched** | FR-2, FR-3 – FR-18, FR-25, FR-26, FR-27, NFR-1, NFR-2, NFR-3, NFR-4 |
-| **Owner request (verbatim)** | "Lets actually create a new branch and start working on Trip setup and live logging" |
+| **Owner request (verbatim)** | "Lets actually create a new branch and start working on Trip setup and live logging" · follow-up: "I would also like to identify the mast rapid ux testing protocol to quickly validate basic functionality followed by another ux test via github pages that doesn't require a merge to master." |
 
 ## 1. Interpretation
 
@@ -33,17 +33,17 @@ Make **Log a trip** work end to end: choose a boat and start time, then log whal
 
 | # | Question | Proposed assumption if unanswered | Owner answer |
 |---|----------|-----------------------------------|--------------|
-| 1 | **OQ-1: the 12 behaviors, their order, and the grid's orientation.** | **6 rows × 2 columns.** The labels below are **placeholders for you to replace** (common humpback behaviors), living in one file, `web/js/config/behaviors.js`. In grid order, left then right, top to bottom: Blow · Breach · Pec slap · Tail slap · Fluke-up dive · Spyhop · Head lunge · Peduncle throw · Logging (resting) · Competition pod · Mother & calf · Other. | |
-| 2 | **OQ-2: Kai's and Aloha's preset start times.** Same list for both? Hard-coded, or editable in the app? | **Placeholders**, hard-coded in `web/js/config/boats.js`, the same for both boats until you give real ones: 07:00 · 09:30 · 12:00 · 14:30. Editing them in the app is not in v1. | |
-| 3 | **OQ-3: what each event records.** | Behavior, timestamp, optional note, and latitude/longitude (FR-27). Nothing else (no whale count or side of boat). | |
-| 4 | **OQ-6: a hint when a duplicate trip is created.** | **No hint** in this spec. Duplicates are created silently (FR-8). A "continue it instead?" shortcut fits better with Review in the next spec. | |
-| 5 | **Starting a new trip while one is in progress.** FR-2 shows Resume, but what if you tap **Log a trip** anyway? | Allowed. A sheet asks **"End the current Kai 09:30 trip and start a new one?"** with two choices: "End & start new" or "Resume instead". At most one trip is in progress at a time. This never forces a path (FR-20). | |
-| 6 | **OQ-7: deleting events.** | **Event delete: yes**, in the edit sheet, with one confirming tap. An accidental extra tap is the most common mistake, and changing its behavior (FR-16) doesn't fix that. A deleted event is only marked deleted (`deletedAt`), not removed, so cloud sync can handle it later. Deleting trips waits for Review. | |
-| 7 | **When does the app ask for location permission?** | When the trip is confirmed (the setup screen says why). While logging, the app keeps a fresh GPS fix in the background, and each tap uses the latest fix **if it's under 30 seconds old**; otherwise the coordinates are left empty (FR-27: never wait, never backfill). If permission is denied, logging works the same, without coordinates, and a one-line note says so. | |
-| 8 | **Keep the screen awake while logging?** | **Yes**, while the logging screen is open, so you don't have to unlock the phone between sightings. This uses the browser's Screen Wake Lock feature and costs some battery. If the phone doesn't support it, nothing happens. | |
-| 9 | **OQ-10: the risk that Safari deletes the app's saved data** becomes real now that trips are saved. | Do both of OQ-10's assumed measures: on the first trip, ask the browser to keep the data permanently, and if the app is running in a Safari tab rather than from the Home Screen, show a dismissible banner: "Add to Home Screen to keep your trips safe." | |
-| 10 | **Order relative to spec 003** (remote sync). | **This spec goes first** and builds the on-phone data layer, with the sync-ready fields from spec 003 (UUIDs, `updatedAt`, `deletedAt`). Spec 003 is then cut down to sign-in + sync, and its storage tasks move here. | |
-| 11 | **Testing the storage code.** | Add the **first development-only dependency**, `fake-indexeddb`, so `npm test` can run the real storage code in Node, including "data survives a restart" checks. The app itself still has no dependencies or build step. | |
+| 1 | **OQ-1: the 12 behaviors, their order, and the grid's orientation.** | **6 rows × 2 columns.** The labels below are **placeholders for you to replace** (common humpback behaviors), living in one file, `web/js/config/behaviors.js`. In grid order, left then right, top to bottom: Blow · Breach · Pec slap · Tail slap · Fluke-up dive · Spyhop · Head lunge · Peduncle throw · Logging (resting) · Competition pod · Mother & calf · Other. | Placeholders approved for now; real values still to come |
+| 2 | **OQ-2: Kai's and Aloha's preset start times.** Same list for both? Hard-coded, or editable in the app? | **Placeholders**, hard-coded in `web/js/config/boats.js`, the same for both boats until you give real ones: 07:00 · 09:30 · 12:00 · 14:30. Editing them in the app is not in v1. | Placeholders approved for now; real values still to come |
+| 3 | **OQ-3: what each event records.** | Behavior, timestamp, optional note, and latitude/longitude (FR-27). Nothing else (no whale count or side of boat). | Approved as proposed |
+| 4 | **OQ-6: a hint when a duplicate trip is created.** | **No hint** in this spec. Duplicates are created silently (FR-8). A "continue it instead?" shortcut fits better with Review in the next spec. | Approved as proposed |
+| 5 | **Starting a new trip while one is in progress.** FR-2 shows Resume, but what if you tap **Log a trip** anyway? | Allowed. A sheet asks **"End the current Kai 09:30 trip and start a new one?"** with two choices: "End & start new" or "Resume instead". At most one trip is in progress at a time. This never forces a path (FR-20). | Approved as proposed |
+| 6 | **OQ-7: deleting events.** | **Event delete: yes**, in the edit sheet, with one confirming tap. An accidental extra tap is the most common mistake, and changing its behavior (FR-16) doesn't fix that. A deleted event is only marked deleted (`deletedAt`), not removed, so cloud sync can handle it later. Deleting trips waits for Review. | Approved as proposed |
+| 7 | **When does the app ask for location permission?** | When the trip is confirmed (the setup screen says why). While logging, the app keeps a fresh GPS fix in the background, and each tap uses the latest fix **if it's under 30 seconds old**; otherwise the coordinates are left empty (FR-27: never wait, never backfill). If permission is denied, logging works the same, without coordinates, and a one-line note says so. | Approved as proposed |
+| 8 | **Keep the screen awake while logging?** | **Yes**, while the logging screen is open, so you don't have to unlock the phone between sightings. This uses the browser's Screen Wake Lock feature and costs some battery. If the phone doesn't support it, nothing happens. | Approved as proposed |
+| 9 | **OQ-10: the risk that Safari deletes the app's saved data** becomes real now that trips are saved. | Do both of OQ-10's assumed measures: on the first trip, ask the browser to keep the data permanently, and if the app is running in a Safari tab rather than from the Home Screen, show a dismissible banner: "Add to Home Screen to keep your trips safe." | Approved as proposed |
+| 10 | **Order relative to spec 003** (remote sync). | **This spec goes first** and builds the on-phone data layer, with the sync-ready fields from spec 003 (UUIDs, `updatedAt`, `deletedAt`). Spec 003 is then cut down to sign-in + sync, and its storage tasks move here. | Approved as proposed |
+| 11 | **Testing the storage code.** | Add the **first development-only dependency**, `fake-indexeddb`, so `npm test` can run the real storage code in Node, including "data survives a restart" checks. The app itself still has no dependencies or build step. | Approved as proposed |
 
 ## 3. Technical details
 
@@ -82,6 +82,28 @@ A hash router (`#/…`) swaps screens inside `index.html`, so it works on GitHub
 - **Trip setup on a "midnight" trip:** if the chosen time is after now on today's date, that's fine. The date is always today (FR-7).
 - **Offline (NFR-1):** nothing touches the network. New modules get added to the service worker's precache list, and its cache version is bumped.
 
+### UX testing protocol (owner follow-up request)
+
+There are two stages. The quick stage runs on every change; the phone stage runs on a real device before merging.
+
+**Stage 1: rapid validation (about 1 minute, no phone, no human clicking).** `npm run check` runs:
+1. `npm test`: unit tests for logic, config and the data layer (a few seconds).
+2. `npm run test:e2e`: **Playwright** opens the app at iPhone screen size with a faked GPS position and clicks through the core flow: start a Kai trip → log 3 behaviors → edit one and delete one → reload mid-trip → Resume → End trip. It also covers the Other boat, the "trip already in progress" sheet and denied location.
+   - Locally it drives the installed Chrome with iPhone emulation, because current Playwright doesn't support WebKit on macOS 12.
+   - GitHub CI runs the same tests in **real WebKit** (Safari's engine) and Chromium on every PR.
+3. Optional, about 2 minutes: the same flow by hand in the iOS Simulator, to check the native time wheel and how taps feel.
+
+**Stage 2: real-phone test on GitHub Pages, without merging.**
+- Every PR automatically gets a **preview deploy** at `https://bveber.github.io/whale-watcher/pr-preview/pr-<N>/`. It uses `rossjrw/pr-preview-action@v1` and posts a sticky PR comment with the link and a QR code: scan it with your phone from the PR page.
+- The preview updates on every push and is removed when the PR closes. It's HTTPS, so real GPS, offline mode, the screen wake lock and Add to Home Screen all work.
+- Then run a 10-minute checklist on the phone (in DEV_SETUP), ideally once outdoors in sunlight.
+- The live site moves to the root of the same `gh-pages` branch. A main-branch deploy uses `JamesIves/github-pages-deploy-action` with `clean-exclude: pr-preview/`, so deploys don't wipe previews.
+- **Requires a one-time owner settings change:** Settings → Pages → Source: *Deploy from a branch* → `gh-pages` / root. If the workflows can't push, also set Settings → Actions → Workflow permissions to "Read and write".
+
+**Keeping previews separate from the live app** (they share the `bveber.github.io` origin):
+- The saved-trips database name is derived from the path, so a preview never touches the live app's trips.
+- Each service worker's cache names include its own scope, and the live site's service worker ignores `pr-preview/` URLs, so it can't serve the live app in place of a preview.
+
 ### Testing approach
 - **Unit (`node:test` + `fake-indexeddb`):**
   - Config checks: 12 behaviors, unique keys, boats have slots.
@@ -114,9 +136,11 @@ A hash router (`#/…`) swaps screens inside `index.html`, so it works on GitHub
 - [ ] Home: Resume trip, and the "trip already in progress" sheet (FR-2, Q5)
 - [ ] OQ-10 measures: request persistent storage; Add to Home Screen banner (Q9)
 - [ ] Docs: record the OQ answers in `DECISIONS.md`; update `OPEN_QUESTIONS.md`, `REQUIREMENTS.md` (data model: behavior keys, `deletedAt`), DEV_SETUP (where the config files are); move spec 003's storage tasks here (Q10)
-- [ ] Manual iPhone checklist (owner)
+- [ ] Stage 1 protocol: Playwright e2e flow tests + `npm run check`; CI workflow running WebKit + Chromium on PRs
+- [ ] Stage 2 protocol: PR preview workflow; main deploy moves to the `gh-pages` branch; preview/live isolation (database name, service-worker scope); real-phone checklist in DEV_SETUP
+- [ ] Manual iPhone checklist on the PR preview (owner)
 - [ ] Raise PR referencing this spec and the FR/NFR IDs
 
 ## 5. Approval
 
-- Owner approval: ☐
+- Owner approval: ☑ Scope approved with default answers, placeholders for OQ-1 and OQ-2 (2026-12-19). UX testing protocol added at the owner's request the same day.
