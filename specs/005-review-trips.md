@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Progress |
+| **Status** | In Review |
 | **Type** | Feature |
 | **Branch** | `005-review-trips-claude` |
 | **Requirements touched** | FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, FR-28 (new: delete/undo trips), FR-27 (no GPS edits); reuses FR-15, FR-16 |
@@ -138,7 +138,7 @@ Move `openEditor` out of `screens/logging.js` into a new `web/js/event-editor.js
 - [x] E2E flows for Review (see Testing approach)
 - [x] Docs: record answers in `DECISIONS.md` (D-004); remove OQ-4/OQ-7/OQ-9 from `OPEN_QUESTIONS.md`; update `REQUIREMENTS.md` (FR-22, FR-24, FR-27, new FR-28, §4)
 - [ ] Manual real-phone check on the PR preview (owner)
-- [ ] Raise PR referencing this spec and FR-19 – FR-24, FR-28
+- [x] Raise PR referencing this spec and FR-19 – FR-24, FR-28
 
 ## 5. Approval
 
