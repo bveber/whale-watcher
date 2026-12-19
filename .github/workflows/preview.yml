@@ -1,0 +1,33 @@
+# Stage 2 of the UX testing protocol: every PR gets a live preview on GitHub
+# Pages, no merge needed:
+#
+#   https://<user>.github.io/whale-watcher/pr-preview/pr-<N>/
+#
+# The action posts a sticky PR comment with the link and a QR code (scan it
+# with your phone), updates the preview on every push, and removes it when the
+# PR is closed or merged.
+#
+# Previews share an origin with the live app; the app keeps them apart (its
+# own IndexedDB database per preview, scoped service-worker caches).
+
+name: Deploy PR preview
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: preview-${{ github.ref }}
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: ./web/
+          qr-code: true

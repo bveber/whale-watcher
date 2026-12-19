@@ -1,8 +1,12 @@
-# Tests the web app and publishes web/ to GitHub Pages (HTTPS, which the
-# service worker and geolocation require on a real phone).
+# Publishes web/ from main to the root of the gh-pages branch, which GitHub
+# Pages serves at https://<user>.github.io/whale-watcher/.
 #
-# One-time setup: repo Settings -> Pages -> Build and deployment -> Source:
-# "GitHub Actions". See whale-watch-docs/DEV_SETUP.md section 4.
+# PR previews live in the same branch under pr-preview/ (see preview.yml);
+# clean-exclude keeps this deploy from wiping them, and force: false makes it
+# rebase instead of force-pushing over a preview deploy.
+#
+# One-time setup: Settings -> Pages -> Source: "Deploy from a branch",
+# branch gh-pages, folder / (root). See whale-watch-docs/DEV_SETUP.md §4.
 
 name: Deploy web app
 
@@ -12,13 +16,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: gh-pages-live
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -28,19 +30,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm test
 
   deploy:
     needs: test
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: JamesIves/github-pages-deploy-action@v4
         with:
-          path: web
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          folder: web
+          branch: gh-pages
+          clean-exclude: pr-preview/
+          force: false
