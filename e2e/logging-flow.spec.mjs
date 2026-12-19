@@ -23,7 +23,7 @@ test("home shows exactly the two FR-1 actions when no trip is in progress", asyn
   await page.goto("./");
   await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]);
   await page.getByRole("button", { name: "Review" }).click();
-  await expect(page.getByRole("status")).toContainText("coming");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Trips"); // spec 005
 });
 
 test("log, edit, delete, survive a reload, resume, and end a trip", async ({ page }) => {

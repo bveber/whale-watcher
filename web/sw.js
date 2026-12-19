@@ -13,7 +13,7 @@
 //   - the live app's worker (whose scope contains the previews) ignores
 //     requests under pr-preview/ so it never serves the live app for them.
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const CACHE_PREFIX = `whale-watch-log:${SCOPE_PATH}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
@@ -34,6 +34,7 @@ const PRECACHE_URLS = [
   "./js/safety.js",
   "./js/screens/home.js",
   "./js/screens/logging.js",
+  "./js/screens/review.js",
   "./js/screens/setup.js",
   "./js/trips.js",
   "./js/ui.js",

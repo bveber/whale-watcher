@@ -32,13 +32,17 @@ export function createRouter(root, routes, notFound) {
   return { start: render };
 }
 
-export function navigate(path, { replace = false } = {}) {
+/**
+ * Go to `path`. `state` is stored on the new history entry (history.state),
+ * e.g. so a screen can tell it was opened from a list and Back should return there.
+ */
+export function navigate(path, { replace = false, state } = {}) {
   const hash = `#${path}`;
   if (location.hash === hash) {
     // Same route: hashchange won't fire, so re-render explicitly.
     window.dispatchEvent(new HashChangeEvent("hashchange"));
-  } else if (replace) {
-    history.replaceState(null, "", hash);
+  } else if (replace || state) {
+    history[replace ? "replaceState" : "pushState"](state ?? null, "", hash);
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   } else {
     location.hash = hash;

@@ -11,6 +11,7 @@ import { createRouter, navigate } from "./router.js";
 import { renderHome } from "./screens/home.js";
 import { renderBoatPicker, renderOther, renderSlots } from "./screens/setup.js";
 import { renderLogging } from "./screens/logging.js";
+import { renderReview, renderTripDetail } from "./screens/review.js";
 
 // `npm run dev` sets window.__WWL_DEV__ so edits are never served from cache.
 if ("serviceWorker" in navigator && window.isSecureContext && !window.__WWL_DEV__) {
@@ -35,6 +36,11 @@ try {
       { pattern: /^\/setup\/other$/, render: (r) => renderOther(r, ctx) },
       { pattern: /^\/setup\/([a-z0-9_-]+)$/, render: (r, boatId) => renderSlots(r, ctx, boatId) },
       { pattern: /^\/trip\/([0-9a-f-]+)$/, render: (r, tripId) => renderLogging(r, ctx, tripId) },
+      { pattern: /^\/review$/, render: (r) => renderReview(r, ctx, null) },
+      { pattern: /^\/review\/(\d{4})$/, render: (r, year) => renderReview(r, ctx, year) },
+      { pattern: /^\/trips\/([0-9a-f-]+)$/, render: (r, tripId) => renderTripDetail(r, ctx, tripId) },
+      // A bad year or trip link lands on this year's trips rather than Home.
+      { pattern: /^\/(review|trips)\//, render: () => navigate("/review", { replace: true }) },
     ],
     () => navigate("/", { replace: true }),
   );
