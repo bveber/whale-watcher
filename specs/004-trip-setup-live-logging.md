@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Progress |
+| **Status** | Done (merged in PR #2) |
 | **Type** | Feature |
 | **Branch** | `004-trip-setup-live-logging-claude` |
 | **Requirements touched** | FR-2, FR-3 – FR-18, FR-25, FR-26, FR-27, NFR-1, NFR-2, NFR-3, NFR-4 |
@@ -128,21 +128,21 @@ There are two stages. The quick stage runs on every change; the phone stage runs
 
 ## 4. Task list
 
-- [ ] Hash router and screen-module structure; update the service worker's precache list and cache version
-- [ ] Config modules `behaviors.js` and `boats.js` (placeholders per Q1/Q2) + validation tests (FR-11)
-- [ ] IndexedDB data layer (trips, events; sync-ready fields) + `fake-indexeddb` tests (FR-25, NFR-4)
-- [ ] Boat selection, preset-time and Other screens; trip creation (FR-3 – FR-9)
-- [ ] Location service: permission when the trip starts, a background GPS fix, the 30-second freshness rule (FR-27)
-- [ ] Logging screen: behavior grid, one-tap events, event list (FR-10, FR-12 – FR-14, NFR-2, NFR-3)
-- [ ] Edit sheet: note, change behavior, delete (FR-15, FR-16, Q6)
-- [ ] End trip with an inline confirmation (FR-17, FR-18); keep the screen awake while logging (Q8)
-- [ ] Home: Resume trip, and the "trip already in progress" sheet (FR-2, Q5)
-- [ ] OQ-10 measures: request persistent storage; Add to Home Screen banner (Q9)
-- [ ] Docs: record the OQ answers in `DECISIONS.md`; update `OPEN_QUESTIONS.md`, `REQUIREMENTS.md` (data model: behavior keys, `deletedAt`), DEV_SETUP (where the config files are); move spec 003's storage tasks here (Q10)
-- [ ] Stage 1 protocol: Playwright e2e flow tests + `npm run check`; CI workflow running WebKit + Chromium on PRs
-- [ ] Stage 2 protocol: PR preview workflow; main deploy moves to the `gh-pages` branch; preview/live isolation (database name, service-worker scope); real-phone checklist in DEV_SETUP
-- [ ] Manual iPhone checklist on the PR preview (owner)
-- [ ] Raise PR referencing this spec and the FR/NFR IDs
+- [x] Hash router and screen-module structure; update the service worker's precache list and cache version
+- [x] Config modules `behaviors.js` and `boats.js` (placeholders per Q1/Q2) + validation tests (FR-11)
+- [x] IndexedDB data layer (trips, events; sync-ready fields) + `fake-indexeddb` tests (FR-25, NFR-4)
+- [x] Boat selection, preset-time and Other screens; trip creation (FR-3 – FR-9)
+- [x] Location service: permission when the trip starts, a background GPS fix, the 30-second freshness rule (FR-27)
+- [x] Logging screen: behavior grid, one-tap events, event list (FR-10, FR-12 – FR-14, NFR-2, NFR-3)
+- [x] Edit sheet: note, change behavior, delete (FR-15, FR-16, Q6)
+- [x] End trip with an inline confirmation (FR-17, FR-18); keep the screen awake while logging (Q8)
+- [x] Home: Resume trip, and the "trip already in progress" sheet (FR-2, Q5)
+- [x] OQ-10 measures: request persistent storage; Add to Home Screen banner (Q9)
+- [x] Docs: record the OQ answers in `DECISIONS.md`; update `OPEN_QUESTIONS.md`, `REQUIREMENTS.md` (data model: behavior keys, `deletedAt`), DEV_SETUP (where the config files are); move spec 003's storage tasks here (Q10)
+- [x] Stage 1 protocol: Playwright e2e flow tests + `npm run check`; CI workflow running WebKit + Chromium on PRs
+- [x] Stage 2 protocol: PR preview workflow; main deploy moves to the `gh-pages` branch; preview/live isolation (database name, service-worker scope); real-phone checklist in DEV_SETUP
+- [ ] Manual iPhone checklist on the PR preview (owner) — owner tested the basic flow locally (create trip, log events, end trip); real-phone checklist still open
+- [x] Raise PR referencing this spec and the FR/NFR IDs (PR #2)
 
 ### Owner changes during testing
 

@@ -205,13 +205,6 @@ button {
   gap: 1.25rem;
 }
 
-.home__status {
-  min-height: 1.4em;
-  margin: 0;
-  color: var(--color-muted);
-  text-align: center;
-}
-
 .banner {
   display: flex;
   align-items: flex-start;
@@ -410,6 +403,186 @@ button {
 .event__time {
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Review (spec 005) ---------- */
+
+.review {
+  /* Room for the Undo bar so it never covers the last card. */
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+.year-select {
+  min-height: var(--tap-min);
+  padding: 0.25rem 0.5rem;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-primary);
+  font-size: 1.125rem; /* ≥16px stops iOS zooming in */
+  font-weight: 600;
+}
+
+.trip-list,
+.sighting-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-list {
+  gap: 0.75rem;
+}
+
+.trip-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.125rem 0.5rem;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.trip-card:active {
+  transform: scale(0.98);
+}
+
+.trip-card__boat {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.trip-card__when,
+.trip-card__count {
+  grid-column: 1 / -1;
+}
+
+.trip-card__when {
+  font-weight: 600;
+}
+
+.trip-card__count {
+  color: var(--color-muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.empty__text {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 1.125rem;
+}
+
+.undo-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding:
+    0.75rem
+    calc(1rem + env(safe-area-inset-right))
+    calc(0.75rem + env(safe-area-inset-bottom))
+    calc(1rem + env(safe-area-inset-left));
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.undo-bar__text {
+  flex: 1;
+  font-weight: 600;
+}
+
+.undo-bar__button {
+  min-width: 5rem;
+  min-height: var(--tap-min);
+  border: 2px solid var(--color-bg);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-bg);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.trip-detail__meta {
+  margin: -0.5rem 0 0;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.sighting-list-wrap {
+  flex: 1;
+}
+
+.sighting {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.625rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-surface);
+  background: none;
+  text-align: left;
+}
+
+.sighting__time {
+  min-width: 6.5rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sighting__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sighting__behavior {
+  font-weight: 700;
+}
+
+.sighting__note {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.trip-detail__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 /* ---------- Bottom sheet ---------- */

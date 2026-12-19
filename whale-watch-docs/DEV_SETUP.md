@@ -2,7 +2,7 @@
 
 How to run Whale Watch Log locally, test it quickly, and put it on a real phone for user testing. Assumes no prior familiarity with the project.
 
-The app is a static, installable web app (a PWA): plain HTML/CSS/JavaScript in `web/`, with no framework and no build step (see `DECISIONS.md`, D-002). The native iOS version is archived in `archive/ios/`.
+The app is a static, installable web app (a PWA): plain HTML/CSS/JavaScript in `web/`, with no framework and no build step (see `DECISIONS.md`, D-002). The earlier native iOS scaffold is no longer in the repo; it is kept in the Git history (D-005).
 
 ## 1. Prerequisites
 
@@ -36,7 +36,8 @@ Use `PORT=3000 npm run dev` to change the port. Both commands also print a **Net
 | `web/index.html`, `web/js/app.js` | App shell and entry point (storage + hash router) |
 | `web/js/config/behaviors.js` | **The 12 behavior buttons and their grid order** (FR-11). Edit labels and order here. |
 | `web/js/config/boats.js` | **Kai and Aloha start-time slots** (FR-4, FR-5). |
-| `web/js/screens/` | Home, trip setup and logging screens |
+| `web/js/screens/` | Home, trip setup, logging and Review (trip list, trip detail) screens |
+| `web/js/event-editor.js` | The sighting edit sheet, shared by logging and trip detail |
 | `web/js/db.js` | On-device storage (IndexedDB) |
 | `web/js/trips.js` | Pure trip/event logic (unit-tested) |
 | `web/sw.js` | Service worker: offline app shell (NFR-1) |
@@ -64,7 +65,8 @@ npm run check      # = npm test + npm run test:e2e
   - rapid repeat taps;
   - the Other boat form;
   - the "trip already in progress" sheet;
-  - logging with location permission denied.
+  - logging with location permission denied;
+  - Review (spec 005): trips by year with counts and the In progress badge, an empty year, trip detail oldest first, editing from detail, Continue trip (including the "end the other trip?" sheet), and Delete trip with Undo. These use Playwright's fake clock to log trips "in 2025" and "in 2026".
 - Locally, Playwright drives your **installed Google Chrome** with iPhone emulation, because current Playwright doesn't support its own WebKit build on older macOS such as macOS 12. **GitHub CI runs the same tests in real WebKit (Safari's engine) and Chromium** on every PR (`.github/workflows/ci.yml`).
 - If a test fails, `npx playwright show-trace test-results/<test>/trace.zip` replays it step by step with screenshots. In CI, the traces are uploaded as the `playwright-traces` artifact.
 - To watch the flows run: `npx playwright test --headed`, or `npx playwright test --ui`.
@@ -113,6 +115,8 @@ https://<github-user>.github.io/whale-watcher/pr-preview/pr-<N>/
 - [ ] Turn on airplane mode and reopen the app: it still loads, and logging still works (no 📍 is expected after the GPS fix goes stale).
 - [ ] Log a trip → Other: type a boat name, check the time wheel, start the trip.
 - [ ] End trip takes exactly one extra tap, then returns Home with no Resume button.
+- [ ] Review: the trip appears for this year with the right number of sightings. Open it, edit a note, then Continue trip and log one more sighting.
+- [ ] Delete a test trip (two taps), then tap **Undo**: it comes back with its sightings.
 
 ### 3.6 Alternative: an HTTPS tunnel to your Mac (no push needed)
 

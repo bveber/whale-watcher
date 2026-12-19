@@ -82,9 +82,12 @@ export class Store {
       cursorRequest.onsuccess = () => {
         const cursor = cursorRequest.result;
         if (cursor) {
-          const previous = { ...cursor.value, ...endedFields(now) };
-          ended.push(previous.id);
-          cursor.update(previous);
+          // A deleted trip is left as it was, so undoing its delete (restoreTrip) sees what was deleted.
+          if (!cursor.value.deletedAt) {
+            const previous = { ...cursor.value, ...endedFields(now) };
+            ended.push(previous.id);
+            cursor.update(previous);
+          }
           cursor.continue();
         } else {
           store.add(trip);
@@ -106,6 +109,128 @@ export class Store {
 
   async endTrip(id, now = new Date()) {
     return this.#updateRecord("trips", id, () => endedFields(now));
+  }
+
+  /** All trips that aren't deleted (Review, FR-21). */
+  async listTrips() {
+    return (await this.#read("trips", (store) => store.getAll())).filter((t) => !t.deletedAt);
+  }
+
+  /** Every event of every trip, including deleted ones: one read for Review's counts. */
+  listAllEvents() {
+    return this.#read("events", (store) => store.getAll());
+  }
+
+  /**
+   * Reopen a trip for logging (FR-19), ending any other in-progress trip in the
+   * same transaction so only one is ever in progress (spec 004 Q5).
+   */
+  async continueTrip(id, now = new Date()) {
+    let continued;
+    const ended = [];
+    await this.#write(["trips"], (tx) => {
+      const store = tx.objectStore("trips");
+      const getRequest = store.get(id);
+      getRequest.onsuccess = () => {
+        const trip = getRequest.result;
+        if (!trip || trip.deletedAt) {
+          tx.abort();
+          return;
+        }
+        const cursorRequest = store.index("status").openCursor("inProgress");
+        cursorRequest.onsuccess = () => {
+          const cursor = cursorRequest.result;
+          if (cursor) {
+            if (cursor.value.id !== id && !cursor.value.deletedAt) {
+              ended.push(cursor.value.id);
+              cursor.update({ ...cursor.value, ...endedFields(now) });
+            }
+            cursor.continue();
+          } else {
+            continued = { ...trip, status: "inProgress", endedAt: null, updatedAt: now.toISOString() };
+            store.put(continued);
+          }
+        };
+      };
+    }).catch(notFound("trips", id, () => continued));
+    return { trip: continued, endedTripIds: ended };
+  }
+
+  /**
+   * Soft-delete a trip and its sightings (spec 005 Q5). Everything deleted
+   * here gets the same deletedAt, so restoreTrip can undo exactly this group.
+   */
+  async deleteTrip(id, now = new Date()) {
+    const stamp = now.toISOString();
+    let deleted;
+    await this.#write(["trips", "events"], (tx) => {
+      const trips = tx.objectStore("trips");
+      const events = tx.objectStore("events");
+      const getRequest = trips.get(id);
+      getRequest.onsuccess = () => {
+        const trip = getRequest.result;
+        if (!trip) {
+          tx.abort();
+          return;
+        }
+        if (trip.deletedAt) {
+          deleted = trip;
+          return;
+        }
+        deleted = { ...trip, deletedAt: stamp, updatedAt: stamp };
+        trips.put(deleted);
+        const eventsRequest = events.index("tripId").getAll(id);
+        eventsRequest.onsuccess = () => {
+          for (const event of eventsRequest.result) {
+            if (!event.deletedAt) events.put({ ...event, deletedAt: stamp, updatedAt: stamp });
+          }
+        };
+      };
+    }).catch(notFound("trips", id, () => deleted));
+    return deleted;
+  }
+
+  /**
+   * Undo deleteTrip (spec 005 Q5): bring back the trip and the sightings
+   * deleted with it. Sightings deleted one by one earlier stay deleted. If
+   * another trip is in progress by now, this one comes back ended.
+   */
+  async restoreTrip(id, now = new Date()) {
+    const stamp = now.toISOString();
+    let restored;
+    await this.#write(["trips", "events"], (tx) => {
+      const trips = tx.objectStore("trips");
+      const events = tx.objectStore("events");
+      const getRequest = trips.get(id);
+      getRequest.onsuccess = () => {
+        const trip = getRequest.result;
+        if (!trip) {
+          tx.abort();
+          return;
+        }
+        if (!trip.deletedAt) {
+          restored = trip;
+          return;
+        }
+        const deletedAt = trip.deletedAt;
+        const activeRequest = trips.index("status").getAll("inProgress");
+        activeRequest.onsuccess = () => {
+          restored = { ...trip, deletedAt: null, updatedAt: stamp };
+          const otherActive = activeRequest.result.some((t) => t.id !== id && !t.deletedAt);
+          if (trip.status === "inProgress" && otherActive) {
+            Object.assign(restored, { status: "ended", endedAt: deletedAt });
+          }
+          trips.put(restored);
+          const eventsRequest = events.index("tripId").getAll(id);
+          eventsRequest.onsuccess = () => {
+            for (const event of eventsRequest.result) {
+              if (event.deletedAt === deletedAt) events.put({ ...event, deletedAt: null, updatedAt: stamp });
+            }
+          };
+        };
+      };
+    }).catch(notFound("trips", id, () => restored));
+    return restored;
   }
 
   async addEvent(event) {
@@ -146,12 +271,17 @@ export class Store {
         updated = { ...getRequest.result, ...changes(getRequest.result) };
         store.put(updated);
       };
-    }).catch((err) => {
-      if (!updated) throw new Error(`${storeName} record not found: ${id}`);
-      throw err;
-    });
+    }).catch(notFound(storeName, id, () => updated));
     return updated;
   }
+}
+
+/** A write aborted because the record was missing: say so instead of a bare AbortError. */
+function notFound(storeName, id, result) {
+  return (err) => {
+    if (!result()) throw new Error(`${storeName} record not found: ${id}`);
+    throw err;
+  };
 }
 
 function endedFields(now) {

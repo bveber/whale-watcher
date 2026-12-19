@@ -14,6 +14,28 @@ Format:
 
 ---
 
+## D-005 — Stop tracking the archived iOS scaffold (2026-12-19)
+**Resolves:** — (owner direction)
+**Decision:** `archive/` is in `.gitignore` and no longer tracked. The spec 001 SwiftUI scaffold that D-002 archived there leaves the repo. It stays in the Git history (any commit before this one), and a local `archive/` folder is simply ignored.
+**Rationale:** Owner request. The native app was superseded by the web app (D-002), and the tracked Xcode files showed up as noise in `git status`.
+**Affects:** `.gitignore`, README.md, DEV_SETUP.md, REQUIREMENTS.md (out of scope note)
+
+---
+
+## D-004 — Review trips (spec 005) (2026-12-19)
+**Resolves:** OQ-4, OQ-9, OQ-7 (trips)
+**Decision:**
+- OQ-4: a trip card shows boat, date, start time, sighting count, and an "In progress" badge for an unfinished trip.
+- OQ-9: a year dropdown lists the current year plus every year with trips, newest first, defaulting to the current year. No "All years" in v1. An empty year shows "No trips in YYYY" and a Log a trip button.
+- OQ-7 (trips): a trip can be deleted from trip detail with a confirming second tap, including an in-progress one. It is a soft delete of the trip and its sightings. **Owner: deletes can be undone.** An Undo bar on the trip list, with no timer, restores the trip and the sightings deleted with it, until another screen opens. There is no "Recently deleted" list in v1.
+- Trip detail lists sightings oldest first, as full-width rows (time, behavior, note, 📍 marker).
+- **Owner: no coordinates are shown when editing a sighting, and GPS locations can't be edited.** Locations are left to a later map-view feature.
+- Continuing a trip while another is in progress asks "End & continue" or Cancel. Only one trip is ever in progress.
+**Rationale:** Owner answers on spec 005 (undo, no coordinates or GPS edits); the remaining proposals were approved as written.
+**Affects:** FR-19 – FR-24, FR-28 (new), FR-27, REQUIREMENTS.md §4, specs/005-review-trips.md
+
+---
+
 ## D-003 — Trip setup & live logging behavior (spec 004) (2026-12-19)
 **Resolves:** OQ-3, OQ-6, OQ-8, OQ-10; OQ-7 in part (events only)
 **Decision:**
