@@ -56,7 +56,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("Not found");
   }
-  console.log(`${res.statusCode} ${req.method} ${req.url}`);
+  if (!process.env.QUIET) console.log(`${res.statusCode} ${req.method} ${req.url}`);
 });
 
 server.listen(PORT, "0.0.0.0", () => {
