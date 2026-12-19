@@ -25,6 +25,21 @@ This folder is the source of truth for the project. All feature work and bugfixe
 4. If a task touches an item in `OPEN_QUESTIONS.md`, surface it in the spec's "Open questions / assumptions" section rather than silently deciding.
 5. Keep specs and requirements in sync: if an implementation changes behavior, the PR must include the corresponding edit to `REQUIREMENTS.md`.
 
+## Claude Code skills and hooks
+
+Project skills live in `.claude/skills/` and Claude uses them automatically; the owner can also type `/name`:
+
+| Skill | For |
+|---|---|
+| `write-spec` | Turning a request into a spec and revising it until approved |
+| `implement-spec` | Building an approved spec, one commit per task |
+| `github-helper` | Committing and pushing (the owner's day-to-day git command) |
+| `tidy` | The clean-up pass before every push: simpler code, house formatting, fewer but better comments, current docs |
+| `spec-pr` | Opening the pull request for a spec, and marking it Done after merge |
+| `web-app-conventions` | Reference for how the app's code and tests are built |
+
+A hook in `.claude/settings.json` blocks any `git push` that Claude runs until `tidy` has reviewed the commits being pushed. Pushes typed in a terminal aren't checked.
+
 ## Code layout
 
 - `web/` — the app (static HTML/CSS/JS PWA; see `DEV_SETUP.md`). Behaviors and boat time slots are configured in `web/js/config/`.
