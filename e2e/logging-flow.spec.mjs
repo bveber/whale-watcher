@@ -11,6 +11,16 @@ const rows = (page) => page.getByRole("list", { name: "Logged sightings" }).getB
 const rowLabels = (page) => rows(page).locator(".event__behavior");
 const homeActions = (page) => page.locator(".home__actions").getByRole("button");
 
+/**
+ * A sheet closed by a button removes its own history entry with history.back(),
+ * which lands a moment later. Wait for that before navigating, or the late
+ * back step can cancel the navigation (page.reload: net::ERR_ABORTED).
+ */
+async function sheetHistorySettled(page) {
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => history.state?.sheet ?? null)).toBeNull();
+}
+
 async function startKaiTrip(page) {
   await page.goto("./");
   await page.getByRole("button", { name: "Log a trip" }).click();
@@ -55,6 +65,7 @@ test("log, edit, delete, survive a reload, resume, and end a trip", async ({ pag
   await page.getByRole("button", { name: "Delete sighting" }).click();
   await page.getByRole("button", { name: "Tap again to delete" }).click();
   await expect(rowLabels(page)).toHaveText(["Tail slap", "Blow"]);
+  await sheetHistorySettled(page);
 
   // FR-25/FR-26: a reload (or crash) loses nothing.
   await page.reload();
