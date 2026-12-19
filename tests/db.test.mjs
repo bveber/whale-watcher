@@ -118,3 +118,123 @@ test("rapid taps each create their own event (FR-12)", async () => {
   assert.equal((await store.listEvents(t.id)).length, 5);
   store.close();
 });
+
+// ---------- Review (spec 005) ----------
+
+test("editing a sighting never changes its GPS location (spec 005: no GPS edits)", async () => {
+  const store = await openDb(freshName());
+  const t = trip();
+  await store.startTrip(t);
+  const e = await store.addEvent(event(t.id, "blow", 1));
+  // Even if a caller passes coordinates, updateEvent ignores them.
+  const updated = await store.updateEvent(e.id, { behaviorType: "breach", note: "x", latitude: 0, longitude: 0 });
+  assert.equal(updated.latitude, 20.8);
+  assert.equal(updated.longitude, -156.6);
+  store.close();
+});
+
+test("listTrips and listAllEvents return everything not deleted / everything (FR-21)", async () => {
+  const store = await openDb(freshName());
+  const a = trip();
+  const b = trip({ boatName: "Aloha" });
+  await store.startTrip(a, at(0));
+  await store.startTrip(b, at(10));
+  await store.addEvent(event(a.id, "blow", 1));
+  await store.addEvent(event(b.id, "breach", 11));
+  await store.deleteTrip(b.id, at(20));
+
+  assert.deepEqual((await store.listTrips()).map((t) => t.id), [a.id]);
+  assert.equal((await store.listAllEvents()).length, 2, "deleted events are still returned; callers filter");
+  store.close();
+});
+
+test("continueTrip reopens an ended trip and ends the other in-progress one (FR-19, Q6)", async () => {
+  const store = await openDb(freshName());
+  const first = trip();
+  const second = trip({ boatName: "Aloha" });
+  await store.startTrip(first, at(0));
+  await store.endTrip(first.id, at(60));
+  await store.startTrip(second, at(70));
+
+  const { trip: continued, endedTripIds } = await store.continueTrip(first.id, at(80));
+  assert.deepEqual(endedTripIds, [second.id]);
+  assert.equal(continued.status, "inProgress");
+  assert.equal(continued.endedAt, null);
+  assert.equal(continued.updatedAt, at(80).toISOString());
+  assert.equal((await store.getActiveTrip())?.id, first.id);
+  assert.equal((await store.getTrip(second.id)).endedAt, at(80).toISOString());
+
+  // New sightings append, and ending again sets a new endedAt.
+  await store.addEvent(event(first.id, "spyhop", 81));
+  assert.equal((await store.listEvents(first.id)).length, 1);
+  assert.equal((await store.endTrip(first.id, at(90))).endedAt, at(90).toISOString());
+  store.close();
+});
+
+test("continueTrip on a deleted or missing trip fails", async () => {
+  const store = await openDb(freshName());
+  const t = trip();
+  await store.startTrip(t);
+  await store.deleteTrip(t.id);
+  await assert.rejects(store.continueTrip(t.id), /not found/);
+  await assert.rejects(store.continueTrip("missing"), /not found/);
+  store.close();
+});
+
+test("deleteTrip soft-deletes the trip and its sightings (spec 005 Q5)", async () => {
+  const store = await openDb(freshName());
+  const t = trip();
+  await store.startTrip(t, at(0));
+  await store.addEvent(event(t.id, "blow", 1));
+  await store.addEvent(event(t.id, "breach", 2));
+
+  const deleted = await store.deleteTrip(t.id, at(30));
+  assert.equal(deleted.deletedAt, at(30).toISOString());
+  assert.equal(await store.getTrip(t.id), undefined);
+  assert.equal(await store.getActiveTrip(), undefined, "Home stops offering Resume");
+  assert.deepEqual(await store.listTrips(), []);
+
+  const events = await store.listEvents(t.id);
+  assert.equal(events.length, 2, "records are kept for sync (spec 003)");
+  assert.ok(events.every((e) => e.deletedAt === at(30).toISOString() && e.updatedAt === at(30).toISOString()));
+  await assert.rejects(store.deleteTrip("missing"), /not found/);
+  store.close();
+});
+
+test("restoreTrip undoes a delete, but leaves sightings deleted earlier deleted (spec 005 Q5)", async () => {
+  const store = await openDb(freshName());
+  const t = trip();
+  await store.startTrip(t, at(0));
+  const keep = await store.addEvent(event(t.id, "blow", 1));
+  const mistap = await store.addEvent(event(t.id, "breach", 2));
+  await store.deleteEvent(mistap.id, at(3));
+  await store.deleteTrip(t.id, at(30));
+
+  const restored = await store.restoreTrip(t.id, at(31));
+  assert.equal(restored.deletedAt, null);
+  assert.equal(restored.updatedAt, at(31).toISOString());
+  assert.equal(restored.status, "inProgress", "an in-progress trip comes back in progress");
+  assert.equal((await store.getActiveTrip())?.id, t.id);
+
+  const events = await store.listEvents(t.id);
+  assert.deepEqual(visibleEventsNewestFirst(events).map((e) => e.id), [keep.id]);
+  assert.equal(events.find((e) => e.id === keep.id).updatedAt, at(31).toISOString());
+  assert.equal(events.find((e) => e.id === mistap.id).deletedAt, at(3).toISOString());
+  await assert.rejects(store.restoreTrip("missing"), /not found/);
+  store.close();
+});
+
+test("restoreTrip brings an in-progress trip back ended if another trip is in progress now", async () => {
+  const store = await openDb(freshName());
+  const first = trip();
+  const second = trip({ boatName: "Aloha" });
+  await store.startTrip(first, at(0));
+  await store.deleteTrip(first.id, at(30));
+  await store.startTrip(second, at(40));
+
+  const restored = await store.restoreTrip(first.id, at(50));
+  assert.equal(restored.status, "ended");
+  assert.equal(restored.endedAt, at(30).toISOString(), "ended when it was deleted");
+  assert.equal((await store.getActiveTrip())?.id, second.id, "still only one trip in progress");
+  store.close();
+});

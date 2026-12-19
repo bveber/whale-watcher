@@ -7,9 +7,15 @@ import {
   buildEvent,
   buildTrip,
   coordsFromFix,
+  countVisibleEvents,
   defaultStartTime,
+  eventsOldestFirst,
   newId,
+  sightingCount,
+  tripYear,
+  tripsForYear,
   visibleEventsNewestFirst,
+  yearOptions,
 } from "../web/js/trips.js";
 
 const NOW = new Date(2026, 11, 19, 8, 47, 12); // 19 Dec 2026, 08:47:12 local
@@ -94,4 +100,66 @@ test("newId works without crypto.randomUUID, as on plain-HTTP pages (regression)
     assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   }
   assert.match(newId(), /^[0-9a-f-]{36}$/, "uses crypto.randomUUID when available");
+});
+
+// ---------- Review (spec 005) ----------
+
+const localIso = (...parts) => new Date(...parts).toISOString();
+const reviewTrip = (id, startTime, createdAt = startTime) => ({ id, startTime, createdAt });
+
+test("tripYear uses the local start time, so a late Dec 31 trip stays in that year", () => {
+  assert.equal(tripYear(reviewTrip("a", localIso(2025, 11, 31, 23, 30))), 2025);
+  assert.equal(tripYear(reviewTrip("b", localIso(2026, 0, 1, 0, 15))), 2026);
+});
+
+test("yearOptions: current year plus every year with trips, newest first (OQ-9)", () => {
+  const trips = [
+    reviewTrip("a", localIso(2024, 5, 1, 9, 30)),
+    reviewTrip("b", localIso(2026, 0, 2, 9, 30)),
+    reviewTrip("c", localIso(2024, 6, 1, 9, 30)),
+  ];
+  assert.deepEqual(yearOptions(trips, NOW), [2026, 2024]);
+  assert.deepEqual(yearOptions([], NOW), [2026], "the current year is always offered");
+  assert.deepEqual(yearOptions(trips, NOW, 2020), [2026, 2024, 2020], "the viewed year stays listed");
+});
+
+test("tripsForYear filters to one year, newest first, ties broken by creation time", () => {
+  const trips = [
+    reviewTrip("early", localIso(2026, 11, 19, 7, 0)),
+    reviewTrip("other-year", localIso(2025, 11, 19, 9, 30)),
+    reviewTrip("same-slot-first", localIso(2026, 11, 19, 9, 30), localIso(2026, 11, 19, 9, 0)),
+    reviewTrip("same-slot-second", localIso(2026, 11, 19, 9, 30), localIso(2026, 11, 19, 9, 5)),
+    reviewTrip("older-day", localIso(2026, 2, 1, 14, 30)),
+  ];
+  assert.deepEqual(
+    tripsForYear(trips, 2026).map((t) => t.id),
+    ["same-slot-second", "same-slot-first", "early", "older-day"],
+  );
+  assert.deepEqual(tripsForYear(trips, 2025).map((t) => t.id), ["other-year"]);
+  assert.deepEqual(tripsForYear(trips, 2023), []);
+});
+
+test("countVisibleEvents counts sightings per trip and skips deleted ones (FR-22)", () => {
+  const counts = countVisibleEvents([
+    { tripId: "a", deletedAt: null },
+    { tripId: "a", deletedAt: null },
+    { tripId: "a", deletedAt: "2026-12-19T18:05:00.000Z" },
+    { tripId: "b", deletedAt: null },
+    { tripId: "c", deletedAt: "2026-12-19T18:05:00.000Z" },
+  ]);
+  assert.equal(counts.get("a"), 2);
+  assert.equal(counts.get("b"), 1);
+  assert.equal(counts.get("c") ?? 0, 0);
+  assert.equal(sightingCount(1), "1 sighting");
+  assert.equal(sightingCount(0), "0 sightings");
+});
+
+test("eventsOldestFirst reads as a timeline and hides deleted events (Q3)", () => {
+  const events = [
+    { id: "a", timestamp: "2026-12-19T18:00:00.000Z", deletedAt: null },
+    { id: "b", timestamp: "2026-12-19T18:02:00.000Z", deletedAt: null },
+    { id: "c", timestamp: "2026-12-19T18:01:00.000Z", deletedAt: "2026-12-19T18:05:00.000Z" },
+    { id: "d", timestamp: "2026-12-19T18:01:30.000Z", deletedAt: null },
+  ];
+  assert.deepEqual(eventsOldestFirst(events).map((e) => e.id), ["a", "d", "b"]);
 });

@@ -97,3 +97,52 @@ export function formatClockSeconds(iso, locale) {
 export function tripTitle(trip, locale) {
   return `${trip.boatName} · ${formatClock(trip.startTime, locale)}`;
 }
+
+// ---------- Review (spec 005) ----------
+
+/** The local year a trip belongs to: that of its start time. */
+export function tripYear(trip) {
+  return new Date(trip.startTime).getFullYear();
+}
+
+/**
+ * Years for the Review dropdown (OQ-9): the current year plus every year with
+ * trips, newest first. `alsoInclude` keeps the year being viewed listed even
+ * once its last trip is deleted.
+ */
+export function yearOptions(trips, now = new Date(), alsoInclude) {
+  const years = new Set([now.getFullYear(), ...trips.map(tripYear)]);
+  if (Number.isInteger(alsoInclude)) years.add(alsoInclude);
+  return [...years].sort((a, b) => b - a);
+}
+
+const newestFirst = (a, b) =>
+  a.startTime !== b.startTime ? (a.startTime < b.startTime ? 1 : -1) : a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
+
+/** One year's trips, newest first by start time, then by creation time. */
+export function tripsForYear(trips, year) {
+  return trips.filter((trip) => tripYear(trip) === year).sort(newestFirst);
+}
+
+/** Map of trip id -> number of sightings that aren't deleted. */
+export function countVisibleEvents(events) {
+  const counts = new Map();
+  for (const event of events) {
+    if (!event.deletedAt) counts.set(event.tripId, (counts.get(event.tripId) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** Visible events, oldest first: trip detail reads as a timeline (Q3). */
+export function eventsOldestFirst(events) {
+  return visibleEventsNewestFirst(events).reverse();
+}
+
+/** "Sat, Dec 19" */
+export function formatTripDate(iso, locale) {
+  return new Date(iso).toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
+}
+
+export function sightingCount(n) {
+  return `${n} ${n === 1 ? "sighting" : "sightings"}`;
+}
