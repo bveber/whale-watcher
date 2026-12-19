@@ -1,6 +1,6 @@
 # Whale Watch Log — Project Documentation
 
-An iPhone app for chronicling whale watching trips: log whale behaviors in real time during a trip, then review past trips.
+A mobile web app (installable PWA, runs in a phone browser) for chronicling whale watching trips: log whale behaviors in real time during a trip, then review past trips.
 
 This folder is the source of truth for the project. All feature work and bugfixes flow through the spec-driven process defined in `WORKFLOW.md`.
 
@@ -12,6 +12,7 @@ This folder is the source of truth for the project. All feature work and bugfixe
 | `WORKFLOW.md` | The spec-driven development process: how features/bugfixes are proposed, planned, approved, implemented, and reviewed. |
 | `OPEN_QUESTIONS.md` | Decisions not yet made. Agents must not invent answers to these — ask or flag instead. |
 | `DECISIONS.md` | Log of resolved decisions (lightweight ADRs). When an open question is answered, it moves here. |
+| `DEV_SETUP.md` | Running the web app locally, emulating a phone, and publishing it for testing on real phones. |
 | `specs/` | One spec file per feature or bugfix, produced via the workflow. |
 | `specs/templates/FEATURE_SPEC.md` | Template the agent fills out for a new feature. |
 | `specs/templates/BUGFIX_SPEC.md` | Template the agent fills out for a bugfix. |
@@ -23,3 +24,9 @@ This folder is the source of truth for the project. All feature work and bugfixe
 3. Reference requirement IDs (e.g., FR-12) in specs, commits, and PR descriptions.
 4. If a task touches an item in `OPEN_QUESTIONS.md`, surface it in the spec's "Open questions / assumptions" section rather than silently deciding.
 5. Keep specs and requirements in sync: if an implementation changes behavior, the PR must include the corresponding edit to `REQUIREMENTS.md`.
+
+## Code layout
+
+- `web/` — the app (static HTML/CSS/JS PWA; see `DEV_SETUP.md`).
+- `tests/`, `scripts/`, `package.json` — smoke tests and dev server.
+- `archive/ios/` — archived native SwiftUI scaffold from spec 001 (see D-002).
