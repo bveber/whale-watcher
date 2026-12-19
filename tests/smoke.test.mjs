@@ -1,18 +1,18 @@
-// Smoke tests for the web app shell. Run with `npm test` (Node 18+, no deps).
+// Smoke tests for the web app shell. Run with `npm test`.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 const WEB = fileURLToPath(new URL("../web/", import.meta.url));
 const read = (rel) => readFileSync(join(WEB, rel), "utf8");
 
-test("home screen renders exactly the two FR-1 actions", () => {
+test("index.html mounts the app module into #app", () => {
   const html = read("index.html");
-  const labels = [...html.matchAll(/<button\b[^>]*>([^<]*)<\/button>/g)].map((m) => m[1].trim());
-  assert.deepEqual(labels, ["Log a trip", "Review"]);
+  assert.match(html, /<div id="app"/);
+  assert.match(html, /<script type="module" src="js\/app\.js"><\/script>/);
 });
 
 test("index.html is set up for phones", () => {
@@ -41,5 +41,18 @@ test("every service-worker precache entry exists on disk", () => {
   for (const url of urls) {
     const rel = url === "./" ? "index.html" : url.replace(/^\.\//, "");
     assert.ok(existsSync(join(WEB, rel)), `precached file missing: ${url}`);
+  }
+});
+
+test("every JS module is precached, so the app starts offline", () => {
+  const sw = read("sw.js");
+  const listed = new Set([...sw.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)[1].matchAll(/"\.\/([^"]+)"/g)].map((m) => m[1]));
+  const walk = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],
+    );
+  const modules = walk(join(WEB, "js")).map((file) => relative(WEB, file).split(sep).join("/"));
+  for (const file of modules) {
+    assert.ok(listed.has(file), `not in PRECACHE_URLS (bump CACHE_VERSION too): ${file}`);
   }
 });

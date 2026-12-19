@@ -6,15 +6,37 @@
 //
 // Bump CACHE_VERSION whenever PRECACHE_URLS changes (adding/removing files).
 // The smoke test checks that every precached file exists.
+//
+// PR previews (…/pr-preview/pr-N/) share this origin with the live app, so:
+//   - cache names include this worker's scope, and each worker only cleans
+//     up its own caches;
+//   - the live app's worker (whose scope contains the previews) ignores
+//     requests under pr-preview/ so it never serves the live app for them.
 
-const CACHE_VERSION = "v1";
-const CACHE_NAME = `whale-watch-log-${CACHE_VERSION}`;
+const CACHE_VERSION = "v2";
+const SCOPE_PATH = new URL(self.registration.scope).pathname;
+const CACHE_PREFIX = `whale-watch-log:${SCOPE_PATH}:`;
+const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
+const LEGACY_CACHE_PREFIX = "whale-watch-log-"; // spec 002 naming, pre-scoping
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./css/styles.css",
   "./js/app.js",
+  "./js/config/behaviors.js",
+  "./js/config/boats.js",
+  "./js/db.js",
+  "./js/dom.js",
+  "./js/location.js",
+  "./js/router.js",
+  "./js/safety.js",
+  "./js/screens/home.js",
+  "./js/screens/logging.js",
+  "./js/screens/setup.js",
+  "./js/trips.js",
+  "./js/ui.js",
+  "./js/wakelock.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",
@@ -38,7 +60,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("whale-watch-log-") && key !== CACHE_NAME)
+            .filter((key) => (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) || key.startsWith(LEGACY_CACHE_PREFIX))
             .map((key) => caches.delete(key)),
         ),
       )
@@ -48,7 +70,12 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) {
+  const url = new URL(request.url);
+  if (
+    request.method !== "GET" ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith(`${SCOPE_PATH}pr-preview/`)
+  ) {
     return;
   }
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Review |
+| **Status** | Done (merged in PR #1) |
 | **Type** | Feature (platform change) |
 | **Branch** | `002-web-app-platform-switch-claude` (branched from `001-home-screen-emulations-claude`, which has no PR yet) |
 | **Requirements touched** | FR-1, FR-25, FR-26, FR-27, NFR-1, NFR-3, NFR-5, NFR-6 |
@@ -55,7 +55,7 @@ After this ships:
 - [x] Record D-002 and add OQ-10; update REQUIREMENTS.md (overview, FR-25/26/27, NFR-1/3/5/6) and the docs README
 - [x] Verify: `npm test` passes; the dev server serves every asset with correct MIME types and blocks path traversal; headless Chrome renders the layout correctly at 390px and 320px widths
 - [ ] Owner: verify on a real phone (enable Pages per DEV_SETUP §4.1, then Add to Home Screen, then confirm it launches offline)
-- [ ] Raise a PR referencing specs 001 and 002
+- [x] Raise a PR referencing specs 001 and 002 (PR #1)
 
 ## 5. Approval
 

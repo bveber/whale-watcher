@@ -14,6 +14,23 @@ Format:
 
 ---
 
+## D-003 — Trip setup & live logging behavior (spec 004) (2026-12-19)
+**Resolves:** OQ-3, OQ-6, OQ-8, OQ-10; OQ-7 in part (events only)
+**Decision:**
+- OQ-3: an event records behavior, timestamp, optional note, and latitude/longitude. Nothing else.
+- OQ-6: no duplicate-trip cue. Duplicates are created silently (FR-8).
+- OQ-7 (events): an event can be deleted from its edit sheet with one confirming tap. Deletes are soft (`deletedAt`). Trip deletion stays open (OQ-7).
+- OQ-8: event timestamps aren't editable. Use the note.
+- OQ-10: request persistent storage when a trip starts, and show a dismissible "Add to Home Screen" banner when the app runs in a browser tab.
+- At most one in-progress trip. Tapping Log a trip during one asks "End & start new" or "Resume instead".
+- Location permission is requested when a trip starts. Each event uses the latest GPS fix if it's at most 30 s old, otherwise null.
+- The screen is kept awake on the logging screen (Screen Wake Lock, where supported).
+- OQ-1/OQ-2 remain open: placeholder behaviors and time slots ship in `web/js/config/` until the owner provides real ones.
+- Testing: a two-stage UX protocol. Stage 1 is `npm run check`: unit tests plus Playwright flows, run locally in Chrome with iPhone emulation and in CI in WebKit + Chromium. Stage 2 is a real-phone test on a per-PR GitHub Pages preview (`rossjrw/pr-preview-action`). The live site moves to the `gh-pages` branch root.
+- Previews get their own IndexedDB database and scoped service-worker caches.
+**Rationale:** Owner approved spec 004 with its default answers and asked for a fast validation loop plus a real-device test without merging. Soft deletes and UUIDs keep spec 003 (sync) free of migrations.
+**Affects:** FR-2, FR-3 – FR-18, FR-25 – FR-27, NFR-1 – NFR-4, REQUIREMENTS.md §4, DEV_SETUP.md, specs/004-trip-setup-live-logging.md, specs/003-remote-sync.md
+
 ## D-002 — Switch platform from native iOS to mobile web app (2026-12-19)
 **Resolves:** — (owner direction; supersedes D-001)
 **Decision:** Build Whale Watch Log as a mobile web app (installable PWA) that runs in a phone browser instead of a native SwiftUI iPhone app. Plain HTML/CSS/JavaScript in `web/` with no framework and no build step; a service worker caches the app shell for offline use; a GitHub Pages workflow publishes it over HTTPS for real-device testing. The spec 001 iOS scaffold (Xcode project + its DEV_SETUP) is archived unchanged in `archive/ios/`.

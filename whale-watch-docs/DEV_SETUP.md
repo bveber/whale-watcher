@@ -1,106 +1,174 @@
 # Developer Setup
 
-How to run Whale Watch Log locally, emulate a phone while developing, and put it on a real phone for user testing. Assumes no prior familiarity with the project.
+How to run Whale Watch Log locally, test it quickly, and put it on a real phone for user testing. Assumes no prior familiarity with the project.
 
-The app is a static, installable web app (a PWA): plain HTML/CSS/JavaScript in `web/`, no framework and no build step (see `DECISIONS.md`, D-002). The native iOS version is archived in `archive/ios/`.
+The app is a static, installable web app (a PWA): plain HTML/CSS/JavaScript in `web/`, with no framework and no build step (see `DECISIONS.md`, D-002). The native iOS version is archived in `archive/ios/`.
 
 ## 1. Prerequisites
 
-- **Node.js 18+** (only for the dev server and tests; the app itself has no dependencies, and there's no `npm install` step).
-- A desktop browser with device emulation: Chrome, Brave, Edge or Safari.
-- For real-device testing: a phone running a current browser (iOS Safari 16.4+ or Android Chrome) and, for the offline and installed-app features, an HTTPS host (see §4).
+- **Node.js 20+** (22 recommended): used for the dev server and tests only. The app itself has no dependencies.
+- **Google Chrome**: the local end-to-end tests drive it.
+- Optional: Xcode's **iOS Simulator**, for real Mobile Safari on the Mac.
+- For real-device testing: an iPhone (Safari) or Android phone (Chrome).
 
 ```
 git clone <repo-url>
 cd whale-watcher
+npm install        # test tools only (Playwright, fake-indexeddb)
 ```
 
 ## 2. Run locally
 
 ```
-npm start          # serves web/ at http://localhost:8080
-npm test           # smoke tests (Node's built-in test runner)
+npm run dev        # http://localhost:8080 with live reload (use this while coding)
+npm start          # production-like: offline caching on (use to test offline mode)
 ```
 
-Use `PORT=3000 npm start` to change the port. The server sends `Cache-Control: no-cache` and also prints a **Network** URL for testing on a phone over Wi-Fi (§3.3).
+**`npm run dev`** is the fast loop. Save a file and the open page updates by itself:
+- **CSS changes** are swapped in place, so you stay on the same screen.
+- **Any other change** reloads the page. You land back on the same screen with your trips intact, because trips are saved in the browser and the current screen is in the URL.
+- Offline caching is off, so you never see a stale copy. If an earlier `npm start` left a service worker behind, dev mode removes it on the first load.
 
-Project layout:
+Use `PORT=3000 npm run dev` to change the port. Both commands also print a **Network** URL for phones on the same Wi-Fi (§3.4); live reload works there too.
 
 | Path | Purpose |
 |---|---|
-| `web/index.html` | App shell and Home screen (FR-1) |
-| `web/css/styles.css` | Mobile-first styles (portrait, safe-area insets, ≥44px tap targets) |
-| `web/js/app.js` | Entry point; registers the service worker |
-| `web/sw.js` | Service worker that caches the app shell for offline use (NFR-1) |
-| `web/manifest.webmanifest`, `web/icons/` | Makes the app installable to the Home Screen |
-| `scripts/serve.mjs` | Zero-dependency dev server |
-| `tests/` | Smoke tests |
+| `web/index.html`, `web/js/app.js` | App shell and entry point (storage + hash router) |
+| `web/js/config/behaviors.js` | **The 12 behavior buttons and their grid order** (FR-11). Edit labels and order here. |
+| `web/js/config/boats.js` | **Kai and Aloha start-time slots** (FR-4, FR-5). |
+| `web/js/screens/` | Home, trip setup and logging screens |
+| `web/js/db.js` | On-device storage (IndexedDB) |
+| `web/js/trips.js` | Pure trip/event logic (unit-tested) |
+| `web/sw.js` | Service worker: offline app shell (NFR-1) |
+| `tests/` | Unit tests (`npm test`) |
+| `e2e/`, `playwright.config.mjs` | End-to-end UX flows (`npm run test:e2e`) |
 
-## 3. Emulating a phone during development
+**Editing the config files:** the order in `behaviors.js` is the grid order, left to right and top to bottom. Never change a behavior's `key` once trips have been logged with it; change its `label` instead. `npm test` fails if there aren't exactly 12 behaviors, or if a key or time slot is invalid.
 
-### 3.1 Desktop browser device mode (fastest loop)
+**Adding a file under `web/`:** add it to `PRECACHE_URLS` in `web/sw.js` and bump `CACHE_VERSION`. `npm test` fails if a JS module is missing from that list.
 
-- **Chrome, Brave or Edge:** open DevTools (Cmd+Opt+I), click the **Toggle device toolbar** icon (Cmd+Shift+M), and choose a device such as "iPhone 14 Pro". This simulates the viewport size, pixel density and touch events.
-- **Safari:** enable Settings → Advanced → "Show features for web developers", then **Develop → Enter Responsive Design Mode** (Cmd+Opt+R).
+## 3. UX testing protocol
 
-Device mode doesn't emulate iOS Safari's own quirks, such as the toolbar shrinking the viewport, the Home Screen install flow and storage eviction. Check those on the iOS Simulator or a real phone.
+There are two stages. Run Stage 1 on every change, and Stage 2 on a real phone before merging a PR.
 
-**Service worker while developing:** the service worker serves cached files first and refreshes them in the background, so after you edit a file the *first* reload can still show the old version. In Chrome DevTools → Application → Service workers, tick **Update on reload** (or "Bypass for network") while you work.
+### 3.1 Stage 1: rapid validation (about 1 minute, no phone)
 
-### 3.2 iOS Simulator (real Mobile Safari, if Xcode is installed)
+```
+npm run check      # = npm test + npm run test:e2e
+```
 
-1. Run `npm start`.
-2. Open Xcode → Open Developer Tool → Simulator, and boot an iPhone.
-3. In the Simulator's Safari, go to `http://localhost:8080`. The Simulator shares the Mac's network, so `localhost` works and counts as a secure context, which means the service worker runs too.
-4. To test the installed experience: Share → **Add to Home Screen**, then launch it from the Home Screen.
-5. To debug: on the Mac, open Safari → **Develop → Simulator → localhost**.
+- **`npm test`** (seconds): unit tests for trip/event logic, config validity and on-device storage, including "trips survive a restart". They run against an in-memory IndexedDB.
+- **`npm run test:e2e`** (about 10 s): Playwright opens the app at **iPhone size with a faked GPS position** and clicks through the core flows:
+  - home shows exactly two actions;
+  - start a Kai trip → log 3 behaviors → edit one, delete one → reload mid-trip → Resume → End trip (two taps);
+  - rapid repeat taps;
+  - the Other boat form;
+  - the "trip already in progress" sheet;
+  - logging with location permission denied.
+- Locally, Playwright drives your **installed Google Chrome** with iPhone emulation, because current Playwright doesn't support its own WebKit build on older macOS such as macOS 12. **GitHub CI runs the same tests in real WebKit (Safari's engine) and Chromium** on every PR (`.github/workflows/ci.yml`).
+- If a test fails, `npx playwright show-trace test-results/<test>/trace.zip` replays it step by step with screenshots. In CI, the traces are uploaded as the `playwright-traces` artifact.
+- To watch the flows run: `npx playwright test --headed`, or `npx playwright test --ui`.
 
-### 3.3 Real phone on the same Wi-Fi (quick look, online only)
+### 3.2 Optional by-hand check (2 minutes): browser device mode
 
-Open the **Network** URL that `npm start` prints (for example `http://192.168.0.10:8080`) on the phone. This is good for checking layout and feel with a real thumb. Browsers only allow service workers and geolocation on HTTPS or `localhost`, so over a plain-HTTP LAN address **offline mode and GPS (FR-27) won't work**. For those, use §4.
+- **Chrome or Brave:** open DevTools (Cmd+Opt+I), press Cmd+Shift+M, and pick an iPhone.
+- **Fake GPS:** in DevTools, open ⋮ → More tools → **Sensors** → Location, and pick a city or enter coordinates. Choose "Location unavailable" to test logging without a position.
+- **Inspect saved trips:** DevTools → Application → **IndexedDB → whale-watch-log**. Use **Clear site data** to start fresh.
+- **Under `npm start`** (not `npm run dev`), the service worker serves cached files first. Tick **Update on reload** in DevTools → Application → Service workers, or the first reload after an edit shows the old version.
 
-If the phone can't connect, check that the Mac's firewall allows incoming connections for `node`, and that the phone isn't on a guest or isolated Wi-Fi network.
+### 3.3 iOS Simulator (real Mobile Safari)
 
-## 4. Publishing for user testing on a real phone
+1. Run `npm run dev` (or `npm start` to test offline mode).
+2. Open Xcode → Open Developer Tool → **Simulator** and boot an iPhone.
+3. In the Simulator's Safari, open `http://localhost:8080`. `localhost` counts as secure, so GPS and offline mode work.
+4. Check things emulation can't show you: the native **time wheel** on the Other screen, and Share → **Add to Home Screen**.
+5. **Fake GPS:** the Simulator's menu bar → Features → Location → Custom Location.
+6. **Debug:** desktop Safari → Develop → Simulator → localhost.
 
-The app is static, so any HTTPS static host works. The repo includes a GitHub Pages workflow (`.github/workflows/pages.yml`) that runs the tests and deploys `web/` on every push to `main`.
+### 3.4 Real phone over Wi-Fi (layout and feel only)
 
-### 4.1 One-time setup (GitHub Pages)
+Open the **Network** URL printed by `npm run dev` on a phone on the same Wi-Fi. Phones only allow GPS and offline mode on HTTPS, so over this plain-HTTP address **coordinates will be empty** and the app won't work offline. For the full experience, use a PR preview (§3.5) or a tunnel (§3.6).
 
-1. On GitHub, go to the repo's **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
-2. Push to `main` (or run the "Deploy web app" workflow manually from the Actions tab).
-3. The app is published at `https://<github-user>.github.io/whale-watcher/`.
+### 3.5 Stage 2: real-phone test on a GitHub Pages PR preview (no merge)
+
+Every pull request gets its own live HTTPS copy of the app:
+
+```
+https://<github-user>.github.io/whale-watcher/pr-preview/pr-<N>/
+```
+
+1. Push the branch and open a PR. A draft PR is fine.
+2. Within about a minute, a bot comment on the PR shows the preview link and a **QR code**. Scan it with your phone's camera.
+3. The preview updates on every push to the PR. It's deleted automatically when the PR is closed or merged.
+4. Each preview keeps **its own trips**, separate from the live app and from other previews, even on the same phone.
+
+**Real-phone checklist (about 10 minutes, ideally outdoors once):**
+- [ ] The preview opens. Add it to the Home Screen and launch it from the icon: it opens full screen.
+- [ ] Log a trip → Kai → a time slot. The location permission prompt appears; allow it. "📍 GPS on" shows.
+- [ ] Tap 5 or so behaviors, including two quick taps on the same one. Every tap appears instantly, newest first, with 📍.
+- [ ] The buttons are easy to hit one-handed and readable in sunlight.
+- [ ] Tap an event and change its behavior and note, then tap another event and delete it (two taps).
+- [ ] The screen doesn't dim or lock while you're on the logging screen.
+- [ ] Swipe the app closed and reopen it: Home shows **Resume trip**, and all events are intact.
+- [ ] Turn on airplane mode and reopen the app: it still loads, and logging still works (no 📍 is expected after the GPS fix goes stale).
+- [ ] Log a trip → Other: type a boat name, check the time wheel, start the trip.
+- [ ] End trip takes exactly one extra tap, then returns Home with no Resume button.
+
+### 3.6 Alternative: an HTTPS tunnel to your Mac (no push needed)
+
+To test unpushed changes on a phone with real GPS:
+
+```
+brew install cloudflared
+npm run dev                                   # terminal 1
+cloudflared tunnel --url http://localhost:8080   # terminal 2
+```
+
+Open the `https://….trycloudflare.com` address it prints on your phone. **While the tunnel runs, anyone with that URL can reach your dev server**, so stop it with Ctrl+C when you're done.
+
+## 4. Publishing (GitHub Pages)
+
+Everything is served from the **`gh-pages` branch**, which the workflows maintain. Don't edit that branch by hand.
+- `.github/workflows/pages.yml`: on every push to `main`, runs the unit tests, then publishes `web/` to the root of `gh-pages`. That is the live app, at `https://<github-user>.github.io/whale-watcher/`.
+- `.github/workflows/preview.yml`: publishes each PR to `gh-pages/pr-preview/pr-<N>/` (§3.5).
+
+### 4.1 One-time setup
+
+1. Let the workflows create the `gh-pages` branch: opening any PR, or merging to `main`, does this.
+2. **Settings → Pages → Build and deployment → Source:** choose **Deploy from a branch**, branch **`gh-pages`**, folder **`/ (root)`**.
+3. If a workflow fails with a 403 or "permission denied" when pushing, go to **Settings → Actions → General → Workflow permissions** and select **Read and write permissions**.
 
 Notes:
-- GitHub Pages on a **private** repo requires a paid GitHub plan. Alternatives with free HTTPS: Netlify, Cloudflare Pages or Vercel, each pointed at the `web/` folder with no build command.
-- The URL is public, but nothing sensitive is served: it's just the app code. Trip data stays on each tester's phone (NFR-6).
+- The live app's root shows a 404 until `main` has been deployed once with the current workflow.
+- GitHub Pages on a **private** repo requires a paid GitHub plan.
+- The URLs are public, but they only serve app code. Trip data stays on each phone (NFR-6).
 
 ### 4.2 Installing on a tester's phone
 
-**iPhone (Safari):**
-1. Open the URL in **Safari**.
-2. Tap **Share → Add to Home Screen → Add**.
-3. Launch it from the Home Screen icon. It opens full-screen without Safari's address bar and works offline after the first load.
+- **iPhone:** open the URL in **Safari** → Share → **Add to Home Screen**.
+- **Android:** open it in Chrome → ⋮ → **Install app**.
 
-**Android (Chrome):** open the URL, then tap **⋮ → Install app** (or **Add to Home screen**).
-
-Testers should **always use the Home Screen icon**, not a browser tab. On iOS, Safari can delete a website's stored data after about 7 days without a visit, but installed Home Screen apps are exempt from this. This will matter once trips are saved locally (FR-25; see OQ-10).
+Testers should **always launch from the Home Screen icon**. Safari can delete a website's saved data after about 7 days without a visit, but Home Screen apps are exempt (OQ-10 / D-003). The app shows a reminder banner when it's opened in a browser tab.
 
 ### 4.3 Shipping updates
 
-Push to `main`. Installed copies pick up the new version in the background and show it on the **next** launch after that (stale-while-revalidate). If you add or remove files that must work offline, update `PRECACHE_URLS` in `web/sw.js` and bump `CACHE_VERSION`. The smoke test fails if a precached file is missing.
+Merge to `main`. Installed copies fetch the update in the background and show it on the **next** launch.
 
 ### 4.4 Debugging on a real iPhone
 
-On the iPhone, turn on Settings → Safari → Advanced → **Web Inspector**. Connect the phone to the Mac by cable, then in desktop Safari open **Develop → [your iPhone] → [the page]**.
+On the iPhone, turn on Settings → Safari → Advanced → **Web Inspector**. Connect it to the Mac by cable, then open desktop Safari → **Develop → [your iPhone] → [the page]**.
 
 ## 5. Troubleshooting
 
 | Symptom | Likely cause / fix |
 |---|---|
-| Edits don't show up after reloading | The service worker served the cached copy. Reload once more, or enable "Update on reload" in DevTools → Application → Service workers. |
-| App doesn't work offline | It was opened over plain HTTP on a LAN IP (no service worker). Use `localhost`, the iOS Simulator, or the HTTPS deployment. |
-| No "Add to Home Screen" option on iPhone | It's only offered in Safari's Share sheet. Other iOS browsers vary, so open the link in Safari. |
-| Installed app is stuck on an old version | Close it fully and reopen it: the first launch fetches the update and the next launch shows it. As a last resort, delete the Home Screen icon and add it again. |
-| Phone can't reach the `npm start` Network URL | macOS firewall is blocking `node`, the devices are on different networks, or the Wi-Fi isolates clients. |
-| Pages deploy fails with "Pages not enabled" | Do §4.1 step 1 (set the Source to GitHub Actions). |
+| Edits don't show up after reloading | You're on `npm start`, so the service worker served the cached copy. Use `npm run dev`, or reload again, or enable "Update on reload" (§3.2). |
+| `npm run test:e2e` says Chrome isn't found | Install Google Chrome, or run `npx playwright install chromium` and remove `channel: "chrome"` from `playwright.config.mjs`. |
+| e2e passes locally but fails in CI on `iphone-webkit` | A Safari-engine difference. Download the `playwright-traces` artifact from the CI run and open it with `npx playwright show-trace`. |
+| No 📍 on events | Location permission was denied, or the page is on plain HTTP (§3.4), or there's no fresh GPS fix (indoors). Check the status line under the grid. |
+| App doesn't work offline | Opened over plain HTTP on a LAN IP (no service worker). Use `localhost`, the Simulator, a PR preview, or a tunnel. |
+| No PR preview comment | Check the PR's "Deploy PR preview" check. A 403 error means you need §4.1 step 3. If the link 404s for the first minute, Pages is still publishing. |
+| Live site 404 after switching the Pages source | `main` hasn't been deployed to `gh-pages` yet. Run the "Deploy web app" workflow from the Actions tab. |
+| No "Add to Home Screen" on iPhone | It's only in **Safari's** Share sheet. |
+| Installed app stuck on an old version | Close it fully and reopen it twice (the first launch fetches, the next shows). As a last resort, delete the icon and add it again. |
+| Phone can't reach the dev server's Network URL | The macOS firewall is blocking `node`, the devices are on different networks, or the Wi-Fi isolates clients. |

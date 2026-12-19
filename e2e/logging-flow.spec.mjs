@@ -1,0 +1,200 @@
+// Core trip setup + live logging flows at phone size (spec 004).
+
+import { test, expect } from "@playwright/test";
+
+const MAUI = { latitude: 20.79, longitude: -156.51 };
+test.use({ geolocation: MAUI, permissions: ["geolocation"] });
+
+const grid = (page) => page.getByRole("group", { name: "Log a behavior" });
+const tap = (page, label) => grid(page).getByRole("button", { name: label, exact: true }).click();
+const rows = (page) => page.getByRole("list", { name: "Logged sightings" }).getByRole("listitem");
+const rowLabels = (page) => rows(page).locator(".event__behavior");
+const homeActions = (page) => page.locator(".home__actions").getByRole("button");
+
+async function startKaiTrip(page) {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Log a trip" }).click();
+  await page.getByRole("button", { name: "Kai", exact: true }).click();
+  await page.getByRole("button", { name: "9:30 AM" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:30 AM");
+}
+
+test("home shows exactly the two FR-1 actions when no trip is in progress", async ({ page }) => {
+  await page.goto("./");
+  await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]);
+  await page.getByRole("button", { name: "Review" }).click();
+  await expect(page.getByRole("status")).toContainText("coming");
+});
+
+test("log, edit, delete, survive a reload, resume, and end a trip", async ({ page }) => {
+  await startKaiTrip(page);
+  await expect(page.getByText("📍 GPS on")).toBeVisible();
+  await expect(grid(page).getByRole("button")).toHaveCount(12);
+
+  // FR-12/FR-14: one tap per event, newest first, with location (FR-27).
+  await tap(page, "Blow");
+  await tap(page, "Breach");
+  await tap(page, "Spyhop");
+  await expect(rowLabels(page)).toHaveText(["Spyhop", "Breach", "Blow"]);
+  await expect(rows(page).getByLabel("location saved")).toHaveCount(3);
+  await expect(page.getByText("3 logged")).toBeVisible();
+
+  // FR-15/FR-16: fix a mis-tap's behavior and add a note.
+  await rows(page).first().click();
+  const sheet = page.getByRole("dialog", { name: "Edit sighting" });
+  await expect(sheet.getByRole("button", { name: "Save" })).toHaveCount(0); // auto-save, no Save button
+  await sheet.getByLabel("Behavior", { exact: true }).selectOption({ label: "Tail slap" });
+  await expect(rowLabels(page)).toHaveText(["Tail slap", "Breach", "Blow"]); // saved while still open
+  await sheet.getByLabel("Note").fill("near the bow");
+  await sheet.getByRole("button", { name: "‹ Back" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(rows(page).first().getByLabel("has note")).toBeVisible();
+
+  // Q6: delete needs a second tap.
+  await rows(page).nth(1).click();
+  await page.getByRole("button", { name: "Delete sighting" }).click();
+  await page.getByRole("button", { name: "Tap again to delete" }).click();
+  await expect(rowLabels(page)).toHaveText(["Tail slap", "Blow"]);
+
+  // FR-25/FR-26: a reload (or crash) loses nothing.
+  await page.reload();
+  await expect(rowLabels(page)).toHaveText(["Tail slap", "Blow"]);
+
+  // FR-2: Resume from home.
+  await page.getByRole("button", { name: "‹ Home" }).click();
+  await expect(homeActions(page)).toHaveText(["Resume tripKai · 9:30 AM", "Log a trip", "Review"]);
+  await page.getByRole("button", { name: /Resume trip/ }).click();
+  await expect(rowLabels(page)).toHaveText(["Tail slap", "Blow"]);
+
+  // FR-17/FR-18: End trip takes exactly one extra tap.
+  await page.getByRole("button", { name: "End trip" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:30 AM"); // still logging
+  await page.getByRole("button", { name: "Tap again to end" }).click();
+  await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]);
+});
+
+test("rapid repeat taps each log an event (FR-12)", async ({ page }) => {
+  await startKaiTrip(page);
+  const blow = grid(page).getByRole("button", { name: "Blow", exact: true });
+  await blow.click();
+  await blow.click();
+  await blow.click();
+  await expect(rowLabels(page)).toHaveText(["Blow", "Blow", "Blow"]);
+});
+
+test("Other boat needs a name and uses the chosen time (FR-6)", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Log a trip" }).click();
+  await page.getByRole("button", { name: "Other" }).click();
+
+  const start = page.getByRole("button", { name: "Start trip" });
+  await expect(start).toBeDisabled();
+  await page.getByLabel("Boat name").fill("Ocean Spirit");
+  await page.getByLabel("Start time").fill("10:15");
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ocean Spirit · 10:15 AM");
+});
+
+test("starting a new trip while one is in progress offers resume or end (Q5)", async ({ page }) => {
+  await startKaiTrip(page);
+  await page.getByRole("button", { name: "‹ Home" }).click();
+
+  await page.getByRole("button", { name: "Log a trip" }).click();
+  await expect(page.getByRole("dialog")).toContainText("End the current Kai · 9:30 AM trip");
+  await page.getByRole("button", { name: "Resume instead" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:30 AM");
+
+  await page.getByRole("button", { name: "‹ Home" }).click();
+  await page.getByRole("button", { name: "Log a trip" }).click();
+  await page.getByRole("button", { name: "End & start new" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Which boat?");
+  await page.getByRole("button", { name: "‹ Back" }).click();
+  await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]);
+});
+
+test.describe("with location permission denied", () => {
+  test.use({ permissions: [] });
+
+  test("logging still works, without coordinates (FR-27)", async ({ page }) => {
+    await startKaiTrip(page);
+    await expect(page.getByText("Location is off")).toBeVisible();
+    await tap(page, "Breach");
+    await expect(rowLabels(page)).toHaveText(["Breach"]);
+    await expect(rows(page).getByLabel("location saved")).toHaveCount(0);
+  });
+});
+
+test.describe("on a plain-HTTP page, like the dev server's Wi-Fi URL", () => {
+  // Regression: tapping a time slot did nothing, because crypto.randomUUID()
+  // and GPS don't exist on insecure (non-HTTPS, non-localhost) pages.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      delete Crypto.prototype.randomUUID;
+      Object.defineProperty(window, "isSecureContext", { value: false });
+    });
+  });
+
+  test("starting a trip and logging still work, without GPS", async ({ page }) => {
+    await startKaiTrip(page);
+    await expect(page.getByText("GPS needs a secure (https) page")).toBeVisible();
+    await tap(page, "Breach");
+    await expect(rowLabels(page)).toHaveText(["Breach"]);
+    await expect(rows(page).getByLabel("location saved")).toHaveCount(0);
+  });
+
+  test("the Other boat form starts a trip too", async ({ page }) => {
+    await page.goto("./#/setup/other");
+    await page.getByLabel("Boat name").fill("Ocean Spirit");
+    await page.getByRole("button", { name: "Start trip" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Ocean Spirit");
+  });
+});
+
+test("sighting edits save automatically and survive a reload", async ({ page }) => {
+  await startKaiTrip(page);
+  await tap(page, "Blow");
+  await rows(page).first().click();
+  const sheet = page.getByRole("dialog", { name: "Edit sighting" });
+
+  await sheet.getByLabel("Behavior", { exact: true }).selectOption({ label: "Spyhop" });
+  await sheet.getByLabel("Note").pressSequentially("two whales, port side");
+  await expect(sheet.getByRole("status")).toHaveText("Saved ✓");
+
+  // No Back tap at all: the app is simply reloaded (or killed) with the sheet open.
+  await page.reload();
+  await expect(rowLabels(page)).toHaveText(["Spyhop"]);
+  await rows(page).first().click();
+  await expect(sheet.getByLabel("Behavior", { exact: true })).toHaveValue("spyhop");
+  await expect(sheet.getByLabel("Note")).toHaveValue("two whales, port side");
+});
+
+test("the edit sheet closes with Back, the phone's back gesture, or a backdrop tap", async ({ page }) => {
+  await startKaiTrip(page);
+  await tap(page, "Blow");
+  const sheet = page.getByRole("dialog", { name: "Edit sighting" });
+  const heading = page.getByRole("heading", { level: 1 });
+
+  await rows(page).first().click();
+  await sheet.getByRole("button", { name: "‹ Back" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(heading).toHaveText("Kai · 9:30 AM");
+
+  // Browser/phone Back closes the sheet but stays on the trip.
+  await rows(page).first().click();
+  await expect(sheet).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(heading).toHaveText("Kai · 9:30 AM");
+
+  // Tapping the dimmed area above the sheet.
+  await rows(page).first().click();
+  await expect(sheet).toBeVisible();
+  await page.mouse.click(20, 20);
+  await expect(sheet).toBeHidden();
+  await expect(heading).toHaveText("Kai · 9:30 AM");
+
+  // After closing with a button, Back leaves the screen as normal (no dead entries).
+  await page.goBack();
+  await expect(heading).toHaveText("Which boat?");
+});

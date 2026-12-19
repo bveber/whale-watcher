@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Progress |
+| **Status** | Done (merged in PR #1; iOS code archived per D-002) |
 | **Type** | Feature |
 | **Branch** | `001-home-screen-emulations-claude` |
 | **Requirements touched** | FR-1, NFR-5 |
@@ -79,7 +79,7 @@ Contents:
 - [x] Write `whale-watch-docs/DEV_SETUP.md` covering Simulator emulation and real-device testing (see §3 outline)
 - [x] Record OQ-5 answer in `DECISIONS.md` and remove it from `OPEN_QUESTIONS.md` once owner confirms
 - [x] Update `REQUIREMENTS.md` if any behavior deviates from FR-1/NFR-5 as written (NFR-5 iOS version lowered to 16+, see D-001)
-- [ ] Raise PR referencing this spec and FR-1, NFR-5
+- [x] Raise PR referencing this spec and FR-1, NFR-5 (PR #1, together with spec 002)
 
 ## 5. Approval
 

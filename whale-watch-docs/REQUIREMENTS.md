@@ -2,7 +2,7 @@
 
 Status: v0.2 (platform changed to mobile web app, D-002)
 Owner: Project owner (human)
-Last updated: 2026-12-19
+Last updated: 2026-12-19 (spec 004)
 
 Requirement IDs are stable. Do not renumber; deprecate with a strikethrough note and add new IDs at the end of each section.
 
@@ -91,11 +91,13 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 
 ## 4. Data model (initial sketch — refine per-spec)
 
-- **Trip**: id, boatName, startTime (date+time), createdAt, endedAt (nullable), status (inProgress / ended)
-- **Event**: id, tripId, behaviorType, timestamp (device time at tap, per FR-13), latitude (nullable), longitude (nullable), note (nullable), createdAt, updatedAt
-- **BehaviorType**: 12 enumerated values + display label + grid position (configuration-driven; see FR-11, OQ-1)
+- **Trip**: id (device-generated UUID), boatName, startTime (date+time; today's date + the scheduled slot, FR-7), createdAt, endedAt (nullable), status (inProgress / ended), updatedAt, deletedAt (nullable; soft delete)
+- **Event**: id (device-generated UUID), tripId, behaviorType (stable key, e.g. `breach`, not the display label), timestamp (device time at tap, per FR-13), latitude (nullable), longitude (nullable), note (nullable), createdAt, updatedAt, deletedAt (nullable; soft delete, D-003)
+- **BehaviorType**: 12 entries of { key, label } in `web/js/config/behaviors.js`; list order = grid position (FR-11, OQ-1)
 
-Event.latitude/Event.longitude are populated from the device's location services at the moment of capture (FR-27); both are nullable and left null together when no GPS fix is available. Event.timestamp is always the device clock at tap time — it does not depend on location availability.
+Stored on-device in IndexedDB (spec 004). At most one Trip is `inProgress` at a time: starting a trip ends any other in-progress trip (D-003). Deletes are soft (deletedAt set, record kept) so a later cloud sync (spec 003) can propagate them.
+
+Event.latitude/Event.longitude are populated from the device's location services at the moment of capture (FR-27): the latest fix from a GPS watch running during logging, if it is at most 30 seconds old (D-003); both are nullable and left null together when no fresh fix is available. Event.timestamp is always the device clock at tap time — it does not depend on location availability.
 
 Duplicate boat+startTime+day Trip rows are legal (FR-8); Trip.id is the only uniqueness constraint.
 
