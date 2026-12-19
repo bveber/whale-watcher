@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Awaiting Approval |
 | **Type** | Feature |
-| **Branch** | `003-remote-sync` |
+| **Branch** | `003-remote-sync-claude` |
 | **Requirements touched** | FR-25, FR-26, NFR-1, NFR-2, NFR-4, NFR-6 (amended); new FR-28 – FR-31 |
 | **Owner request (verbatim)** | "I would like to save user data remotely as well" |
 
