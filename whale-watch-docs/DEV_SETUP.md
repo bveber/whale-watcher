@@ -20,10 +20,16 @@ npm install        # test tools only (Playwright, fake-indexeddb)
 ## 2. Run locally
 
 ```
-npm start          # serves web/ at http://localhost:8080
+npm run dev        # http://localhost:8080 with live reload (use this while coding)
+npm start          # production-like: offline caching on (use to test offline mode)
 ```
 
-Use `PORT=3000 npm start` to change the port. The server also prints a **Network** URL for phones on the same Wi-Fi (§3.4).
+**`npm run dev`** is the fast loop. Save a file and the open page updates by itself:
+- **CSS changes** are swapped in place, so you stay on the same screen.
+- **Any other change** reloads the page. You land back on the same screen with your trips intact, because trips are saved in the browser and the current screen is in the URL.
+- Offline caching is off, so you never see a stale copy. If an earlier `npm start` left a service worker behind, dev mode removes it on the first load.
+
+Use `PORT=3000 npm run dev` to change the port. Both commands also print a **Network** URL for phones on the same Wi-Fi (§3.4); live reload works there too.
 
 | Path | Purpose |
 |---|---|
@@ -67,11 +73,12 @@ npm run check      # = npm test + npm run test:e2e
 
 - **Chrome or Brave:** open DevTools (Cmd+Opt+I), press Cmd+Shift+M, and pick an iPhone.
 - **Fake GPS:** in DevTools, open ⋮ → More tools → **Sensors** → Location, and pick a city or enter coordinates. Choose "Location unavailable" to test logging without a position.
-- **Service worker while developing:** it serves cached files first, so tick **Update on reload** in DevTools → Application → Service workers, or the first reload after an edit shows the old version.
+- **Inspect saved trips:** DevTools → Application → **IndexedDB → whale-watch-log**. Use **Clear site data** to start fresh.
+- **Under `npm start`** (not `npm run dev`), the service worker serves cached files first. Tick **Update on reload** in DevTools → Application → Service workers, or the first reload after an edit shows the old version.
 
 ### 3.3 iOS Simulator (real Mobile Safari)
 
-1. Run `npm start`.
+1. Run `npm run dev` (or `npm start` to test offline mode).
 2. Open Xcode → Open Developer Tool → **Simulator** and boot an iPhone.
 3. In the Simulator's Safari, open `http://localhost:8080`. `localhost` counts as secure, so GPS and offline mode work.
 4. Check things emulation can't show you: the native **time wheel** on the Other screen, and Share → **Add to Home Screen**.
@@ -80,7 +87,7 @@ npm run check      # = npm test + npm run test:e2e
 
 ### 3.4 Real phone over Wi-Fi (layout and feel only)
 
-Open the **Network** URL printed by `npm start` on a phone on the same Wi-Fi. Phones only allow GPS and offline mode on HTTPS, so over this plain-HTTP address **coordinates will be empty** and the app won't work offline. For the full experience, use a PR preview (§3.5) or a tunnel (§3.6).
+Open the **Network** URL printed by `npm run dev` on a phone on the same Wi-Fi. Phones only allow GPS and offline mode on HTTPS, so over this plain-HTTP address **coordinates will be empty** and the app won't work offline. For the full experience, use a PR preview (§3.5) or a tunnel (§3.6).
 
 ### 3.5 Stage 2: real-phone test on a GitHub Pages PR preview (no merge)
 
@@ -113,7 +120,7 @@ To test unpushed changes on a phone with real GPS:
 
 ```
 brew install cloudflared
-npm start                                     # terminal 1
+npm run dev                                   # terminal 1
 cloudflared tunnel --url http://localhost:8080   # terminal 2
 ```
 
@@ -155,7 +162,7 @@ On the iPhone, turn on Settings → Safari → Advanced → **Web Inspector**. C
 
 | Symptom | Likely cause / fix |
 |---|---|
-| Edits don't show up after reloading | The service worker served the cached copy. Reload again, or enable "Update on reload" (§3.2). |
+| Edits don't show up after reloading | You're on `npm start`, so the service worker served the cached copy. Use `npm run dev`, or reload again, or enable "Update on reload" (§3.2). |
 | `npm run test:e2e` says Chrome isn't found | Install Google Chrome, or run `npx playwright install chromium` and remove `channel: "chrome"` from `playwright.config.mjs`. |
 | e2e passes locally but fails in CI on `iphone-webkit` | A Safari-engine difference. Download the `playwright-traces` artifact from the CI run and open it with `npx playwright show-trace`. |
 | No 📍 on events | Location permission was denied, or the page is on plain HTTP (§3.4), or there's no fresh GPS fix (indoors). Check the status line under the grid. |
@@ -164,4 +171,4 @@ On the iPhone, turn on Settings → Safari → Advanced → **Web Inspector**. C
 | Live site 404 after switching the Pages source | `main` hasn't been deployed to `gh-pages` yet. Run the "Deploy web app" workflow from the Actions tab. |
 | No "Add to Home Screen" on iPhone | It's only in **Safari's** Share sheet. |
 | Installed app stuck on an old version | Close it fully and reopen it twice (the first launch fetches, the next shows). As a last resort, delete the icon and add it again. |
-| Phone can't reach the `npm start` Network URL | The macOS firewall is blocking `node`, the devices are on different networks, or the Wi-Fi isolates clients. |
+| Phone can't reach the dev server's Network URL | The macOS firewall is blocking `node`, the devices are on different networks, or the Wi-Fi isolates clients. |

@@ -5,6 +5,7 @@
   "description": "Mobile web app (PWA) for logging whale behaviors during whale watching trips.",
   "type": "module",
   "scripts": {
+    "dev": "node scripts/serve.mjs --dev",
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "playwright test",

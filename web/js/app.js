@@ -3,7 +3,7 @@
 // The service worker caches the app shell so it keeps working with no signal
 // on the boat (NFR-1). Browsers only allow service workers on HTTPS or
 // localhost, so on a plain-HTTP LAN address this is skipped and the app
-// simply runs online-only.
+// simply runs online-only. It is also skipped under `npm run dev`.
 
 import { dbNameFor, openDb } from "./db.js";
 import { h } from "./dom.js";
@@ -12,7 +12,8 @@ import { renderHome } from "./screens/home.js";
 import { renderBoatPicker, renderOther, renderSlots } from "./screens/setup.js";
 import { renderLogging } from "./screens/logging.js";
 
-if ("serviceWorker" in navigator && window.isSecureContext) {
+// `npm run dev` sets window.__WWL_DEV__ so edits are never served from cache.
+if ("serviceWorker" in navigator && window.isSecureContext && !window.__WWL_DEV__) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch((err) => {
       console.error("Service worker registration failed:", err);
