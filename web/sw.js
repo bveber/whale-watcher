@@ -28,6 +28,7 @@ const PRECACHE_URLS = [
   "./js/config/boats.js",
   "./js/db.js",
   "./js/dom.js",
+  "./js/event-editor.js",
   "./js/location.js",
   "./js/router.js",
   "./js/safety.js",
