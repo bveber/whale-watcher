@@ -57,7 +57,7 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 - **FR-16** — For any event, the user can **change its behavior type** after creation (e.g., correcting a mis-tap).
 - **FR-17** — The logging screen has an **End trip** button that finishes logging for the trip and marks it ended.
 - **FR-18** — Ending a trip requires a confirmation step (to prevent accidental endings), but the confirmation must be lightweight (single extra tap).
-- **FR-27** — When an event is created (FR-12), the app also captures the device's current geographic coordinates (latitude/longitude) via the browser Geolocation API (requires HTTPS and the user's location permission) and stores them on the event. This capture must not block or delay event creation (see NFR-2): if a location fix isn't available yet or location access is off/denied, the event is still created immediately and its coordinates are stored as null. Coordinates are never backfilled after the fact.
+- **FR-27** — When an event is created (FR-12), the app also captures the device's current geographic coordinates (latitude/longitude) via the browser Geolocation API (requires HTTPS and the user's location permission) and stores them on the event. This capture must not block or delay event creation (see NFR-2): if a location fix isn't available yet or location access is off/denied, the event is still created immediately and its coordinates are stored as null. Coordinates are never backfilled after the fact, and are never edited afterwards (D-004).
 
 ### 2.4 Resuming ended trips
 
@@ -67,9 +67,10 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 ### 2.5 Review
 
 - **FR-21** — The **Review** screen lists all trips as **cards**, filtered by **year**, with a control to change the selected year. Default: current year.
-- **FR-22** — Each trip card shows at minimum: boat name, date, start time, and a summary (e.g., event count). Exact card contents: see OQ-4.
+- **FR-22** — Each trip card shows at minimum: boat name, date, start time, and a summary (e.g., event count). v1 cards show boat, date, start time, sighting count, and an "In progress" badge (D-004).
 - **FR-23** — Tapping a card opens a **trip detail** screen with a **table of all recorded behaviors** (events) for that trip, including behavior, time, and note (if any).
-- **FR-24** — From trip detail, the user can invoke **Continue trip** (supports FR-19), and can still edit event notes/behaviors (FR-15, FR-16).
+- **FR-24** — From trip detail, the user can invoke **Continue trip** (supports FR-19), and can still edit event notes/behaviors (FR-15, FR-16). An event's time and GPS location are never editable (D-003, D-004).
+- **FR-28** — From trip detail, the user can **delete a trip** (two-tap confirm). The trip and its events are soft-deleted, and the deletion can be **undone** from the trip list until the user opens another screen (D-004).
 
 ### 2.6 Data lifecycle
 
@@ -95,7 +96,7 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 - **Event**: id (device-generated UUID), tripId, behaviorType (stable key, e.g. `breach`, not the display label), timestamp (device time at tap, per FR-13), latitude (nullable), longitude (nullable), note (nullable), createdAt, updatedAt, deletedAt (nullable; soft delete, D-003)
 - **BehaviorType**: 12 entries of { key, label } in `web/js/config/behaviors.js`; list order = grid position (FR-11, OQ-1)
 
-Stored on-device in IndexedDB (spec 004). At most one Trip is `inProgress` at a time: starting a trip ends any other in-progress trip (D-003). Deletes are soft (deletedAt set, record kept) so a later cloud sync (spec 003) can propagate them.
+Stored on-device in IndexedDB (spec 004). At most one Trip is `inProgress` at a time: starting or continuing a trip ends any other in-progress trip (D-003, D-004). Deletes are soft (deletedAt set, record kept) so a later cloud sync (spec 003) can propagate them. Deleting a trip stamps the trip and its not-yet-deleted events with the same deletedAt; undo clears exactly that group (D-004).
 
 Event.latitude/Event.longitude are populated from the device's location services at the moment of capture (FR-27): the latest fix from a GPS watch running during logging, if it is at most 30 seconds old (D-003); both are nullable and left null together when no fresh fix is available. Event.timestamp is always the device clock at tap time — it does not depend on location availability.
 

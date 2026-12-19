@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Status** | Approved |
+| **Status** | In Progress |
 | **Type** | Feature |
 | **Branch** | `005-review-trips-claude` |
-| **Requirements touched** | FR-19, FR-20, FR-21, FR-22, FR-23, FR-24 (and reuses FR-15, FR-16) |
+| **Requirements touched** | FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, FR-28 (new: delete/undo trips), FR-27 (no GPS edits); reuses FR-15, FR-16 |
 | **Owner request (verbatim)** | "I merged. Can you create a new spec for being able to review trips and create a new branch" · context: "I tested the basic functionality, created a trip, created interaction events and ended the trip. But now I can't review them." |
 
 ## 1. Interpretation
@@ -97,6 +97,13 @@ Move `openEditor` out of `screens/logging.js` into a new `web/js/event-editor.js
 - **Offline (NFR-1):** everything is local. New modules are added to `PRECACHE_URLS`, and `CACHE_VERSION` is bumped.
 - **Performance:** one read of trips and one read of events per Review screen. That's fine for thousands of sightings.
 
+### Implementation notes (found while building)
+- **`startTrip` no longer touches deleted trips.** It used to end every in-progress trip, deleted ones too. A deleted trip now stays exactly as deleted, so `restoreTrip` can see it was in progress and apply the "come back ended" safety net. There's no visible change.
+- **‹ Back from trip detail** returns to the list entry you came from (marked in the browser history), so the phone's Back gesture and the button agree. Opened another way (a reload or a link), it goes to the list for the trip's year instead. The year dropdown replaces the history entry, so Back from the list goes to Home rather than through every year you viewed.
+- **Log a trip** on an empty year uses the same code as Home, including the "a trip is in progress" sheet.
+- **The Undo bar doesn't survive a reload,** which counts as leaving the screen.
+- **E2E and GPS:** under Playwright's fake clock the fake GPS reading looks stale, so the location checks (📍 shown, no coordinates in the sheet) run in a separate test on the real clock.
+
 ### Testing approach
 - **Unit (`npm test`):**
   - year options, filtering and order;
@@ -120,18 +127,18 @@ Move `openEditor` out of `screens/logging.js` into a new `web/js/event-editor.js
 
 ## 4. Task list
 
-- [ ] Data layer: `listTrips`, `listAllEvents`, `continueTrip`, `deleteTrip`, `restoreTrip` + unit tests
-- [ ] Pure helpers: year options, filtering and sorting, counts, oldest-first + unit tests
-- [ ] Extract the shared edit sheet into `event-editor.js`, with the sheet's content unchanged (no coordinates, Q7) and the logging screen unchanged (e2e stays green)
-- [ ] Review list screen: year dropdown, cards, empty state; Home's Review button wired (FR-21, FR-22)
-- [ ] Trip detail screen: header, sighting rows, edit from detail (FR-23, FR-24)
-- [ ] Continue trip / Resume logging, with the in-progress check (FR-19, FR-20, Q6)
-- [ ] Delete trip with two-tap confirm, plus the Undo bar on the trip list (Q5)
-- [ ] Routes, precache list and cache version bump
-- [ ] E2E flows for Review (see Testing approach)
-- [ ] Docs: record answers in `DECISIONS.md` (D-004); remove OQ-4/OQ-7/OQ-9 from `OPEN_QUESTIONS.md`; update `REQUIREMENTS.md` if behavior differs
+- [x] Data layer: `listTrips`, `listAllEvents`, `continueTrip`, `deleteTrip`, `restoreTrip` + unit tests
+- [x] Pure helpers: year options, filtering and sorting, counts, oldest-first + unit tests
+- [x] Extract the shared edit sheet into `event-editor.js`, with the sheet's content unchanged (no coordinates, Q7) and the logging screen unchanged (e2e stays green)
+- [x] Review list screen: year dropdown, cards, empty state; Home's Review button wired (FR-21, FR-22)
+- [x] Trip detail screen: header, sighting rows, edit from detail (FR-23, FR-24)
+- [x] Continue trip / Resume logging, with the in-progress check (FR-19, FR-20, Q6)
+- [x] Delete trip with two-tap confirm, plus the Undo bar on the trip list (Q5)
+- [x] Routes, precache list and cache version bump
+- [x] E2E flows for Review (see Testing approach)
+- [x] Docs: record answers in `DECISIONS.md` (D-004); remove OQ-4/OQ-7/OQ-9 from `OPEN_QUESTIONS.md`; update `REQUIREMENTS.md` (FR-22, FR-24, FR-27, new FR-28, §4)
 - [ ] Manual real-phone check on the PR preview (owner)
-- [ ] Raise PR referencing this spec and FR-19 – FR-24
+- [ ] Raise PR referencing this spec and FR-19 – FR-24, FR-28
 
 ## 5. Approval
 
