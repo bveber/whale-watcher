@@ -104,8 +104,6 @@ export function openEventEditor({ store, event, onChange, onDelete }) {
       sheet.dialog.close();
     },
   });
-
-  return sheet;
 }
 
 /** Close any open sheet: call from a screen's cleanup when leaving it. */

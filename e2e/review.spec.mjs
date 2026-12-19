@@ -46,14 +46,25 @@ async function openReview(page) {
 test("Review lists the year's trips newest first, switches year, and Back keeps the year (FR-21, FR-22)", async ({ page }) => {
   await page.clock.setFixedTime(at("2025-06-01T08:00:00"));
   await page.goto("./");
-  await logTrip(page, { boat: "Kai", slot: "9:30 AM", startAt: "2025-06-01T08:00:00", taps: [["Blow", "2025-06-01T09:40:00"]] });
+  await logTrip(page, {
+    boat: "Kai",
+    slot: "9:30 AM",
+    startAt: "2025-06-01T08:00:00",
+    taps: [["Blow", "2025-06-01T09:40:00"]],
+  });
   await logTrip(page, {
     boat: "Aloha",
     slot: "7:00 AM",
     startAt: "2026-12-19T06:00:00",
     taps: [["Breach", "2026-12-19T07:10:00"], ["Blow", "2026-12-19T07:20:00"]],
   });
-  await logTrip(page, { boat: "Kai", slot: "9:30 AM", startAt: "2026-12-19T09:00:00", taps: [["Spyhop", "2026-12-19T09:35:00"]], end: false });
+  await logTrip(page, {
+    boat: "Kai",
+    slot: "9:30 AM",
+    startAt: "2026-12-19T09:00:00",
+    taps: [["Spyhop", "2026-12-19T09:35:00"]],
+    end: false,
+  });
 
   await openReview(page);
   await expect(yearSelect(page)).toHaveValue("2026");
@@ -111,7 +122,8 @@ test("trip detail lists sightings oldest first, and edits from it save automatic
 
   await openReview(page);
   await cards(page).first().click();
-  await expect(page.locator(".trip-detail__meta")).toHaveText("Sat, Dec 19 · Ended 9:42 AM") // ended right after the last tap;
+  // The trip ended right after its last tap.
+  await expect(page.locator(".trip-detail__meta")).toHaveText("Sat, Dec 19 · Ended 9:42 AM");
   await expect(sightingLabels(page)).toHaveText(["Blow", "Breach", "Spyhop"]);
   await expect(sightings(page).first().locator(".sighting__time")).toHaveText("9:40:00 AM");
   await expect(page.getByRole("button", { name: "Continue trip" })).toBeVisible();
@@ -163,8 +175,19 @@ test("a saved location shows only as 📍: no coordinates, and nothing to edit (
 test("Continue trip asks before ending another trip, then reopens it for logging (FR-19, FR-20, Q6)", async ({ page }) => {
   await page.clock.setFixedTime(at("2026-12-19T09:00:00"));
   await page.goto("./");
-  await logTrip(page, { boat: "Kai", slot: "9:30 AM", startAt: "2026-12-19T09:00:00", taps: [["Blow", "2026-12-19T09:40:00"]] });
-  await logTrip(page, { boat: "Aloha", slot: "12:00 PM", startAt: "2026-12-19T11:50:00", taps: [["Breach", "2026-12-19T12:10:00"]], end: false });
+  await logTrip(page, {
+    boat: "Kai",
+    slot: "9:30 AM",
+    startAt: "2026-12-19T09:00:00",
+    taps: [["Blow", "2026-12-19T09:40:00"]],
+  });
+  await logTrip(page, {
+    boat: "Aloha",
+    slot: "12:00 PM",
+    startAt: "2026-12-19T11:50:00",
+    taps: [["Breach", "2026-12-19T12:10:00"]],
+    end: false,
+  });
 
   await openReview(page);
   await cards(page).filter({ hasText: "Kai" }).click();
@@ -206,7 +229,13 @@ test("Delete trip takes two taps, and Undo brings it back until another screen o
     startAt: "2026-12-19T09:00:00",
     taps: [["Blow", "2026-12-19T09:40:00"], ["Breach", "2026-12-19T09:41:00"]],
   });
-  await logTrip(page, { boat: "Aloha", slot: "12:00 PM", startAt: "2026-12-19T11:50:00", taps: [["Breach", "2026-12-19T12:10:00"]], end: false });
+  await logTrip(page, {
+    boat: "Aloha",
+    slot: "12:00 PM",
+    startAt: "2026-12-19T11:50:00",
+    taps: [["Breach", "2026-12-19T12:10:00"]],
+    end: false,
+  });
 
   // Delete the in-progress trip, then undo.
   await openReview(page);

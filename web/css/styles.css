@@ -463,12 +463,14 @@ button {
 .trip-card__when,
 .trip-card__count {
   grid-column: 1 / -1;
-  color: var(--color-muted);
 }
 
 .trip-card__when {
   font-weight: 600;
-  color: var(--color-text);
+}
+
+.trip-card__count {
+  color: var(--color-muted);
 }
 
 .badge {

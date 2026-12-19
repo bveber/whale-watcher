@@ -116,8 +116,8 @@ export function yearOptions(trips, now = new Date(), alsoInclude) {
   return [...years].sort((a, b) => b - a);
 }
 
-const newestFirst = (a, b) =>
-  a.startTime !== b.startTime ? (a.startTime < b.startTime ? 1 : -1) : a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
+const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const newestFirst = (a, b) => compare(b.startTime, a.startTime) || compare(b.createdAt, a.createdAt);
 
 /** One year's trips, newest first by start time, then by creation time. */
 export function tripsForYear(trips, year) {

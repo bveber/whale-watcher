@@ -161,7 +161,9 @@ export async function renderTripDetail(root, { store }, tripId) {
           h("span", { class: "sighting__behavior" }, behaviorLabel(event.behaviorType)),
           event.note ? h("span", { class: "sighting__note" }, event.note) : null,
         ),
-        event.latitude !== null ? h("span", { class: "event__icon", title: "Location saved", "aria-label": "location saved" }, "📍") : null,
+        event.latitude !== null
+          ? h("span", { class: "event__icon", title: "Location saved", "aria-label": "location saved" }, "📍")
+          : null,
       ),
     );
   }
@@ -228,7 +230,12 @@ export async function renderTripDetail(root, { store }, tripId) {
         h("button", { type: "button", class: "link-back", onclick: backToList }, "‹ Back"),
         h("h1", { class: "screen__title" }, tripTitle(trip)),
       ),
-      h("p", { class: "trip-detail__meta" }, `${formatTripDate(trip.startTime)} · `, h("span", { class: inProgress ? "badge" : null }, status)),
+      h(
+        "p",
+        { class: "trip-detail__meta" },
+        `${formatTripDate(trip.startTime)} · `,
+        h("span", { class: inProgress ? "badge" : null }, status),
+      ),
       error,
       h("section", { class: "sighting-list-wrap" }, empty, list),
       h(
