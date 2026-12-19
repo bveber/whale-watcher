@@ -67,10 +67,11 @@ Docs are for the project owner, a non-specialist. Use short sentences, plain wor
 
 1. Run `npm run check`. Unit and e2e tests must pass. If a tidy change breaks a test, revert that change rather than editing the test to fit.
 2. If anything changed, make one commit: `Tidy: <what, in a few words>`, with a body listing the kinds of change, and the attribution trailer the session requires. Don't amend or squash earlier commits.
-3. Record the reviewed HEAD (this is what lets the push through):
+3. Record the reviewed HEAD (this is what lets the push through). Chain it to the test run itself, never to a `grep` of its output, so a failing run can't write it:
    ```bash
-   git rev-parse HEAD > "$(git rev-parse --git-path claude-tidy-reviewed)"
+   npm run check && git rev-parse HEAD > "$(git rev-parse --git-path claude-tidy-reviewed)"
    ```
+   If a known-flaky test fails, rerun it and name it in your report. Don't write the marker by hand.
 4. Re-run the push that was blocked, if there was one.
 5. Report in 3–6 bullets: what you changed, and anything you noticed but left alone because it would change behavior. Offer those as follow-ups.
 
