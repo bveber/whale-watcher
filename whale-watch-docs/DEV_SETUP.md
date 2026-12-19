@@ -1,70 +1,106 @@
 # Developer Setup
 
-This guide covers running Whale Watch Log locally in the iOS Simulator and installing it on a real iPhone for initial user testing. It assumes no prior familiarity with this project or with iOS development.
+How to run Whale Watch Log locally, emulate a phone while developing, and put it on a real phone for user testing. Assumes no prior familiarity with the project.
+
+The app is a static, installable web app (a PWA): plain HTML/CSS/JavaScript in `web/`, no framework and no build step (see `DECISIONS.md`, D-002). The native iOS version is archived in `archive/ios/`.
 
 ## 1. Prerequisites
 
-- **macOS** with **Xcode** installed (Xcode 14 or later; Xcode 15+ if you want to target iOS 17+ — see the note on deployment target below).
-- An **Apple ID**. A free, personal Apple ID is enough for Simulator use and for installing on your own device for testing. A paid Apple Developer Program membership ($99/yr) is only needed later, for TestFlight distribution to other testers.
-- The repo cloned locally, e.g.:
-  ```
-  git clone <repo-url>
-  cd whale-watcher/WhaleWatchLog
-  ```
+- **Node.js 18+** (only for the dev server and tests; the app itself has no dependencies, and there's no `npm install` step).
+- A desktop browser with device emulation: Chrome, Brave, Edge or Safari.
+- For real-device testing: a phone running a current browser (iOS Safari 16.4+ or Android Chrome) and, for the offline and installed-app features, an HTTPS host (see §4).
 
-> **Note on deployment target:** the project currently targets **iOS 16+** (see `whale-watch-docs/DECISIONS.md`, D-001) rather than 17+, because it was scaffolded on a machine with Xcode 14 (iOS 16 SDK). If you're on a newer Xcode, the app will still build and run fine — the deployment target only sets the *minimum* OS it supports, it doesn't force you to use an old simulator.
+```
+git clone <repo-url>
+cd whale-watcher
+```
 
-## 2. Local emulation (Simulator)
+## 2. Run locally
 
-1. Open the project: double-click `WhaleWatchLog/WhaleWatchLog.xcodeproj`, or from the terminal:
-   ```
-   open WhaleWatchLog/WhaleWatchLog.xcodeproj
-   ```
-2. In Xcode's toolbar, select a run destination — click the device dropdown next to the scheme name (it shows "WhaleWatchLog" as the scheme) and pick any iPhone simulator, e.g. "iPhone 14".
-   - Any simulator running **iOS 16.0 or later** works. If a simulator runtime isn't installed, Xcode will prompt you to download it (Settings → Platforms in Xcode 15+, or Xcode → Preferences → Components in Xcode 14).
-3. Press **Cmd+R** (or the ▶ Run button) to build and launch. The Simulator opens and the app should launch directly to the **Home screen** with "Log a trip" and "Review" buttons.
-4. To run the smoke test instead of/alongside the app, press **Cmd+U**, or from the terminal:
-   ```
-   xcodebuild -project WhaleWatchLog/WhaleWatchLog.xcodeproj -scheme WhaleWatchLog \
-     -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 14' test
-   ```
+```
+npm start          # serves web/ at http://localhost:8080
+npm test           # smoke tests (Node's built-in test runner)
+```
 
-## 3. Running on a real device for initial user testing
+Use `PORT=3000 npm start` to change the port. The server sends `Cache-Control: no-cache` and also prints a **Network** URL for testing on a phone over Wi-Fi (§3.3).
 
-This installs a debug build directly onto a physical iPhone you have in hand — it is **not** App Store or public TestFlight distribution.
+Project layout:
 
-### 3.1 Connect and prepare the device
+| Path | Purpose |
+|---|---|
+| `web/index.html` | App shell and Home screen (FR-1) |
+| `web/css/styles.css` | Mobile-first styles (portrait, safe-area insets, ≥44px tap targets) |
+| `web/js/app.js` | Entry point; registers the service worker |
+| `web/sw.js` | Service worker that caches the app shell for offline use (NFR-1) |
+| `web/manifest.webmanifest`, `web/icons/` | Makes the app installable to the Home Screen |
+| `scripts/serve.mjs` | Zero-dependency dev server |
+| `tests/` | Smoke tests |
 
-1. Connect the iPhone via USB cable, or set up Wi-Fi debugging (Xcode → Window → Devices and Simulators → check "Connect via network" once connected by cable at least once).
-2. On the iPhone, if this is its first time being used for development: go to **Settings → Privacy & Security → Developer Mode**, enable it, and confirm the restart prompt (this is required on iOS 16+).
-3. In Xcode, trust the device if prompted, and trust the Mac on the device if prompted.
+## 3. Emulating a phone during development
 
-### 3.2 Sign the app with a free personal-team Apple ID (default / quick start)
+### 3.1 Desktop browser device mode (fastest loop)
 
-1. In Xcode, select the `WhaleWatchLog` project in the navigator → the `WhaleWatchLog` target → **Signing & Capabilities**.
-2. Under **Team**, choose your personal Apple ID (add it via Xcode → Settings → Accounts if it's not listed yet — this is free, no paid enrollment needed).
-3. Select your connected iPhone as the run destination in the toolbar.
-4. Press **Cmd+R**. Xcode builds, installs, and launches the app on the device.
-5. **First-run trust step (device-side):** on the iPhone, go to **Settings → General → VPN & Device Management**, find the developer certificate for your Apple ID, and tap "Trust".
-6. **Limitation:** apps signed this way expire after **7 days** and must be reinstalled by running from Xcode again (repeat step 4). There's no way around this without a paid Developer Program membership.
+- **Chrome, Brave or Edge:** open DevTools (Cmd+Opt+I), click the **Toggle device toolbar** icon (Cmd+Shift+M), and choose a device such as "iPhone 14 Pro". This simulates the viewport size, pixel density and touch events.
+- **Safari:** enable Settings → Advanced → "Show features for web developers", then **Develop → Enter Responsive Design Mode** (Cmd+Opt+R).
 
-### 3.3 Upgrade path: Apple Developer Program + TestFlight
+Device mode doesn't emulate iOS Safari's own quirks, such as the toolbar shrinking the viewport, the Home Screen install flow and storage eviction. Check those on the iOS Simulator or a real phone.
 
-Once you're ready to distribute builds to testers who aren't physically handing you their phone (e.g. multiple whale-watch crew members testing independently):
+**Service worker while developing:** the service worker serves cached files first and refreshes them in the background, so after you edit a file the *first* reload can still show the old version. In Chrome DevTools → Application → Service workers, tick **Update on reload** (or "Bypass for network") while you work.
 
-1. Enroll in the [Apple Developer Program](https://developer.apple.com/programs/) ($99/yr).
-2. In Xcode, switch the target's **Team** to your paid Developer Program team.
-3. Archive the app (Product → Archive) and upload it to App Store Connect.
-4. Use **TestFlight internal testing** (up to 100 testers, no App Review needed) to distribute builds — testers install the TestFlight app and accept an invite; no 7-day expiry.
-5. Public/external TestFlight testing and App Store submission are out of scope for now.
+### 3.2 iOS Simulator (real Mobile Safari, if Xcode is installed)
 
-## 4. Troubleshooting
+1. Run `npm start`.
+2. Open Xcode → Open Developer Tool → Simulator, and boot an iPhone.
+3. In the Simulator's Safari, go to `http://localhost:8080`. The Simulator shares the Mac's network, so `localhost` works and counts as a secure context, which means the service worker runs too.
+4. To test the installed experience: Share → **Add to Home Screen**, then launch it from the Home Screen.
+5. To debug: on the Mac, open Safari → **Develop → Simulator → localhost**.
+
+### 3.3 Real phone on the same Wi-Fi (quick look, online only)
+
+Open the **Network** URL that `npm start` prints (for example `http://192.168.0.10:8080`) on the phone. This is good for checking layout and feel with a real thumb. Browsers only allow service workers and geolocation on HTTPS or `localhost`, so over a plain-HTTP LAN address **offline mode and GPS (FR-27) won't work**. For those, use §4.
+
+If the phone can't connect, check that the Mac's firewall allows incoming connections for `node`, and that the phone isn't on a guest or isolated Wi-Fi network.
+
+## 4. Publishing for user testing on a real phone
+
+The app is static, so any HTTPS static host works. The repo includes a GitHub Pages workflow (`.github/workflows/pages.yml`) that runs the tests and deploys `web/` on every push to `main`.
+
+### 4.1 One-time setup (GitHub Pages)
+
+1. On GitHub, go to the repo's **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+2. Push to `main` (or run the "Deploy web app" workflow manually from the Actions tab).
+3. The app is published at `https://<github-user>.github.io/whale-watcher/`.
+
+Notes:
+- GitHub Pages on a **private** repo requires a paid GitHub plan. Alternatives with free HTTPS: Netlify, Cloudflare Pages or Vercel, each pointed at the `web/` folder with no build command.
+- The URL is public, but nothing sensitive is served: it's just the app code. Trip data stays on each tester's phone (NFR-6).
+
+### 4.2 Installing on a tester's phone
+
+**iPhone (Safari):**
+1. Open the URL in **Safari**.
+2. Tap **Share → Add to Home Screen → Add**.
+3. Launch it from the Home Screen icon. It opens full-screen without Safari's address bar and works offline after the first load.
+
+**Android (Chrome):** open the URL, then tap **⋮ → Install app** (or **Add to Home screen**).
+
+Testers should **always use the Home Screen icon**, not a browser tab. On iOS, Safari can delete a website's stored data after about 7 days without a visit, but installed Home Screen apps are exempt from this. This will matter once trips are saved locally (FR-25; see OQ-10).
+
+### 4.3 Shipping updates
+
+Push to `main`. Installed copies pick up the new version in the background and show it on the **next** launch after that (stale-while-revalidate). If you add or remove files that must work offline, update `PRECACHE_URLS` in `web/sw.js` and bump `CACHE_VERSION`. The smoke test fails if a precached file is missing.
+
+### 4.4 Debugging on a real iPhone
+
+On the iPhone, turn on Settings → Safari → Advanced → **Web Inspector**. Connect the phone to the Mac by cable, then in desktop Safari open **Develop → [your iPhone] → [the page]**.
+
+## 5. Troubleshooting
 
 | Symptom | Likely cause / fix |
 |---|---|
-| "No signing certificate found" / "Failed to register bundle identifier" | Make sure a Team is selected under Signing & Capabilities and you're signed into that Apple ID in Xcode → Settings → Accounts. |
-| App installs but iPhone shows "Untrusted Developer" when launching | Trust the developer certificate: Settings → General → VPN & Device Management → select the certificate → Trust. |
-| App worked, then stopped launching after ~a week | Free personal-team signing expires after 7 days — reinstall by running from Xcode again (§3.2 step 4), or move to a paid Developer Program team for longer-lived builds. |
-| "Developer Mode disabled" on device | Enable it under Settings → Privacy & Security → Developer Mode, then restart the device when prompted. |
-| Simulator destination not listed for the scheme | The Xcode installed doesn't have that simulator's runtime — install it via Xcode → Settings → Platforms (Xcode 15+) or Xcode → Preferences → Components (Xcode 14), or pick a different available simulator. |
-| Build fails with a deployment-target / SDK error on an older Xcode | Confirm your installed Xcode has at least the iOS 16 SDK (`xcodebuild -showsdks`); older Xcodes may not support the project's iOS 16+ target. |
+| Edits don't show up after reloading | The service worker served the cached copy. Reload once more, or enable "Update on reload" in DevTools → Application → Service workers. |
+| App doesn't work offline | It was opened over plain HTTP on a LAN IP (no service worker). Use `localhost`, the iOS Simulator, or the HTTPS deployment. |
+| No "Add to Home Screen" option on iPhone | It's only offered in Safari's Share sheet. Other iOS browsers vary, so open the link in Safari. |
+| Installed app is stuck on an old version | Close it fully and reopen it: the first launch fetches the update and the next launch shows it. As a last resort, delete the Home Screen icon and add it again. |
+| Phone can't reach the `npm start` Network URL | macOS firewall is blocking `node`, the devices are on different networks, or the Wi-Fi isolates clients. |
+| Pages deploy fails with "Pages not enabled" | Do §4.1 step 1 (set the Source to GitHub Actions). |

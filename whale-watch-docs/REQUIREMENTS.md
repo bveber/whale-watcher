@@ -1,8 +1,8 @@
 # Whale Watch Log — Product Requirements
 
-Status: v0.1 (initial draft)
+Status: v0.2 (platform changed to mobile web app, D-002)
 Owner: Project owner (human)
-Last updated: 2026-09-19
+Last updated: 2026-12-19
 
 Requirement IDs are stable. Do not renumber; deprecate with a strikethrough note and add new IDs at the end of each section.
 
@@ -10,7 +10,7 @@ Requirement IDs are stable. Do not renumber; deprecate with a strikethrough note
 
 ## 1. Product overview
 
-Whale Watch Log is an iOS (iPhone) app for passengers on whale watching trips. The user opens the app while waiting for the boat (or shortly after boarding), starts a trip log, records whale behaviors in real time with one-tap buttons, optionally annotates entries, and ends the trip. Later, they review past trips and drill into the behaviors recorded on each.
+Whale Watch Log is a mobile web app (an installable PWA, used in a phone browser or launched from the Home Screen) for passengers on whale watching trips. The user opens the app while waiting for the boat (or shortly after boarding), starts a trip log, records whale behaviors in real time with one-tap buttons, optionally annotates entries, and ends the trip. Later, they review past trips and drill into the behaviors recorded on each.
 
 Primary usage context: outdoors, on a moving boat, bright sunlight, potentially wet hands, potentially no cell signal. Speed and one-handed operation matter more than density of information.
 
@@ -21,7 +21,7 @@ Primary usage context: outdoors, on a moving boat, bright sunlight, potentially 
 - Multi-user accounts, sharing, or social features
 - Photo/video capture
 - Export (CSV/share) — candidate for v2
-- iPad / Apple Watch targets
+- Tablet / desktop-optimized layouts, Apple Watch, and native app-store builds (native iOS scaffold archived in `archive/ios/`, see D-002)
 
 GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each event with a coordinate at the moment it's logged — it does not include continuous route tracking/breadcrumbs, a map view, or geofencing.
 
@@ -57,7 +57,7 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 - **FR-16** — For any event, the user can **change its behavior type** after creation (e.g., correcting a mis-tap).
 - **FR-17** — The logging screen has an **End trip** button that finishes logging for the trip and marks it ended.
 - **FR-18** — Ending a trip requires a confirmation step (to prevent accidental endings), but the confirmation must be lightweight (single extra tap).
-- **FR-27** — When an event is created (FR-12), the app also captures the device's current geographic coordinates (latitude/longitude) via location services and stores them on the event. This capture must not block or delay event creation (see NFR-2): if a location fix isn't available yet or location access is off/denied, the event is still created immediately and its coordinates are stored as null. Coordinates are never backfilled after the fact.
+- **FR-27** — When an event is created (FR-12), the app also captures the device's current geographic coordinates (latitude/longitude) via the browser Geolocation API (requires HTTPS and the user's location permission) and stores them on the event. This capture must not block or delay event creation (see NFR-2): if a location fix isn't available yet or location access is off/denied, the event is still created immediately and its coordinates are stored as null. Coordinates are never backfilled after the fact.
 
 ### 2.4 Resuming ended trips
 
@@ -73,19 +73,19 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 
 ### 2.6 Data lifecycle
 
-- **FR-25** — All trip and event data persists locally on device and survives app termination and device restart.
-- **FR-26** — If the app is killed or crashes mid-trip, the trip and all previously logged events must be intact on next launch, and the trip is treated as in-progress (FR-2).
+- **FR-25** — All trip and event data persists locally on device (browser storage, e.g. IndexedDB) and survives closing the app/tab, browser termination, and device restart. (Storage-eviction risk on iOS: see OQ-10.)
+- **FR-26** — If the app is killed, the tab is closed, or the page crashes or reloads mid-trip, the trip and all previously logged events must be intact on next launch, and the trip is treated as in-progress (FR-2).
 
 ---
 
 ## 3. Non-functional requirements
 
-- **NFR-1 (Offline-first)** — Every feature above must work with no network connectivity. No feature may block on a network call.
+- **NFR-1 (Offline-first)** — Every feature above must work with no network connectivity once the app has been loaded at least once (app shell cached by a service worker). No feature may block on a network call.
 - **NFR-2 (Speed of capture)** — From app-in-foreground on the logging screen, recording a behavior takes exactly one tap and reflects in the event list in under 500 ms.
-- **NFR-3 (Outdoor usability)** — Behavior buttons must be large touch targets (≥ 44pt, ideally larger) and legible in bright sunlight; support Dynamic Type where feasible.
+- **NFR-3 (Outdoor usability)** — Behavior buttons must be large touch targets (≥ 44 CSS px, ideally larger) and legible in bright sunlight; respect the user's browser/OS text size where feasible.
 - **NFR-4 (Data safety)** — Writes are committed immediately on each event; no batching that could lose events on crash.
-- **NFR-5 (Platform)** — iOS 16+, iPhone only, portrait orientation for v1. Swift + SwiftUI unless a decision in DECISIONS.md says otherwise (see D-001).
-- **NFR-6 (Privacy)** — No analytics, tracking, or data leaves the device in v1.
+- **NFR-5 (Platform)** — Mobile web app (PWA) for phone browsers: iOS Safari 16.4+ and current Android Chrome, portrait-oriented layout for v1, installable to the Home Screen, served over HTTPS. Plain HTML/CSS/JavaScript with no build step unless a decision in DECISIONS.md says otherwise (see D-002, which supersedes D-001).
+- **NFR-6 (Privacy)** — No analytics, tracking, or data leaves the device in v1. The host serves only static app files; no trip/event data is ever sent to it.
 
 ---
 

@@ -4,3 +4,6 @@ xcuserdata/
 DerivedData/
 .DS_Store
 *.xcworkspace/xcuserdata/
+
+# Node
+node_modules/

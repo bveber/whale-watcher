@@ -8,6 +8,8 @@
 | **Requirements touched** | FR-1, NFR-5 |
 | **Owner request (verbatim)** | "I want to standup an app that only navigates to the home screen and creates a document describing how emulation will be done for local development and how this app will be published for initial user testing on a real device." |
 
+> **Superseded platform (2026-12-19):** the iOS implementation from this spec is archived in `archive/ios/`. The same Home screen scope now lives in the web app; see D-002 and `specs/002-web-app-platform-switch.md`.
+
 ## 1. Interpretation
 
 This is the project's bootstrap spec: it stands up a buildable, runnable iOS app skeleton and produces the project's first piece of developer-facing documentation. Concretely, after this ships:
