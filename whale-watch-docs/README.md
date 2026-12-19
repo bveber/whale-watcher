@@ -27,6 +27,6 @@ This folder is the source of truth for the project. All feature work and bugfixe
 
 ## Code layout
 
-- `web/` — the app (static HTML/CSS/JS PWA; see `DEV_SETUP.md`).
-- `tests/`, `scripts/`, `package.json` — smoke tests and dev server.
+- `web/` — the app (static HTML/CSS/JS PWA; see `DEV_SETUP.md`). Behaviors and boat time slots are configured in `web/js/config/`.
+- `tests/` (unit), `e2e/` (Playwright UX flows), `scripts/` (dev server), `package.json`: run `npm run check` (see DEV_SETUP §3).
 - `archive/ios/` — archived native SwiftUI scaffold from spec 001 (see D-002).

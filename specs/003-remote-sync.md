@@ -18,6 +18,8 @@ Trip and event data will be saved **both** on the phone and to a cloud database.
 - The app shows a small **sync status** (for example "All trips backed up" or "3 changes waiting for signal"), so a user knows whether it's safe to delete the app or switch phones.
 - Each user's data is visible only to that user. You (the owner) can also see all data as the database admin.
 
+> **Update 2026-12-19 (spec 004 Q10, D-003):** spec 004 now builds the on-device data layer (IndexedDB trips/events with UUIDs, `updatedAt`, `deletedAt`). When this spec resumes, drop its storage tasks and add only `userId`, the outbox and the `meta` store, through a version-2 database upgrade.
+
 **Dependency:** there is no data model or local storage yet (FR-25 isn't implemented). The local schema has to be designed around sync from day one: client-generated IDs, `updatedAt` timestamps, deletion markers and a queue of changes waiting to upload. So this spec also builds the **local data layer** (Trip/Event storage in IndexedDB) and the sync on top of it. It does **not** build the trip-logging screens. Those come in later specs and will write through this layer.
 
 ### Out of scope
