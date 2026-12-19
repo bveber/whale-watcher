@@ -1,0 +1,52 @@
+// App entry point: open on-device storage, then route between screens.
+//
+// The service worker caches the app shell so it keeps working with no signal
+// on the boat (NFR-1). Browsers only allow service workers on HTTPS or
+// localhost, so on a plain-HTTP LAN address this is skipped and the app
+// simply runs online-only. It is also skipped under `npm run dev`.
+
+import { dbNameFor, openDb } from "./db.js";
+import { h } from "./dom.js";
+import { createRouter, navigate } from "./router.js";
+import { renderHome } from "./screens/home.js";
+import { renderBoatPicker, renderOther, renderSlots } from "./screens/setup.js";
+import { renderLogging } from "./screens/logging.js";
+
+// `npm run dev` sets window.__WWL_DEV__ so edits are never served from cache.
+if ("serviceWorker" in navigator && window.isSecureContext && !window.__WWL_DEV__) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.error("Service worker registration failed:", err);
+    });
+  });
+}
+
+const root = document.getElementById("app");
+
+try {
+  const store = await openDb(dbNameFor(location.pathname));
+  const ctx = { store };
+
+  const router = createRouter(
+    root,
+    [
+      { pattern: /^\/$/, render: (r) => renderHome(r, ctx) },
+      { pattern: /^\/setup$/, render: (r) => renderBoatPicker(r, ctx) },
+      { pattern: /^\/setup\/other$/, render: (r) => renderOther(r, ctx) },
+      { pattern: /^\/setup\/([a-z0-9_-]+)$/, render: (r, boatId) => renderSlots(r, ctx, boatId) },
+      { pattern: /^\/trip\/([0-9a-f-]+)$/, render: (r, tripId) => renderLogging(r, ctx, tripId) },
+    ],
+    () => navigate("/", { replace: true }),
+  );
+  router.start();
+} catch (err) {
+  console.error(err);
+  root.replaceChildren(
+    h(
+      "main",
+      { class: "screen" },
+      h("h1", { class: "screen__title" }, "Can't open storage"),
+      h("p", {}, "This browser isn't letting the app save trips (private browsing can cause this). Open it in a normal Safari or Chrome tab, or from the Home Screen."),
+    ),
+  );
+}
