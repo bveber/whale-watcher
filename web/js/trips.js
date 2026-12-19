@@ -1,5 +1,20 @@
 // Pure trip/event logic: no DOM, no storage. Unit-tested in tests/trips.test.mjs.
 
+/**
+ * New random (v4) UUID. crypto.randomUUID() only exists on HTTPS/localhost
+ * pages, but the app is also opened over plain HTTP on a LAN address during
+ * development (DEV_SETUP §3.4), so fall back to crypto.getRandomValues(),
+ * which works everywhere.
+ */
+export function newId(cryptoImpl = globalThis.crypto) {
+  if (typeof cryptoImpl.randomUUID === "function") return cryptoImpl.randomUUID();
+  const bytes = cryptoImpl.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 /** A GPS fix older than this is not "current" and is not stored (FR-27). */
 export const MAX_FIX_AGE_MS = 30_000;
 
@@ -7,7 +22,7 @@ export const MAX_FIX_AGE_MS = 30_000;
  * Build a new in-progress trip. The date is always today's (FR-7); `time` is
  * the scheduled "HH:MM" start, not the moment the button was tapped.
  */
-export function buildTrip({ boatName, time, now = new Date(), id = crypto.randomUUID() }) {
+export function buildTrip({ boatName, time, now = new Date(), id = newId() }) {
   const name = String(boatName ?? "").trim();
   if (!name) throw new Error("Boat name is required");
   const match = /^(\d{2}):(\d{2})$/.exec(time ?? "");
@@ -36,7 +51,7 @@ export function coordsFromFix(fix, now = Date.now(), maxAgeMs = MAX_FIX_AGE_MS) 
 }
 
 /** Build a new event for a one-tap behavior log (FR-12, FR-13, FR-27). */
-export function buildEvent({ tripId, behaviorType, coords, now = new Date(), id = crypto.randomUUID() }) {
+export function buildEvent({ tripId, behaviorType, coords, now = new Date(), id = newId() }) {
   const stamp = now.toISOString();
   return {
     id,

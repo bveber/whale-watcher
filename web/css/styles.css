@@ -352,6 +352,7 @@ button {
 }
 
 .gps[data-status="denied"],
+.gps[data-status="insecure"],
 .gps[data-status="unavailable"] {
   color: var(--color-danger);
 }

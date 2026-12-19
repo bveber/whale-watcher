@@ -8,6 +8,7 @@ import {
   buildTrip,
   coordsFromFix,
   defaultStartTime,
+  newId,
   visibleEventsNewestFirst,
 } from "../web/js/trips.js";
 
@@ -83,4 +84,14 @@ test("defaultStartTime rounds down to 5 minutes", () => {
   assert.equal(defaultStartTime(NOW), "08:45");
   assert.equal(defaultStartTime(new Date(2026, 0, 1, 23, 59)), "23:55");
   assert.equal(defaultStartTime(new Date(2026, 0, 1, 0, 3)), "00:00");
+});
+
+test("newId works without crypto.randomUUID, as on plain-HTTP pages (regression)", () => {
+  const httpOnlyCrypto = { getRandomValues: (array) => globalThis.crypto.getRandomValues(array) };
+  const ids = new Set(Array.from({ length: 200 }, () => newId(httpOnlyCrypto)));
+  assert.equal(ids.size, 200, "ids are unique");
+  for (const id of ids) {
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  }
+  assert.match(newId(), /^[0-9a-f-]{36}$/, "uses crypto.randomUUID when available");
 });

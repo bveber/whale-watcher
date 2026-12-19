@@ -10,6 +10,19 @@ import { field, screenHeader } from "../ui.js";
 
 const LOCATION_NOTE = "📍 Your location is saved with each sighting. Your phone may ask for permission.";
 
+/** Visible error line: a failed tap must never look like "nothing happened". */
+function errorLine() {
+  const el = h("p", { class: "error", role: "alert", hidden: true });
+  return {
+    el,
+    show(err) {
+      console.error(err);
+      el.textContent = `Couldn't start the trip (${err?.message ?? err}). Please try again.`;
+      el.hidden = false;
+    },
+  };
+}
+
 async function startTrip({ store }, boatName, time) {
   const trip = buildTrip({ boatName, time });
   await store.startTrip(trip); // also ends any other in-progress trip (Q5)
@@ -42,6 +55,7 @@ export function renderSlots(root, ctx, boatId) {
     return;
   }
   let busy = false;
+  const error = errorLine();
   root.replaceChildren(
     h(
       "main",
@@ -59,13 +73,17 @@ export function renderSlots(root, ctx, boatId) {
               onclick: async () => {
                 if (busy) return; // a double tap must not create two trips
                 busy = true;
-                await startTrip(ctx, boat.name, slot).catch(() => (busy = false));
+                await startTrip(ctx, boat.name, slot).catch((err) => {
+                  busy = false;
+                  error.show(err);
+                });
               },
             },
             formatSlot(slot),
           ),
         ),
       ),
+      error.el,
       h("p", { class: "screen__note" }, LOCATION_NOTE),
     ),
   );
@@ -84,6 +102,7 @@ export function renderOther(root, ctx) {
   const time = h("input", { id: "start-time", type: "time", required: true });
   time.value = defaultStartTime();
   const submit = h("button", { type: "submit", class: "btn btn--primary", disabled: true }, "Start trip");
+  const error = errorLine();
 
   const update = () => {
     submit.disabled = !name.value.trim() || !time.value;
@@ -100,12 +119,16 @@ export function renderOther(root, ctx) {
         event.preventDefault();
         if (submit.disabled) return;
         submit.disabled = true;
-        await startTrip(ctx, name.value, time.value).catch(update);
+        await startTrip(ctx, name.value, time.value).catch((err) => {
+          update();
+          error.show(err);
+        });
       },
     },
     field("Boat name", name),
     field("Start time", time),
     submit,
+    error.el,
   );
 
   root.replaceChildren(h("main", { class: "screen" }, screenHeader("Other boat", { backTo: "/setup" }), form, h("p", { class: "screen__note" }, LOCATION_NOTE)));

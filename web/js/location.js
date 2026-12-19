@@ -8,7 +8,7 @@ import { coordsFromFix } from "./trips.js";
 
 let watchId = null;
 let lastFix = null;
-let status = "off"; // off | waiting | on | denied | unavailable
+let status = "off"; // off | waiting | on | denied | insecure | unavailable
 const listeners = new Set();
 
 function setStatus(next) {
@@ -23,6 +23,11 @@ export function startLocation() {
   if (watchId !== null) return;
   if (!("geolocation" in navigator)) {
     setStatus("unavailable");
+    return;
+  }
+  if (!window.isSecureContext) {
+    // Browsers refuse GPS on plain-HTTP pages (e.g. the dev server's LAN URL).
+    setStatus("insecure");
     return;
   }
   setStatus("waiting");

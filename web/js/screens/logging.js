@@ -14,6 +14,7 @@ const GPS_TEXT = {
   waiting: "📍 Finding GPS…",
   on: "📍 GPS on",
   denied: "Location is off: sightings are saved without a position.",
+  insecure: "GPS needs a secure (https) page: sightings are saved without a position.",
   unavailable: "This browser has no GPS: sightings are saved without a position.",
 };
 

@@ -141,6 +141,13 @@ There are two stages. The quick stage runs on every change; the phone stage runs
 - [ ] Manual iPhone checklist on the PR preview (owner)
 - [ ] Raise PR referencing this spec and the FR/NFR IDs
 
+### Bugs found in owner testing
+
+- **Tapping a start time did nothing over the dev server's Wi-Fi URL (plain HTTP).**
+  - *Cause:* `crypto.randomUUID()` only exists on HTTPS/localhost pages, so creating the trip threw an error, and the slot button swallowed it silently.
+  - *Fix:* IDs fall back to `crypto.getRandomValues()`. Setup screens now show any error instead of doing nothing. On insecure pages the GPS status explains that HTTPS is needed.
+  - *Regression tests:* `newId` unit test, plus e2e "on a plain-HTTP page" tests.
+
 ## 5. Approval
 
 - Owner approval: ☑ Scope approved with default answers, placeholders for OQ-1 and OQ-2 (2026-12-19). UX testing protocol added at the owner's request the same day.

@@ -123,3 +123,29 @@ test.describe("with location permission denied", () => {
     await expect(rows(page).getByLabel("location saved")).toHaveCount(0);
   });
 });
+
+test.describe("on a plain-HTTP page, like the dev server's Wi-Fi URL", () => {
+  // Regression: tapping a time slot did nothing, because crypto.randomUUID()
+  // and GPS don't exist on insecure (non-HTTPS, non-localhost) pages.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      delete Crypto.prototype.randomUUID;
+      Object.defineProperty(window, "isSecureContext", { value: false });
+    });
+  });
+
+  test("starting a trip and logging still work, without GPS", async ({ page }) => {
+    await startKaiTrip(page);
+    await expect(page.getByText("GPS needs a secure (https) page")).toBeVisible();
+    await tap(page, "Breach");
+    await expect(rowLabels(page)).toHaveText(["Breach"]);
+    await expect(rows(page).getByLabel("location saved")).toHaveCount(0);
+  });
+
+  test("the Other boat form starts a trip too", async ({ page }) => {
+    await page.goto("./#/setup/other");
+    await page.getByLabel("Boat name").fill("Ocean Spirit");
+    await page.getByRole("button", { name: "Start trip" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Ocean Spirit");
+  });
+});
