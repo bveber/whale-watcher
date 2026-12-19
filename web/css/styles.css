@@ -418,7 +418,7 @@ button {
   width: 100%;
   max-width: 32rem;
   margin: auto auto 0;
-  padding: 1.25rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  padding: 0; /* padding lives on .sheet__body so backdrop taps are detectable */
   border: 0;
   border-radius: 1rem 1rem 0 0;
   background: var(--color-bg);
@@ -429,9 +429,44 @@ button {
   background: rgb(0 0 0 / 0.45);
 }
 
+.sheet__body {
+  padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
+}
+
+.sheet__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  margin-bottom: 0.5rem;
+}
+
 .sheet__title {
+  flex: 1;
   margin: 0 0 0.5rem;
   font-size: 1.25rem;
+}
+
+.sheet__header .sheet__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.sheet__status {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.sheet__status[data-state="error"] {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.sheet__hint {
+  margin: -0.25rem 0 0.5rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
 }
 
 .sheet__message {

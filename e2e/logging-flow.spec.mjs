@@ -42,11 +42,12 @@ test("log, edit, delete, survive a reload, resume, and end a trip", async ({ pag
   // FR-15/FR-16: fix a mis-tap's behavior and add a note.
   await rows(page).first().click();
   const sheet = page.getByRole("dialog", { name: "Edit sighting" });
+  await expect(sheet.getByRole("button", { name: "Save" })).toHaveCount(0); // auto-save, no Save button
   await sheet.getByLabel("Behavior", { exact: true }).selectOption({ label: "Tail slap" });
+  await expect(rowLabels(page)).toHaveText(["Tail slap", "Breach", "Blow"]); // saved while still open
   await sheet.getByLabel("Note").fill("near the bow");
-  await sheet.getByRole("button", { name: "Save" }).click();
+  await sheet.getByRole("button", { name: "‹ Back" }).click();
   await expect(sheet).toBeHidden();
-  await expect(rowLabels(page)).toHaveText(["Tail slap", "Breach", "Blow"]);
   await expect(rows(page).first().getByLabel("has note")).toBeVisible();
 
   // Q6: delete needs a second tap.
@@ -148,4 +149,52 @@ test.describe("on a plain-HTTP page, like the dev server's Wi-Fi URL", () => {
     await page.getByRole("button", { name: "Start trip" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Ocean Spirit");
   });
+});
+
+test("sighting edits save automatically and survive a reload", async ({ page }) => {
+  await startKaiTrip(page);
+  await tap(page, "Blow");
+  await rows(page).first().click();
+  const sheet = page.getByRole("dialog", { name: "Edit sighting" });
+
+  await sheet.getByLabel("Behavior", { exact: true }).selectOption({ label: "Spyhop" });
+  await sheet.getByLabel("Note").pressSequentially("two whales, port side");
+  await expect(sheet.getByRole("status")).toHaveText("Saved ✓");
+
+  // No Back tap at all: the app is simply reloaded (or killed) with the sheet open.
+  await page.reload();
+  await expect(rowLabels(page)).toHaveText(["Spyhop"]);
+  await rows(page).first().click();
+  await expect(sheet.getByLabel("Behavior", { exact: true })).toHaveValue("spyhop");
+  await expect(sheet.getByLabel("Note")).toHaveValue("two whales, port side");
+});
+
+test("the edit sheet closes with Back, the phone's back gesture, or a backdrop tap", async ({ page }) => {
+  await startKaiTrip(page);
+  await tap(page, "Blow");
+  const sheet = page.getByRole("dialog", { name: "Edit sighting" });
+  const heading = page.getByRole("heading", { level: 1 });
+
+  await rows(page).first().click();
+  await sheet.getByRole("button", { name: "‹ Back" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(heading).toHaveText("Kai · 9:30 AM");
+
+  // Browser/phone Back closes the sheet but stays on the trip.
+  await rows(page).first().click();
+  await expect(sheet).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(heading).toHaveText("Kai · 9:30 AM");
+
+  // Tapping the dimmed area above the sheet.
+  await rows(page).first().click();
+  await expect(sheet).toBeVisible();
+  await page.mouse.click(20, 20);
+  await expect(sheet).toBeHidden();
+  await expect(heading).toHaveText("Kai · 9:30 AM");
+
+  // After closing with a button, Back leaves the screen as normal (no dead entries).
+  await page.goBack();
+  await expect(heading).toHaveText("Which boat?");
 });

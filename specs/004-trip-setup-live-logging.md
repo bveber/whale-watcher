@@ -62,7 +62,10 @@ A hash router (`#/…`) swaps screens inside `index.html`, so it works on GitHub
 - A header with the boat name and start time, plus a small **End trip** button.
 - The 6×2 behavior grid takes up most of the screen. Every button is at least 64px tall (NFR-3 asks for at least 44px), with bold, high-contrast labels. Each tap flashes the button briefly for confirmation, since iPhones don't support vibration from websites.
 - Below the grid, a scrolling event list, newest first: behavior, time as HH:MM:SS, a 📍 when a GPS position was captured, and a ✎ when there's a note. Tapping a row opens the edit sheet.
-- **Edit sheet** (`<dialog>`): note field, a behavior picker that reuses the same 12 labels, **Save**, and **Delete event** (tap twice to confirm).
+- **Edit sheet** (`<dialog>`): a clear **‹ Back** button, a behavior picker that reuses the same 12 labels, a note field, and **Delete sighting** (tap twice to confirm). *Owner change, 2026-12-19:* there's no Save button, because every change saves automatically.
+  - Changing the behavior saves immediately. The note saves 300 ms after the last keystroke, and also on Back, when the field loses focus, and when the app is backgrounded.
+  - A "Saved ✓" status confirms each save. Saves are chained, so they're written in order.
+  - The sheet also closes on the phone/browser Back gesture (it pushes a history entry, so Back doesn't leave the trip) and on a tap on the backdrop.
 - **End trip** asks for confirmation inline: the button turns into "Tap again to end trip" for 3 seconds (FR-18: one extra tap).
 
 ### Data model (IndexedDB database `whale-watch-log`, version 1)
@@ -140,6 +143,11 @@ There are two stages. The quick stage runs on every change; the phone stage runs
 - [ ] Stage 2 protocol: PR preview workflow; main deploy moves to the `gh-pages` branch; preview/live isolation (database name, service-worker scope); real-phone checklist in DEV_SETUP
 - [ ] Manual iPhone checklist on the PR preview (owner)
 - [ ] Raise PR referencing this spec and the FR/NFR IDs
+
+### Owner changes during testing
+
+- **Edit sheet:** add a clear Back button, and save changes automatically (see UI / navigation above). Covered by e2e tests: "sighting edits save automatically and survive a reload" and "the edit sheet closes with Back, the phone's back gesture, or a backdrop tap".
+- **Developer experience:** `npm run dev` for live reload while iterating locally (DEV_SETUP §2).
 
 ### Bugs found in owner testing
 
