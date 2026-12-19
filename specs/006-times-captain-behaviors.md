@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Awaiting Approval |
+| **Status** | Approved |
 | **Type** | Feature |
 | **Branch** | `006-times-captain-behaviors-claude` |
 | **Requirements touched** | FR-4, FR-5 (real time slots), FR-6, FR-9 (crew step), FR-10, FR-11 (labels, order, colors), FR-22, FR-23 (crew shown in Review), FR-29 (new: captain and mate), NFR-3 (bigger logging screen); resolves OQ-1 and OQ-2 |
@@ -50,7 +50,7 @@ Changes from user feedback. After this ships:
 | 2 | **Where are captain and mate asked?** You said "after picking the time". | Tapping a time opens a short screen titled "Kai · 9:50 AM", with **Captain**, **Mate** and a **Start trip** button. That's one more tap than today. *Alternative (not chosen):* put the dropdowns above the times, with no extra tap. | **Owner, 2026-12-19: select the crew after the time.** The crew step screen, as proposed. |
 | 3 | **Choosing "Other" in a dropdown** | A **Name** text box appears under that dropdown. A blank box counts as no name. Typed names are not remembered for next time. | **Owner, 2026-12-19: yes.** |
 | 4 | **How many mates per trip?** | **One** captain and **one** mate. | **Owner, 2026-12-19: one mate per trip.** |
-| 5 | **The same crew lists for every boat?** | Yes. Kai, Aloha and Other boats all use the same two lists. Each dropdown starts on **Not set**, and nothing is remembered from the last trip. | Approved as proposed |
+| 5 | **The same crew lists for every boat?** | Yes. Kai, Aloha and Other boats all use the same two lists. Each dropdown starts on **Not set**, and nothing is remembered from the last trip. | **Owner, 2026-12-19: all boats use the same crew lists.** |
 | 6 | **Change the crew after the trip starts?** | Yes, on trip detail in **Review**: the same two dropdowns under the title, saved automatically like notes. Not on the logging screen (Q7). | **Owner, 2026-12-19: yes.** |
 | 7 | **Where does the crew show?** | On the trip card and on trip detail: "Capt. Clint · Mate Bree" (only the parts that are set). The logging screen header stays "Kai · 9:50 AM". | **Owner, 2026-12-19: yes.** |
 | 8 | **Past sightings of renamed behaviors.** Some renames look like a new name for the same behavior. Others look like a different behavior. | **Same behavior, new name:** Competition pod → **Comp pod**, Head lunge → **Chin slap**. Past sightings show the new name too. **Different behavior:** Blow → **Escort**, Logging (resting) → **Calf**, Mother & calf → **Mother**. These become new buttons. Past sightings keep their old name, such as "Blow", so old trips stay true. Old names can still be kept when editing an old sighting, but can't be picked for a new one. | **Owner, 2026-12-19: yes.** |
@@ -132,4 +132,4 @@ Changes from user feedback. After this ships:
 
 ## 5. Approval
 
-- Owner approval: ☐
+- Owner approval: ☑ (2026-12-19)
