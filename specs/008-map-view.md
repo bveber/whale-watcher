@@ -103,7 +103,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 
 ### New pure helpers (`web/js/trips.js` or a new `web/js/map-groups.js`, unit-tested)
 - `distanceMeters(a, b)`: the great-circle (haversine) distance between two `{ latitude, longitude }`.
-- `groupSightings(events, { radiusM = 250, gapMs = 20 * 60_000 })`: one trip's visible, located events, oldest first, in groups (Q4). Each group is `{ latitude, longitude, first, last, events }`.
+- `groupSightings(events, { radiusM = 250, gapMs = 20 * 60_000 })`: one trip's visible, located events, oldest first, in groups (Q4). Each group is `{ latitude, longitude, last, events }` (revision 2 dropped `first`, which only the old time range used).
 - `mapPins(trips, events)`: pins for the given trips: skips deleted trips and sightings and those without a location; never groups across trips; gives each trip a color index (0–29) in date order (Q5).
 - `behaviorSummary(events)`: "Breach ×2, Spyhop, Calf", in the order first seen. *Revision 2: removed, as the pin panel lists each sighting instead.*
 - `formatCoords(event)`: "Lat 20.79123, Long -156.51234", or `""` when there's no location (Q7).

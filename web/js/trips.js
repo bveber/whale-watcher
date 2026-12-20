@@ -229,7 +229,7 @@ export function groupSightings(events, { radiusM, gapMs }) {
       group.last = event.timestamp;
     } else {
       const { latitude, longitude, timestamp } = event;
-      group = { latitude, longitude, first: timestamp, last: timestamp, events: [event] };
+      group = { latitude, longitude, last: timestamp, events: [event] };
       groups.push(group);
     }
   }
