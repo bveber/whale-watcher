@@ -13,6 +13,7 @@ import {
   formatClock,
   formatClockSeconds,
   formatTripDate,
+  notesPreview,
   onThisPhone,
   sightingCount,
   tripTitle,
@@ -92,13 +93,20 @@ export async function renderReview(root, { store }, yearParam) {
 function tripCard(trip, count) {
   const inProgress = trip.status === "inProgress";
   const crew = crewLine(trip);
+  const notes = notesPreview(trip.notes);
   return h(
     "button",
     { type: "button", class: "trip-card", onclick: () => navigate(`/trips/${trip.id}`, { state: FROM_LIST }) },
-    h("span", { class: "trip-card__boat" }, trip.boatName),
+    h(
+      "span",
+      { class: "trip-card__boat" },
+      trip.boatName,
+      trip.starred ? h("span", { class: "trip-card__star", role: "img", "aria-label": "Starred" }, " ★") : null,
+    ),
     inProgress ? h("span", { class: "badge" }, "In progress") : null,
     h("span", { class: "trip-card__when" }, `${formatTripDate(trip.startTime)} · ${formatClock(trip.startTime)}`),
     crew ? h("span", { class: "trip-card__crew" }, crew) : null,
+    notes ? h("span", { class: "trip-card__notes" }, notes) : null,
     h("span", { class: "trip-card__count" }, sightingCount(count)),
   );
 }

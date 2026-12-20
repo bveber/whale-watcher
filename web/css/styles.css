@@ -19,6 +19,7 @@
   --tone-on-dark: #ffffff;
   --tone-gold: #f5b700; /* starred trips (spec 007) */
   --tone-on-gold: #1a1200;
+  --tone-gold-text: #8a5a00; /* the ★ on a card: gold dark enough to read on the card */
   --tap-min: 44px; /* NFR-3 minimum; real controls are larger */
   --radius: 0.75rem;
 
@@ -39,6 +40,7 @@
     --tone-red: #c62828;
     --tone-green: #2e7d32;
     --tone-crew: #7b1fa2;
+    --tone-gold-text: #f5b700;
   }
 }
 
@@ -511,8 +513,13 @@ button {
   line-height: 1.2;
 }
 
+.trip-card__star {
+  color: var(--tone-gold-text);
+}
+
 .trip-card__when,
 .trip-card__crew,
+.trip-card__notes,
 .trip-card__count {
   grid-column: 1 / -1;
 }
@@ -523,6 +530,15 @@ button {
 
 .trip-card__count {
   color: var(--color-muted);
+}
+
+/* The first line of the trip notes, cut to one line (spec 007 Q3). */
+.trip-card__notes {
+  min-width: 0;
+  overflow: hidden;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .badge {

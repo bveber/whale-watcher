@@ -43,6 +43,9 @@ test("the star and trip notes on trip detail save automatically and survive a re
   await page.reload();
   await expect(page.getByRole("button", { name: "★ Starred" })).toBeVisible();
   await expect(page.getByLabel("Trip notes (optional)")).toHaveValue("Calm sea.\nA mother and calf stayed close.");
+  await page.getByRole("button", { name: "‹ Back" }).click();
+  await expect(cards(page).first().locator(".trip-card__notes")).toHaveText("Calm sea."); // first line only
+  await cards(page).first().click();
 
   // Tapping again takes the star off.
   await page.getByRole("button", { name: "★ Starred" }).click();
@@ -79,7 +82,11 @@ test("after End trip, the Trip ended panel takes a star and notes, then Done goe
   await expect(page.getByRole("button", { name: "Review", exact: true })).toBeVisible();
   await expect(panel(page)).toHaveCount(0);
 
+  // The card shows the star and the notes, with the time, crew and sightings as before (Q3).
   await openReview(page);
+  await expect(cards(page).first().getByRole("img", { name: "Starred" })).toHaveText("★");
+  await expect(cards(page).first().locator(".trip-card__notes")).toHaveText("Calm sea, lots of breaches");
+  await expect(cards(page).first().locator(".trip-card__count")).toHaveText("1 sighting");
   await cards(page).first().click();
   await expect(page.getByRole("button", { name: "★ Starred" })).toBeVisible();
   await expect(page.getByLabel("Trip notes (optional)")).toHaveValue("Calm sea, lots of breaches");
@@ -100,7 +107,10 @@ test("Done straight away, or the phone's Back, leaves the trip as it was (Q2)", 
   await expect(heading(page)).toHaveText("Whale Watch Log");
 
   await openReview(page);
-  await cards(page).filter({ hasText: "Kai" }).click();
+  const kai = cards(page).filter({ hasText: "Kai" });
+  await expect(kai.getByRole("img", { name: "Starred" })).toHaveCount(0);
+  await expect(kai.locator(".trip-card__notes")).toHaveCount(0);
+  await kai.click();
   await expect(page.getByRole("button", { name: "☆ Star this trip" })).toBeVisible();
   await expect(page.getByLabel("Trip notes (optional)")).toHaveValue("");
   await page.getByRole("button", { name: "‹ Back" }).click();
