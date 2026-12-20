@@ -27,6 +27,7 @@ const PRECACHE_URLS = [
   "./js/cloud/auth.js",
   "./js/cloud/firestore.js",
   "./js/cloud/http.js",
+  "./js/cloud/sync.js",
   "./js/config/behaviors.js",
   "./js/config/boats.js",
   "./js/config/cloud.js",
