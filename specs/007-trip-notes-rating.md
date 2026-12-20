@@ -65,7 +65,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - **Notes box:** a `<textarea>` (`rows` 3, `maxlength` 1000, 16 px or larger so iOS doesn't zoom), through `field()`. Not focused when the sheet opens, so the keyboard doesn't jump up.
 - **Trip ended sheet:** `openSheet` + `sheetHeader("Trip ended", …, status)`, the trip line from `tripTitle` + `sightingCount`, the extras, the hint, and a **Done** `.btn--primary` that closes the sheet. Back gesture, **‹ Back** and the backdrop also close it (rule 15). Saving is the same debounced, chained auto-save as the edit sheet, flushed on close and when the app is hidden.
 - **Saving code:** the crew section on trip detail and the new sheet both need "debounce, chain, show Saving…/Saved ✓, flush on hide". That logic moves into one small helper in `ui.js` (`autoSaver`), used by the crew section, the extras and the sheet. The event editor keeps its own for now, to keep this change small.
-- **Starred only toggle:** the same `.btn` + `aria-pressed` pattern as the star button, in a new `.review__filter` row between the header and the list. A new pure helper `starredOnly(trips)` filters the year's trips. The empty state reuses `.empty`, with its button navigating to `#/review/:year`.
+- **Starred only toggle:** the same `.btn` + `aria-pressed` pattern as the star button, placed between the header and the list. A new pure helper `starredOnly(trips)` filters the year's trips. The empty state reuses `.empty`, with its button navigating to `#/review/:year`.
 - **Trip card:** `★` in `.trip-card__boat` with `aria-label="Starred"`; the note line in a new `.trip-card__notes` (one line, `text-overflow: ellipsis`).
 
 ### Data model

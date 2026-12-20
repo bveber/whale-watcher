@@ -23,6 +23,7 @@ export function starToggle({ on, offLabel, onLabel, onToggle }) {
   return button;
 }
 
+/** The star button and Trip notes box for `trip`, saving through `saver` (an autoSaver). */
 export function tripExtras({ trip, saver, store }) {
   const star = starToggle({
     on: Boolean(trip.starred),

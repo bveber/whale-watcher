@@ -60,19 +60,11 @@ export async function renderReview(root, { store }, yearParam, { starred = false
   // Replace, not push: Back from the list goes Home rather than through each year viewed.
   yearSelect.addEventListener("change", () => navigate(listPath(yearSelect.value, starred), { replace: true }));
 
+  const showList = (onlyStarred) => navigate(listPath(year, onlyStarred), { replace: true });
   // Only when there is something to filter: an empty year keeps its one Log a trip button.
   const filter =
     starred || yearTrips.length
-      ? h(
-          "div",
-          { class: "review__filter" },
-          starToggle({
-            on: starred,
-            offLabel: "☆ Starred only",
-            onLabel: "★ Starred only",
-            onToggle: (on) => navigate(listPath(year, on), { replace: true }),
-          }),
-        )
+      ? starToggle({ on: starred, offLabel: "☆ Starred only", onLabel: "★ Starred only", onToggle: showList })
       : null;
 
   const list = shown.length
@@ -86,11 +78,7 @@ export async function renderReview(root, { store }, yearParam, { starred = false
           "div",
           { class: "empty" },
           h("p", { class: "empty__text" }, `No starred trips in ${year}`),
-          h(
-            "button",
-            { type: "button", class: "btn btn--primary", onclick: () => navigate(listPath(year, false), { replace: true }) },
-            "Show all trips",
-          ),
+          h("button", { type: "button", class: "btn btn--primary", onclick: () => showList(false) }, "Show all trips"),
         )
       : h(
           "div",
