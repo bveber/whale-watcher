@@ -29,7 +29,8 @@ test("backup counts as set up only once the key, project and logbook account are
 });
 
 test("every field of a trip and sighting, GPS included, survives the trip online and back (Q9)", () => {
-  for (const record of [trip, sighting, noFix, { ...sighting, latitude: 21, note: "Mom & calf" }]) {
+  const starredTrip = { ...trip, starred: true, notes: "Calm sea.\nLots of breaches." }; // spec 007
+  for (const record of [trip, starredTrip, sighting, noFix, { ...sighting, latitude: 21, note: "Mom & calf" }]) {
     const { record: back } = decodeDocument({ name: "x", fields: { ...encodeRecord(record), savedAt: { timestampValue: "t" } } });
     assert.deepEqual(back, record);
   }

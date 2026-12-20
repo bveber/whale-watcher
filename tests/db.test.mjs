@@ -69,6 +69,39 @@ test("updateTripCrew changes only the crew and updatedAt (FR-29)", async () => {
   store.close();
 });
 
+test("updateTripExtras sets the star and notes, together or one at a time (FR-34, FR-35)", async () => {
+  const store = await openDb(freshName());
+  const t = trip({ captain: "Clint" });
+  await store.startTrip(t);
+  const starred = await store.updateTripExtras(t.id, { starred: true }, at(30));
+  assert.deepEqual(starred, { ...t, phoneId: store.phoneId, starred: true, updatedAt: at(30).toISOString() });
+
+  const noted = await store.updateTripExtras(t.id, { notes: "  Calm sea  " }, at(31));
+  assert.equal(noted.starred, true, "the star is kept when only the notes change");
+  assert.equal(noted.notes, "Calm sea");
+
+  const both = await store.updateTripExtras(t.id, { starred: false, notes: " " }, at(32));
+  assert.equal(both.starred, false);
+  assert.equal(both.notes, null);
+  assert.deepEqual(await store.getTrip(t.id), both);
+  assert.deepEqual(
+    (await store.pendingChanges()).map((c) => c.record.updatedAt),
+    [at(32).toISOString()],
+    "queued to go online (FR-31)",
+  );
+  store.close();
+});
+
+test("a trip from before spec 007 reads as not starred with no notes", async () => {
+  const store = await openDb(freshName());
+  const { starred, notes, ...old } = trip();
+  await store.startTrip(old);
+  const updated = await store.updateTripExtras(old.id, { notes: "Spinner dolphins too" }, at(5));
+  assert.equal(updated.starred, false);
+  assert.equal(updated.notes, "Spinner dolphins too");
+  store.close();
+});
+
 test("ending a trip leaves no active trip (FR-17)", async () => {
   const store = await openDb(freshName());
   const t = trip();

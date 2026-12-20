@@ -24,6 +24,15 @@ export function crewName(name) {
   return trimmed || null;
 }
 
+/** Trip notes are capped at this many characters (spec 007 Q6). */
+export const TRIP_NOTES_MAX = 1000;
+
+/** Trip notes as stored: trimmed and capped, or null when blank (FR-34). */
+export function tripNotes(text) {
+  const trimmed = String(text ?? "").trim().slice(0, TRIP_NOTES_MAX).trim();
+  return trimmed || null;
+}
+
 /**
  * Build a new in-progress trip. The date is always today's (FR-7); `time` is
  * the scheduled "HH:MM" start, not the moment the button was tapped.
@@ -41,6 +50,8 @@ export function buildTrip({ boatName, time, captain, mate, now = new Date(), id 
     boatName: name,
     captain: crewName(captain),
     mate: crewName(mate),
+    starred: false,
+    notes: null,
     startTime: start.toISOString(),
     createdAt: stamp,
     endedAt: null,
@@ -116,6 +127,11 @@ export function tripTitle(trip, locale) {
 /** "Capt. Clint · Mate Bree", only the parts that are set, or "" (FR-29). Older trips have no crew fields. */
 export function crewLine(trip) {
   return [trip.captain && `Capt. ${trip.captain}`, trip.mate && `Mate ${trip.mate}`].filter(Boolean).join(" · ");
+}
+
+/** The first line of a trip's notes, for its card (spec 007 Q3); "" when there are none. */
+export function notesPreview(notes) {
+  return String(notes ?? "").trim().split("\n")[0].trim();
 }
 
 // ---------- Review (spec 005) ----------

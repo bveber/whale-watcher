@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Approved |
+| **Status** | In Progress |
 | **Type** | Feature |
 | **Branch** | `007-trip-notes-rating-claude` |
 | **Requirements touched** | FR-17, FR-18 (a short "Trip ended" step after ending), FR-21 (**Starred only** filter), FR-22 (star and notes on the trip card), FR-23, FR-24 (star and notes on trip detail); new FR-34 (trip notes), FR-35 (star); REQUIREMENTS.md §4 data model |
@@ -107,7 +107,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 
 ## 4. Task list
 
-- [ ] `buildTrip` fields, `tripNotes`, `notesPreview`, `Store.updateTripExtras` + unit tests (FR-34, FR-35)
+- [x] `buildTrip` fields, `tripNotes`, `notesPreview`, `Store.updateTripExtras` + unit tests (FR-34, FR-35)
 - [ ] Shared `autoSaver` helper in `ui.js`; crew section on trip detail moved onto it (no visible change)
 - [ ] `trip-extras.js`: star button and notes box; on trip detail (FR-23, FR-24)
 - [ ] **Trip ended** sheet on Home after **End trip** (FR-17, FR-18)
