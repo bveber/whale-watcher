@@ -60,7 +60,11 @@ test("Show on map: one pin per trip and place, a panel naming the trip, and Back
   // The boat sat still for three sightings: one pin with 3 in it.
   await page.getByRole("button", { name: "Kai · 9:50 AM, 3 sightings" }).click();
   const panel = page.getByRole("dialog", { name: "Kai · 9:50 AM" });
-  await expect(panel).toContainText("Breach ×2, Spyhop");
+  await expect(panel).toContainText("3 sightings");
+  // Each sighting on its own line with its time, oldest first (spec 008 Q12).
+  const rows = panel.getByRole("list", { name: "Sightings" }).getByRole("listitem");
+  await expect(rows.locator(".sighting__behavior")).toHaveText(["Breach", "Spyhop", "Breach"]);
+  await expect(rows.locator(".sighting__time")).toHaveText([/^\d{1,2}:\d{2}:\d{2} [AP]M$/, /:\d{2} [AP]M$/, /:\d{2} [AP]M$/]);
   await panel.getByRole("button", { name: "Open trip" }).click();
   await expect(heading(page)).toHaveText("Kai · 9:50 AM");
 

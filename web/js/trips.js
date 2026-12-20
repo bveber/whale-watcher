@@ -262,13 +262,6 @@ export function mapPins(trips, events, { radiusM, gapMs, colorCount }) {
   return pins;
 }
 
-/** "Breach ×2, Spyhop, Calf": behaviors in the order first seen (pin panel). */
-export function behaviorSummary(events, labelFor) {
-  const counts = new Map();
-  for (const event of events) counts.set(event.behaviorType, (counts.get(event.behaviorType) ?? 0) + 1);
-  return [...counts].map(([key, n]) => (n > 1 ? `${labelFor(key)} ×${n}` : labelFor(key))).join(", ");
-}
-
 /** "Lat 20.79123, Long -156.51234" for Happywhale (FR-38, spec 008 Q7), or "" with no location. */
 export function formatCoords(event) {
   if (!hasLocation(event)) return "";

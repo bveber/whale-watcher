@@ -4,7 +4,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   MAX_FIX_AGE_MS,
-  behaviorSummary,
   buildEvent,
   buildTrip,
   coordsFromFix,
@@ -354,12 +353,6 @@ test("mapPins: colors start again after colorCount trips (Q5)", () => {
   const events = trips.map((t, i) => sighting(`e${i}`, 0, 0, { tripId: t.id }));
   const colors = mapPins(trips, events, { ...GROUPING, colorCount: 30 }).map((p) => p.color);
   assert.deepEqual(colors.slice(28), [28, 29, 0, 1]);
-});
-
-test("behaviorSummary counts repeats in the order first seen", () => {
-  const events = ["breach", "spyhop", "breach", "blow"].map((behaviorType) => ({ behaviorType }));
-  const label = (key) => ({ breach: "Breach", spyhop: "Spyhop", blow: "Blow" })[key];
-  assert.equal(behaviorSummary(events, label), "Breach ×2, Spyhop, Blow");
 });
 
 test("formatCoords: 5 decimal places, minus for west, and nothing without a location (FR-38, Q7)", () => {
