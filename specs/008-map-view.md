@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Review (revision 2) |
+| **Status** | Done (merged in PR #7) |
 | **Type** | Feature |
 | **Branch** | `008-map-view-claude` |
 | **Requirements touched** | FR-21 (**Show on map** on the trip list), FR-22 (revision 2: **Show on map** on each trip card), FR-23, FR-24 (locations and **Show on map** on trip detail), FR-36 (new: map of the trips in Review), FR-37 (new: pins grouped by trip, time and place; revision 2: the pin panel lists each sighting with its time), FR-38 (new: a sighting's location on trip detail), NFR-1 (map pictures need signal), NFR-6 (map pictures come from OpenStreetMap), REQUIREMENTS.md overview ("no map view"); revisits D-004 (no coordinates shown); D-002 (a new library) |
