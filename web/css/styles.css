@@ -319,8 +319,12 @@ button {
   gap: 0.5rem;
 }
 
-/* Bigger than the rest of the app (spec 006): read and tapped on a moving boat. */
+/* Bigger than the rest of the app: read and tapped on a moving boat (NFR-3).
+   Colors come from the config's `tone` (FR-11); the default is dark blue. */
 .behavior {
+  --behavior-bg: var(--color-primary);
+  --behavior-fg: var(--color-on-primary);
+
   min-height: max(4.75rem, 10dvh);
   padding: 0.375rem 0.5rem;
   border: 2px solid var(--behavior-bg);
@@ -332,11 +336,6 @@ button {
   line-height: 1.15;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.behavior {
-  --behavior-bg: var(--color-primary);
-  --behavior-fg: var(--color-on-primary);
 }
 
 .behavior--red {

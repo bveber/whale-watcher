@@ -35,7 +35,10 @@ try {
       { pattern: /^\/setup$/, render: (r) => renderBoatPicker(r, ctx) },
       { pattern: /^\/setup\/other$/, render: (r) => renderOther(r, ctx) },
       { pattern: /^\/setup\/([a-z0-9_-]+)$/, render: (r, boatId) => renderSlots(r, ctx, boatId) },
-      { pattern: /^\/setup\/([a-z0-9_-]+)\/(\d{2}:\d{2})$/, render: (r, boatId, slot) => renderCrew(r, ctx, boatId, slot) },
+      {
+        pattern: /^\/setup\/([a-z0-9_-]+)\/(\d{2}:\d{2})$/,
+        render: (r, boatId, slot) => renderCrew(r, ctx, boatId, slot),
+      },
       { pattern: /^\/trip\/([0-9a-f-]+)$/, render: (r, tripId) => renderLogging(r, ctx, tripId) },
       { pattern: /^\/review$/, render: (r) => renderReview(r, ctx, null) },
       { pattern: /^\/review\/(\d{4})$/, render: (r, year) => renderReview(r, ctx, year) },

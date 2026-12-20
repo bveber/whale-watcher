@@ -64,7 +64,11 @@ export function renderSlots(root, ctx, boatId) {
         "div",
         { class: "choice-list" },
         boat.slots.map((slot) =>
-          h("button", { type: "button", class: "btn btn--primary", onclick: () => navigate(`/setup/${boat.id}/${slot}`) }, formatSlot(slot)),
+          h(
+            "button",
+            { type: "button", class: "btn btn--primary", onclick: () => navigate(`/setup/${boat.id}/${slot}`) },
+            formatSlot(slot),
+          ),
         ),
       ),
     ),
