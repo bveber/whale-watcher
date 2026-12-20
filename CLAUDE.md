@@ -35,7 +35,7 @@ npm run check        # both
 - `web/js/app.js`: storage and routes. `router.js`: hash routes. `dom.js`: `h()` element builder.
 - `web/js/db.js`: `Store` (IndexedDB). `trips.js`: pure, unit-tested logic. `ui.js`: sheets, headers, two-tap confirm.
 - `web/js/screens/`: home, setup, logging, review. `event-editor.js`: the shared sighting edit sheet.
-- `web/js/config/`: the behavior buttons and boat time slots (OQ-1 and OQ-2 are still placeholders).
+- `web/js/config/`: the behavior buttons (labels, order, colors), boat time slots and crew names (D-006). `crew-fields.js`: the shared Captain and Mate dropdowns.
 - `tests/` (unit), `e2e/` (Playwright), `.github/workflows/` (CI, the live site on GitHub Pages, PR previews).
 
 Code conventions, UI rules and testing pitfalls are in the `web-app-conventions` skill. Load it before writing code.

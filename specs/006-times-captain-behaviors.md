@@ -100,6 +100,18 @@ Changes from user feedback. After this ships:
 - **One trip in progress** (D-003): the existing "End & start new / Resume instead" sheet still shows first, before the boat picker. The crew step doesn't change that.
 - **Sighting time and GPS** are untouched (D-004).
 
+### Implementation notes (found while building)
+- **Phone sizes:** Playwright's iPhone 13 is 390×664, the space left in a Safari tab, so the existing "short screen" sizes apply to most iPhones in a tab. Three size tiers now:
+  - the Home Screen app: biggest, about 4 rows of sightings under the grid;
+  - most iPhones in a Safari tab: bigger than before, about 3 rows;
+  - an iPhone SE in a Safari tab (under 600 px tall): text a little larger than before, buttons the same height. Only about 1 row of sightings fits there (it was about 1½ before). From the Home Screen an SE fits about 3.
+- **The location note** ("📍 Your location is saved…") moved from the time list to the crew step, because the trip (and the permission prompt) now starts there.
+- **The phone's Back gesture** from the logging screen now returns to the time list ("Kai: start time") instead of the boat list, because the time list stays in the history. The crew step itself is replaced by the trip.
+- **The crew lists' first choice** is **Not set**. A name that isn't in the lists, from **Other…**, shows on trip detail as **Other…** with the name in its box.
+- **Edit sheet:** a sighting with a retired behavior shows its old name, such as "Blow", in the **Behavior** dropdown. Before, it showed the stored key.
+- **Offline cache:** `crew.js` and `crew-fields.js` are precached under one bump, `v3` → `v4`.
+- **UX skill:** the owner asked mid-way for a `simple-ux` skill (main user: an elderly woman who finds complicated tech hard). It was added on this branch as its own commit, and this spec's screens were checked against it, in light and dark mode and at 125% text size.
+
 ### Testing approach
 - **Unit (`npm test`):**
   - config: 5 slots per boat, the exact times; crew lists not empty and without duplicates; 12 behaviors with unique keys; retired keys don't clash with live ones; tones are valid;
@@ -126,7 +138,7 @@ Changes from user feedback. After this ships:
 - [x] Crew on trip cards and trip detail, editable on detail (FR-22, FR-23, FR-29)
 - [x] Precache list and cache version bump
 - [x] E2E flows (see Testing approach)
-- [ ] Docs: `DECISIONS.md` (D-006); remove OQ-1 and OQ-2 from `OPEN_QUESTIONS.md`; `REQUIREMENTS.md` (FR-4 – FR-6, FR-9, FR-10, FR-22, FR-23, new FR-29, §4 data model)
+- [x] Docs: `DECISIONS.md` (D-006); remove OQ-1 and OQ-2 from `OPEN_QUESTIONS.md`; `REQUIREMENTS.md` (FR-4 – FR-6, FR-9, FR-10, FR-22, FR-23, new FR-29, §4 data model)
 - [ ] Manual real-phone check on the PR preview (owner)
 - [ ] Raise PR referencing this spec and its FR IDs
 
