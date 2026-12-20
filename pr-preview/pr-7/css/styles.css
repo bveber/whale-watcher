@@ -1,0 +1,897 @@
+/* Mobile-first, portrait phone layout. Optimised for outdoor use (NFR-3):
+   big targets, bold high-contrast labels, no reliance on colour alone. */
+
+:root {
+  --color-bg: #ffffff;
+  --color-surface: #eef3f7;
+  --color-text: #0f1b24;
+  --color-muted: #4a5a66;
+  --color-primary: #0b3d5c;
+  --color-on-primary: #ffffff;
+  --color-flash: #5fb3e6;
+  --color-danger: #a4161a;
+  --color-on-danger: #ffffff;
+  --tone-red: #b71c1c;
+  --tone-green: #1b6e2a;
+  --tone-orange: #f57c00;
+  --tone-on-orange: #1a0f00;
+  --tone-crew: #6a1b9a;
+  --tone-on-dark: #ffffff;
+  --tone-gold: #f5b700; /* starred trips (spec 007) */
+  --tone-on-gold: #1a1200;
+  --pin-ring: #ffffff; /* map pins: the same in light and dark mode, since the map pictures don't change */
+  --pin-edge: #0f1b24;
+  --tone-gold-text: #8a5a00; /* the ★ on a card: gold dark enough to read on the card */
+  --tap-min: 44px; /* NFR-3 minimum; real controls are larger */
+  --radius: 0.75rem;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0a141b;
+    --color-surface: #15232d;
+    --color-text: #eef4f8;
+    --color-muted: #a9bac6;
+    --color-primary: #5fb3e6;
+    --color-on-primary: #04121c;
+    --color-flash: #ffffff;
+    --color-danger: #ff6b6b;
+    --color-on-danger: #1a0000;
+    --tone-red: #c62828;
+    --tone-green: #2e7d32;
+    --tone-crew: #7b1fa2;
+    --tone-gold-text: #f5b700;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.4;
+  /* No pull-to-refresh: an accidental reload mid-trip is a footgun. */
+  overscroll-behavior-y: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  /* Kill the double-tap-zoom delay and the grey iOS tap flash. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Screens ---------- */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding:
+    calc(1rem + env(safe-area-inset-top))
+    calc(1rem + env(safe-area-inset-right))
+    calc(1rem + env(safe-area-inset-bottom))
+    calc(1rem + env(safe-area-inset-left));
+}
+
+.screen__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+}
+
+.screen__title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.screen__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.link-back {
+  min-height: var(--tap-min);
+  padding: 0 0.5rem 0 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  font-size: 1.25rem;
+  font-weight: 600;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.btn--secondary {
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.btn--text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.btn--danger {
+  border-color: var(--color-danger);
+  background: transparent;
+  color: var(--color-danger);
+}
+
+.btn--danger.is-armed {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+/* A toggle that is on: gold, and its label also changes (★ Starred), so color is never the only cue. */
+.btn--star.is-on {
+  border-color: var(--tone-gold);
+  background: var(--tone-gold);
+  color: var(--tone-on-gold);
+}
+
+.btn__sub {
+  display: block;
+  font-size: 1rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+/* ---------- Home ---------- */
+
+.home {
+  gap: 1.5rem;
+}
+
+.home__title {
+  margin: 0.5rem 0 0;
+  font-size: 2rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.home__actions {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.banner p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.banner__close {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  margin: -0.5rem 0;
+  border: 0;
+  background: none;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+/* ---------- Setup ---------- */
+
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.field__label {
+  font-weight: 600;
+}
+
+.crew-fields,
+.crew-field {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.625rem 0.75rem;
+  border: 2px solid var(--color-muted);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  font-size: 1.125rem; /* ≥16px stops iOS zooming into the field */
+}
+
+.field textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+/* ---------- Logging ---------- */
+
+.screen--logging {
+  gap: 0.625rem;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.btn--end {
+  width: auto;
+  min-height: 3rem;
+  padding: 0.25rem 1rem;
+  border-color: var(--color-danger);
+  background: transparent;
+  color: var(--color-danger);
+  font-size: 1.125rem;
+}
+
+.btn--end.is-armed {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+.behavior-grid {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+/* Bigger than the rest of the app: read and tapped on a moving boat (NFR-3).
+   Colors come from the config's `tone` (FR-11); the default is dark blue. */
+.behavior {
+  --behavior-bg: var(--color-primary);
+  --behavior-fg: var(--color-on-primary);
+
+  min-height: max(4.75rem, 10dvh);
+  padding: 0.375rem 0.5rem;
+  border: 2px solid var(--behavior-bg);
+  border-radius: var(--radius);
+  background: var(--behavior-bg);
+  color: var(--behavior-fg);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.15;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.behavior--red {
+  --behavior-bg: var(--tone-red);
+  --behavior-fg: var(--tone-on-dark);
+}
+
+.behavior--green {
+  --behavior-bg: var(--tone-green);
+  --behavior-fg: var(--tone-on-dark);
+}
+
+.behavior--orange {
+  --behavior-bg: var(--tone-orange);
+  --behavior-fg: var(--tone-on-orange);
+}
+
+.behavior--crew {
+  --behavior-bg: var(--tone-crew);
+  --behavior-fg: var(--tone-on-dark);
+}
+
+.behavior:active {
+  transform: scale(0.97);
+}
+
+.behavior.is-flash {
+  animation: flash 350ms ease-out;
+}
+
+@keyframes flash {
+  from {
+    background: var(--color-flash);
+    color: var(--color-text);
+  }
+}
+
+.log-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 1rem;
+  color: var(--color-muted);
+}
+
+.gps {
+  margin: 0;
+}
+
+.gps[data-status="denied"],
+.gps[data-status="insecure"],
+.gps[data-status="unavailable"] {
+  color: var(--color-danger);
+}
+
+.event-count {
+  white-space: nowrap;
+}
+
+.error {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+  font-weight: 600;
+}
+
+.event-list-wrap {
+  flex: 1;
+  min-height: 4rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.event-list__empty {
+  margin: 0.75rem 0;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.event-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-surface);
+  background: none;
+  font-size: 1.125rem;
+  text-align: left;
+}
+
+.event__behavior {
+  flex: 1;
+  font-weight: 600;
+}
+
+.event__time {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Review (spec 005) ---------- */
+
+.review {
+  /* Room for the Undo bar so it never covers the last card. */
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+.year-select {
+  min-height: var(--tap-min);
+  padding: 0.25rem 0.5rem;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-primary);
+  font-size: 1.125rem; /* ≥16px stops iOS zooming in */
+  font-weight: 600;
+}
+
+.trip-list,
+.sighting-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-list {
+  gap: 0.75rem;
+}
+
+.trip-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.125rem 0.5rem;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.trip-card:active {
+  transform: scale(0.98);
+}
+
+.trip-card__boat {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.trip-card__star {
+  color: var(--tone-gold-text);
+}
+
+.trip-card__when,
+.trip-card__crew,
+.trip-card__notes,
+.trip-card__count {
+  grid-column: 1 / -1;
+}
+
+.trip-card__when {
+  font-weight: 600;
+}
+
+.trip-card__count {
+  color: var(--color-muted);
+}
+
+/* The first line of the trip notes, cut to one line (spec 007 Q3). */
+.trip-card__notes {
+  min-width: 0;
+  overflow: hidden;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.empty__text {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 1.125rem;
+}
+
+.undo-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding:
+    0.75rem
+    calc(1rem + env(safe-area-inset-right))
+    calc(0.75rem + env(safe-area-inset-bottom))
+    calc(1rem + env(safe-area-inset-left));
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.undo-bar__text {
+  flex: 1;
+  font-weight: 600;
+}
+
+.undo-bar__button {
+  min-width: 5rem;
+  min-height: var(--tap-min);
+  border: 2px solid var(--color-bg);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-bg);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.trip-detail__meta {
+  margin: -0.5rem 0 0;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.trip-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.trip-crew .trip-extras {
+  margin-top: 1rem;
+}
+
+.trip-crew__hint {
+  margin: 0.5rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.sighting-list-wrap {
+  flex: 1;
+}
+
+.sighting {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.625rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-surface);
+  background: none;
+  text-align: left;
+}
+
+.sighting__time {
+  min-width: 6.5rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sighting__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sighting__behavior {
+  font-weight: 700;
+}
+
+.sighting__note {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.sighting__where {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.trip-detail__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* ---------- Map (spec 008) ---------- */
+
+/* Exactly one screen tall: the map takes what the header leaves, and the page never scrolls behind it. */
+.map-screen {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.map {
+  flex: 1;
+  min-height: 12rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* Shown under the pins when there are no map pictures yet (offline, Q2). */
+.map-screen .leaflet-container {
+  background: var(--color-surface);
+  font: inherit;
+}
+
+.map-pin {
+  background: none;
+  border: 0;
+}
+
+/* 48px to tap. Color tells trips apart; the white ring and dark edge keep any color visible on sea or land. */
+.map-pin__dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--pin-ring);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--pin-edge), 0 2px 6px rgb(0 0 0 / 40%);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Zoom with buttons, never only a pinch (simple-ux rule 16). */
+.map-screen .leaflet-control-zoom a {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.75rem;
+  line-height: 3rem;
+}
+
+.map-screen .leaflet-control-attribution {
+  font-size: 0.75rem;
+}
+
+.map-sheet__seen {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* ---------- Bottom sheet ---------- */
+
+.sheet {
+  width: 100%;
+  max-width: 32rem;
+  margin: auto auto 0;
+  padding: 0; /* padding lives on .sheet__body so backdrop taps are detectable */
+  border: 0;
+  border-radius: 1rem 1rem 0 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.sheet__body {
+  padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
+}
+
+.sheet__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap-min);
+  margin-bottom: 0.5rem;
+}
+
+.sheet__title {
+  flex: 1;
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.sheet__header .sheet__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.sheet__status {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.sheet__status[data-state="error"] {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.sheet__hint {
+  margin: -0.25rem 0 0.5rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.sheet__message {
+  margin: 0 0 1rem;
+}
+
+.form > .sheet__message {
+  margin: 0; /* the form's gap spaces it */
+}
+
+.sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-top: 0.5rem;
+}
+
+/* Shorter screens, which include most iPhones in a Safari tab (the toolbars
+   take the room): tighten the grid so about 3 sightings stay visible under
+   it. Targets stay well above 44px (NFR-3). */
+@media (max-height: 700px) {
+  .screen--logging {
+    gap: 0.5rem;
+  }
+
+  .screen--logging .screen__title {
+    font-size: 1.25rem;
+  }
+
+  .behavior {
+    min-height: 3.75rem;
+    font-size: 1.25rem;
+  }
+}
+
+/* Very short screens (an iPhone SE in a Safari tab). */
+@media (max-height: 600px) {
+  .behavior {
+    min-height: 3.25rem;
+    font-size: 1.125rem;
+  }
+}
+
+/* ---------- Backup (spec 003) ---------- */
+
+/* Home's backup line: small and quiet under the main buttons, but still a 44px target. */
+.home__backup {
+  align-self: center;
+  min-height: var(--tap-min);
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.home__backup[data-kind="signedOut"] {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.home__backup[data-kind="problem"] {
+  color: var(--color-danger);
+}
+
+.backup {
+  gap: 1rem;
+}
+
+.backup p {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+
+.backup__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.backup__status {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-weight: 600;
+}
+
+.backup__problem {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.backup__actions {
+  margin-top: 1rem;
+}
