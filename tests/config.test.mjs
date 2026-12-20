@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BEHAVIORS, RETIRED_BEHAVIORS, behaviorLabel } from "../web/js/config/behaviors.js";
 import { BOATS, findBoat } from "../web/js/config/boats.js";
+import { GROUPING, TILES, TRIP_COLORS } from "../web/js/config/map.js";
 
 test("exactly 12 behaviors for the 6×2 grid (FR-10)", () => {
   assert.equal(BEHAVIORS.length, 12);
@@ -54,4 +55,33 @@ test("Kai and Aloha exist with valid, unique HH:MM slots (FR-3 – FR-5)", () =>
   assert.deepEqual(findBoat("kai").slots, ["07:30", "09:50", "12:20", "14:40", "17:00"]); // spec 006
   assert.deepEqual(findBoat("aloha").slots, ["07:00", "09:20", "11:50", "14:10", "16:00"]);
   assert.equal(findBoat("nope"), undefined);
+});
+
+// ---------- Map (spec 008) ----------
+
+/** WCAG contrast ratio between two "#rrggbb" colors. */
+function contrast(a, b) {
+  const lum = (hex) => {
+    const [r, g, bl] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+test("30 different trip colors, each with a readable pin number (spec 008 Q5)", () => {
+  assert.equal(TRIP_COLORS.length, 30);
+  assert.equal(new Set(TRIP_COLORS.map((c) => c.fill)).size, 30, "duplicate trip color");
+  for (const { fill, text } of TRIP_COLORS) {
+    assert.match(fill, /^#[0-9a-f]{6}$/);
+    assert.ok(contrast(fill, text) >= 4.5, `pin number hard to read on ${fill}`);
+  }
+});
+
+test("map grouping numbers and tiles are set (spec 008 Q1, Q4)", () => {
+  assert.deepEqual(GROUPING, { radiusM: 250, gapMs: 20 * 60_000 });
+  assert.match(TILES.url, /^https:\/\/tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png$/);
+  assert.match(TILES.credit, /OpenStreetMap/);
 });

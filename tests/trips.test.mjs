@@ -10,9 +10,15 @@ import {
   countVisibleEvents,
   crewLine,
   defaultStartTime,
+  distanceMeters,
   eventsOldestFirst,
   extraInProgress,
+  formatCoords,
   formatSavedAt,
+  groupSightings,
+  hasLocatedSightings,
+  locatedTripIds,
+  mapPins,
   newId,
   notesPreview,
   onThisPhone,
@@ -262,4 +268,110 @@ test("formatSavedAt shows just the time today, and the date on other days", () =
   const now = new Date(2026, 11, 19, 15, 0);
   assert.equal(formatSavedAt(new Date(2026, 11, 19, 9, 52).toISOString(), now, "en-US"), "9:52 AM");
   assert.equal(formatSavedAt(new Date(2026, 11, 18, 9, 52).toISOString(), now, "en-US"), "Dec 18, 9:52 AM");
+});
+
+// ---------- Map and locations (spec 008) ----------
+
+const MAUI = { latitude: 20.8, longitude: -156.5 };
+const GROUPING = { radiusM: 250, gapMs: 20 * 60_000 };
+/** A sighting `minutes` after 10:00 and `metersNorth` of MAUI. */
+const sighting = (id, minutes, metersNorth = 0, extra = {}) => ({
+  id,
+  tripId: "t1",
+  behaviorType: "breach",
+  timestamp: new Date(Date.UTC(2026, 11, 19, 20, minutes)).toISOString(),
+  latitude: MAUI.latitude + metersNorth / 111_195,
+  longitude: MAUI.longitude,
+  deletedAt: null,
+  ...extra,
+});
+const ids = (groups) => groups.map((g) => g.events.map((e) => e.id));
+
+test("distanceMeters: one degree of latitude is about 111 km, and a point is 0 m from itself", () => {
+  assert.ok(Math.abs(distanceMeters(MAUI, { ...MAUI, latitude: MAUI.latitude + 1 }) - 111_195) < 1);
+  assert.equal(distanceMeters(MAUI, MAUI), 0);
+});
+
+test("groupSightings: a boat sitting still gives one pin (FR-37)", () => {
+  const groups = groupSightings([sighting("a", 0), sighting("b", 5, 40), sighting("c", 12, 90)], GROUPING);
+  assert.deepEqual(ids(groups), [["a", "b", "c"]]);
+  assert.equal(groups[0].latitude, sighting("a", 0).latitude); // the pin sits at the first sighting
+  assert.equal(groups[0].last, sighting("c", 12).timestamp);
+});
+
+test("groupSightings: coming back to the same spot after 30 minutes starts a new pin", () => {
+  assert.deepEqual(ids(groupSightings([sighting("a", 0), sighting("b", 30)], GROUPING)), [["a"], ["b"]]);
+});
+
+test("groupSightings: exactly 20 minutes still joins; just over does not", () => {
+  const exactly = groupSightings([sighting("a", 0), sighting("b", 20)], GROUPING);
+  assert.deepEqual(ids(exactly), [["a", "b"]]);
+  const later = { ...sighting("b", 20), timestamp: new Date(Date.parse(sighting("b", 20).timestamp) + 1000).toISOString() };
+  assert.deepEqual(ids(groupSightings([sighting("a", 0), later], GROUPING)), [["a"], ["b"]]);
+});
+
+test("groupSightings: a slow drift is measured from the group's first sighting", () => {
+  const drift = [0, 1, 2, 3, 4].map((i) => sighting(`s${i}`, i * 2, i * 100));
+  assert.deepEqual(ids(groupSightings(drift, GROUPING)), [["s0", "s1", "s2"], ["s3", "s4"]]);
+});
+
+test("groupSightings: skips sightings with no location and deleted ones, and sorts by time", () => {
+  const events = [
+    sighting("late", 10),
+    sighting("nowhere", 5, 0, { latitude: null, longitude: null }),
+    sighting("gone", 6, 0, { deletedAt: "2026-12-19T21:00:00.000Z" }),
+    sighting("early", 0),
+  ];
+  assert.deepEqual(ids(groupSightings(events, GROUPING)), [["early", "late"]]);
+});
+
+test("mapPins never mixes trips, skips deleted trips, and colors trips in date order (FR-36, Q5)", () => {
+  const trip = (id, day, extra = {}) => ({
+    id,
+    startTime: new Date(Date.UTC(2026, 11, day, 19)).toISOString(),
+    createdAt: "2026-12-01T00:00:00.000Z",
+    deletedAt: null,
+    ...extra,
+  });
+  const trips = [trip("later", 19), trip("gone", 10, { deletedAt: "x" }), trip("empty", 5), trip("first", 1)];
+  const events = [
+    sighting("a", 0, 0, { tripId: "later" }),
+    sighting("b", 1, 0, { tripId: "first" }),
+    sighting("c", 2, 0, { tripId: "gone" }),
+    sighting("d", 3, 0, { tripId: "empty", latitude: null, longitude: null }),
+  ];
+  const pins = mapPins(trips, events, { ...GROUPING, colorCount: 30 });
+  assert.deepEqual(pins.map((p) => [p.trip.id, p.color, p.events.length]), [["first", 0, 1], ["later", 1, 1]]);
+});
+
+test("mapPins: colors start again after colorCount trips (Q5)", () => {
+  const trips = Array.from({ length: 32 }, (_, i) => ({
+    id: `t${i}`,
+    startTime: new Date(Date.UTC(2026, 0, i + 1)).toISOString(),
+    createdAt: "2026-01-01T00:00:00.000Z",
+  }));
+  const events = trips.map((t, i) => sighting(`e${i}`, 0, 0, { tripId: t.id }));
+  const colors = mapPins(trips, events, { ...GROUPING, colorCount: 30 }).map((p) => p.color);
+  assert.deepEqual(colors.slice(28), [28, 29, 0, 1]);
+});
+
+test("formatCoords: 5 decimal places, minus for west, and nothing without a location (FR-38, Q7)", () => {
+  assert.equal(formatCoords({ latitude: 20.791234567, longitude: -156.512345678 }), "Lat 20.79123, Long -156.51235");
+  assert.equal(formatCoords({ latitude: null, longitude: null }), "");
+});
+
+test("locatedTripIds lists trips with a visible, located sighting (Q10)", () => {
+  const events = [
+    sighting("a", 0, 0, { tripId: "here" }),
+    sighting("b", 0, 0, { tripId: "nowhere", latitude: null, longitude: null }),
+    sighting("c", 0, 0, { tripId: "gone", deletedAt: "x" }),
+  ];
+  assert.deepEqual([...locatedTripIds(events)], ["here"]);
+});
+
+test("hasLocatedSightings ignores deleted sightings and ones without a location (Q3)", () => {
+  assert.equal(hasLocatedSightings([sighting("a", 0)]), true);
+  assert.equal(hasLocatedSightings([sighting("a", 0, 0, { deletedAt: "x" })]), false);
+  assert.equal(hasLocatedSightings([sighting("a", 0, 0, { latitude: null, longitude: null })]), false);
+  assert.equal(hasLocatedSightings([]), false);
 });

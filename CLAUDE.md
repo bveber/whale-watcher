@@ -1,6 +1,6 @@
 # Whale Watch Log
 
-A phone web app (installable PWA) for logging whale behaviors during whale-watching trips, then reviewing past trips. Plain HTML/CSS/JS in `web/`, with no framework, no build step and no runtime dependencies. It is offline-first, and data lives on the phone in IndexedDB.
+A phone web app (installable PWA) for logging whale behaviors during whale-watching trips, then reviewing past trips. Plain HTML/CSS/JS in `web/`, with no framework and no build step. The one runtime library, Leaflet for the map, is copied into `web/vendor/` (D-010). It is offline-first, and data lives on the phone in IndexedDB.
 
 **The owner is not a developer.** They write requests in plain language, approve specs, test on a real phone and merge PRs. Write to them in plain language: short sentences, real UI labels in **bold**, no unexplained jargon. Be exact about what was and wasn't tested.
 
@@ -34,7 +34,7 @@ npm run check        # both
 ## Map
 - `web/js/app.js`: storage and routes. `router.js`: hash routes. `dom.js`: `h()` element builder.
 - `web/js/db.js`: `Store` (IndexedDB). `trips.js`: pure, unit-tested logic. `ui.js`: sheets, headers, two-tap confirm.
-- `web/js/screens/`: home, setup, logging, review. `event-editor.js`: the shared sighting edit sheet.
+- `web/js/screens/`: home, setup, logging, review, map, backup. `event-editor.js`: the shared sighting edit sheet.
 - `web/js/config/`: the behavior buttons (labels, order, colors), boat time slots and crew names (D-006). `crew-fields.js`: the shared Captain and Mate dropdowns. `trip-extras.js`: the star, Trip notes and the Trip ended panel.
 - `tests/` (unit), `e2e/` (Playwright), `.github/workflows/` (CI, the live site on GitHub Pages, PR previews).
 
