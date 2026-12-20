@@ -1,5 +1,7 @@
-// Home screen (FR-1, FR-2): Resume trip (if one is in progress), Log a trip, Review (spec 005).
+// Home screen (FR-1, FR-2): Resume trip (if one is in progress), Log a trip, Review (spec 005),
+// and one small backup line under them (FR-33).
 
+import { backupLine } from "../cloud/sync.js";
 import { h } from "../dom.js";
 import { navigate } from "../router.js";
 import { tripTitle } from "../trips.js";
@@ -13,7 +15,7 @@ export async function logTrip(store) {
     navigate("/setup");
     return;
   }
-  // Spec 004 Q5: one trip in progress at a time; never force a path (FR-20).
+  // Spec 004 Q5: one trip in progress on this phone (spec 003 Q16); never force a path (FR-20).
   const choice = await choiceSheet({
     title: "A trip is in progress",
     message: `End the current ${tripTitle(active)} trip and start a new one?`,
@@ -30,8 +32,9 @@ export async function logTrip(store) {
   }
 }
 
-export async function renderHome(root, { store }) {
+export async function renderHome(root, { store, backup }) {
   const active = await store.getActiveTrip();
+  const line = backupLine(await backup.status());
 
   const banner = shouldShowInstallBanner()
     ? h(
@@ -49,6 +52,16 @@ export async function renderHome(root, { store }) {
         }, "×"),
       )
     : null;
+
+  // Deliberately small and below the main buttons: signing in is optional (spec 003 Q6, Q7).
+  const backupButton = line
+    ? h("button", { type: "button", class: "home__backup", onclick: () => navigate("/backup") })
+    : null;
+  const showLine = ({ kind, text }) => {
+    backupButton.dataset.kind = kind;
+    backupButton.textContent = text;
+  };
+  if (line) showLine(line);
 
   root.replaceChildren(
     h(
@@ -70,6 +83,11 @@ export async function renderHome(root, { store }) {
         h("button", { type: "button", class: `btn ${active ? "btn--secondary" : "btn--primary"}`, onclick: () => logTrip(store) }, "Log a trip"),
         h("button", { type: "button", class: "btn btn--secondary", onclick: () => navigate("/review") }, "Review"),
       ),
+      backupButton,
     ),
   );
+  return backup.subscribe((current) => {
+    const next = backupLine(current);
+    if (next) showLine(next);
+  });
 }

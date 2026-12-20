@@ -98,6 +98,13 @@ export function formatClock(iso, locale) {
   return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
 }
 
+/** When trips were last saved online (Backup screen): "9:52 AM" today, otherwise "Dec 18, 9:52 AM". */
+export function formatSavedAt(iso, now = new Date(), locale) {
+  const date = new Date(iso);
+  if (date.toDateString() === now.toDateString()) return formatClock(iso, locale);
+  return `${date.toLocaleDateString(locale, { month: "short", day: "numeric" })}, ${formatClock(iso, locale)}`;
+}
+
 export function formatClockSeconds(iso, locale) {
   return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", second: "2-digit" });
 }
@@ -158,4 +165,31 @@ export function formatTripDate(iso, locale) {
 
 export function sightingCount(n) {
   return `${n} ${n === 1 ? "sighting" : "sightings"}`;
+}
+
+// ---------- Cloud backup (spec 003) ----------
+
+/** A downloaded record replaces the phone's copy only if it was changed later (FR-32). */
+export function remoteWins(remote, local) {
+  return !local || remote.updatedAt > local.updatedAt;
+}
+
+/**
+ * Whether a trip is this phone's: the phone that started or last continued it.
+ * With one shared logbook, each phone has its own trip in progress (spec 003
+ * Q16, D-008). Trips from before then have no phoneId and count as this phone's.
+ */
+export function onThisPhone(trip, phoneId) {
+  return !trip.phoneId || trip.phoneId === phoneId;
+}
+
+/**
+ * This phone's trips to end when more than one of them is in progress, for
+ * example after a download: all but the one started or continued most
+ * recently (D-004, D-008). Other phones' trips are left alone.
+ */
+export function extraInProgress(trips, phoneId) {
+  const active = trips.filter((trip) => trip.status === "inProgress" && !trip.deletedAt && onThisPhone(trip, phoneId));
+  active.sort((a, b) => compare(b.updatedAt, a.updatedAt) || compare(b.createdAt, a.createdAt));
+  return active.slice(1);
 }

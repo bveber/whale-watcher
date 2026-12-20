@@ -12,6 +12,7 @@ import {
   formatClock,
   formatClockSeconds,
   formatTripDate,
+  onThisPhone,
   sightingCount,
   tripTitle,
   tripYear,
@@ -132,6 +133,8 @@ export async function renderTripDetail(root, { store }, tripId) {
   }
   let events = eventsOldestFirst(await store.listEvents(tripId));
   const inProgress = trip.status === "inProgress";
+  // Another phone's trip in progress offers Continue trip, which moves it here (spec 003 Q17).
+  const loggingHere = inProgress && onThisPhone(trip, store.phoneId);
 
   /** Back to the list: the entry we came from if there is one, else that year's list. */
   function backToList() {
@@ -194,7 +197,7 @@ export async function renderTripDetail(root, { store }, tripId) {
 
   async function continueTrip() {
     try {
-      // Q6: still only one trip in progress, and nothing is ended without asking.
+      // Q6: still one trip in progress on this phone (spec 003 Q16), and nothing is ended without asking.
       const active = await store.getActiveTrip();
       if (active && active.id !== trip.id) {
         const choice = await choiceSheet({
@@ -251,7 +254,7 @@ export async function renderTripDetail(root, { store }, tripId) {
       h(
         "div",
         { class: "trip-detail__actions" },
-        inProgress
+        loggingHere
           ? h("button", { type: "button", class: "btn btn--primary", onclick: () => navigate(`/trip/${trip.id}`) }, "Resume logging")
           : h("button", { type: "button", class: "btn btn--primary", onclick: continueTrip }, "Continue trip"),
         deleteButton,
