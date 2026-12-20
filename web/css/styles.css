@@ -663,6 +663,13 @@ button {
   overflow-wrap: anywhere;
 }
 
+.sighting__where {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
 .trip-detail__actions {
   display: flex;
   flex-direction: column;

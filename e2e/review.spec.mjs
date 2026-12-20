@@ -151,7 +151,7 @@ test("trip detail lists sightings oldest first, and edits from it save automatic
   await expect(sightingLabels(page)).toHaveText(["Tail slap", "Spyhop"]);
 });
 
-test("a saved location shows only as 📍: no coordinates, and nothing to edit (Q7)", async ({ page }) => {
+test("a sighting's location shows on trip detail, read-only, and not in the edit sheet (FR-38, spec 008 Q6)", async ({ page }) => {
   // Real clock here: the faked GPS fix carries real time, so under a fake
   // clock it would look stale and no location would be saved.
   await page.goto("./");
@@ -168,7 +168,7 @@ test("a saved location shows only as 📍: no coordinates, and nothing to edit (
 
   await openReview(page);
   await cards(page).first().click();
-  await expect(sightings(page).getByLabel("location saved")).toHaveCount(1);
+  await expect(sightings(page).locator(".sighting__where")).toHaveText(["Lat 20.79000, Long -156.51000"]);
   await sightings(page).first().click();
   const sheet = page.getByRole("dialog", { name: "Edit sighting" });
   await expect(sheet.getByLabel("Behavior", { exact: true })).toBeVisible();

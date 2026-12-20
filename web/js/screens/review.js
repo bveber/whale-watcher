@@ -12,6 +12,7 @@ import {
   eventsOldestFirst,
   formatClock,
   formatClockSeconds,
+  formatCoords,
   formatTripDate,
   notesPreview,
   onThisPhone,
@@ -186,6 +187,7 @@ export async function renderTripDetail(root, { store }, tripId) {
   }
 
   function sightingRow(event) {
+    const where = formatCoords(event);
     return h(
       "li",
       {},
@@ -198,10 +200,9 @@ export async function renderTripDetail(root, { store }, tripId) {
           { class: "sighting__main" },
           h("span", { class: "sighting__behavior" }, behaviorLabel(event.behaviorType)),
           event.note ? h("span", { class: "sighting__note" }, event.note) : null,
+          // Read-only, for entering the sighting on Happywhale (FR-38, spec 008 Q6).
+          where ? h("span", { class: "sighting__where" }, where) : null,
         ),
-        event.latitude !== null
-          ? h("span", { class: "event__icon", title: "Location saved", "aria-label": "location saved" }, "📍")
-          : null,
       ),
     );
   }
