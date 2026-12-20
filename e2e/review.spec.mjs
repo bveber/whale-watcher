@@ -23,6 +23,8 @@ async function logTrip(page, { boat, slot, startAt, taps = [], end = true }) {
   await page.getByRole("button", { name: "Log a trip" }).click(); // callers end any earlier trip first
   await page.getByRole("button", { name: boat, exact: true }).click();
   await page.getByRole("button", { name: slot, exact: true }).click();
+  await page.getByRole("button", { name: "Start trip" }).click();
+  await expect(page.getByText("0 logged")).toBeVisible();
   await expect(heading(page)).toHaveText(`${boat} · ${slot}`);
   for (const [label, time] of taps) {
     await page.clock.setFixedTime(at(time));
@@ -155,6 +157,7 @@ test("a saved location shows only as 📍: no coordinates, and nothing to edit (
   await page.getByRole("button", { name: "Log a trip" }).click();
   await page.getByRole("button", { name: "Kai", exact: true }).click();
   await page.getByRole("button", { name: "9:50 AM" }).click();
+  await page.getByRole("button", { name: "Start trip" }).click();
   await expect(page.getByText("📍 GPS on")).toBeVisible();
   await grid(page).getByRole("button", { name: "Escort", exact: true }).click();
   await expect(page.locator(".event").getByLabel("location saved")).toHaveCount(1);

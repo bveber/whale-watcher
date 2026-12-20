@@ -26,6 +26,8 @@ async function startKaiTrip(page) {
   await page.getByRole("button", { name: "Log a trip" }).click();
   await page.getByRole("button", { name: "Kai", exact: true }).click();
   await page.getByRole("button", { name: "9:50 AM" }).click();
+  await page.getByRole("button", { name: "Start trip" }).click(); // crew is optional (spec 006)
+  await expect(page.getByText("0 logged")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:50 AM");
 }
 
@@ -209,5 +211,5 @@ test("the edit sheet closes with Back, the phone's back gesture, or a backdrop t
 
   // After closing with a button, Back leaves the screen as normal (no dead entries).
   await page.goBack();
-  await expect(heading).toHaveText("Which boat?");
+  await expect(heading).toHaveText("Kai: start time");
 });

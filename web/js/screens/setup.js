@@ -1,9 +1,10 @@
-// Trip setup (FR-3 – FR-9): boat -> start time -> create trip -> logging screen.
+// Trip setup (FR-3 – FR-9, FR-29): boat -> start time -> captain and mate -> logging screen.
 
 import { h } from "../dom.js";
 import { navigate } from "../router.js";
 import { BOATS, findBoat } from "../config/boats.js";
 import { buildTrip, defaultStartTime, formatSlot } from "../trips.js";
+import { crewFields } from "../crew-fields.js";
 import { startLocation } from "../location.js";
 import { requestPersistentStorage } from "../safety.js";
 import { field, screenHeader } from "../ui.js";
@@ -23,8 +24,8 @@ function errorLine() {
   };
 }
 
-async function startTrip({ store }, boatName, time) {
-  const trip = buildTrip({ boatName, time });
+async function startTrip({ store }, boatName, time, crew) {
+  const trip = buildTrip({ boatName, time, ...crew });
   await store.startTrip(trip); // also ends any other in-progress trip (Q5)
   // Q7: ask for location when the trip starts; Q9: guard against eviction.
   startLocation();
@@ -54,8 +55,6 @@ export function renderSlots(root, ctx, boatId) {
     navigate("/setup", { replace: true });
     return;
   }
-  let busy = false;
-  const error = errorLine();
   root.replaceChildren(
     h(
       "main",
@@ -65,25 +64,49 @@ export function renderSlots(root, ctx, boatId) {
         "div",
         { class: "choice-list" },
         boat.slots.map((slot) =>
-          h(
-            "button",
-            {
-              type: "button",
-              class: "btn btn--primary",
-              onclick: async () => {
-                if (busy) return; // a double tap must not create two trips
-                busy = true;
-                await startTrip(ctx, boat.name, slot).catch((err) => {
-                  busy = false;
-                  error.show(err);
-                });
-              },
-            },
-            formatSlot(slot),
-          ),
+          h("button", { type: "button", class: "btn btn--primary", onclick: () => navigate(`/setup/${boat.id}/${slot}`) }, formatSlot(slot)),
         ),
       ),
-      error.el,
+    ),
+  );
+}
+
+/** After picking a time: optional captain and mate, then Start trip (spec 006 Q2). */
+export function renderCrew(root, ctx, boatId, slot) {
+  const boat = findBoat(boatId);
+  if (!boat || !boat.slots.includes(slot)) {
+    navigate(boat ? `/setup/${boat.id}` : "/setup", { replace: true });
+    return;
+  }
+  const crew = crewFields();
+  const submit = h("button", { type: "submit", class: "btn btn--primary" }, "Start trip");
+  const error = errorLine();
+
+  const form = h(
+    "form",
+    {
+      class: "form",
+      onsubmit: async (event) => {
+        event.preventDefault();
+        if (submit.disabled) return; // a double tap must not create two trips
+        submit.disabled = true;
+        await startTrip(ctx, boat.name, slot, crew.values()).catch((err) => {
+          submit.disabled = false;
+          error.show(err);
+        });
+      },
+    },
+    crew.el,
+    submit,
+    error.el,
+  );
+
+  root.replaceChildren(
+    h(
+      "main",
+      { class: "screen" },
+      screenHeader(`${boat.name} · ${formatSlot(slot)}`, { backTo: `/setup/${boat.id}` }),
+      form,
       h("p", { class: "screen__note" }, LOCATION_NOTE),
     ),
   );
@@ -101,6 +124,7 @@ export function renderOther(root, ctx) {
   });
   const time = h("input", { id: "start-time", type: "time", required: true });
   time.value = defaultStartTime();
+  const crew = crewFields();
   const submit = h("button", { type: "submit", class: "btn btn--primary", disabled: true }, "Start trip");
   const error = errorLine();
 
@@ -119,7 +143,7 @@ export function renderOther(root, ctx) {
         event.preventDefault();
         if (submit.disabled) return;
         submit.disabled = true;
-        await startTrip(ctx, name.value, time.value).catch((err) => {
+        await startTrip(ctx, name.value, time.value, crew.values()).catch((err) => {
           update();
           error.show(err);
         });
@@ -127,6 +151,7 @@ export function renderOther(root, ctx) {
     },
     field("Boat name", name),
     field("Start time", time),
+    crew.el,
     submit,
     error.el,
   );
