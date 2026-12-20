@@ -146,7 +146,9 @@ export class Store {
   /** This phone's in-progress trip, if any (FR-2, FR-26, spec 003 Q16). */
   async getActiveTrip() {
     const trips = await this.#read("trips", (store) => store.index("status").getAll("inProgress"));
-    return trips.filter((t) => !t.deletedAt && onThisPhone(t, this.phoneId)).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
+    return trips
+      .filter((t) => !t.deletedAt && onThisPhone(t, this.phoneId))
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
   }
 
   async endTrip(id, now = new Date()) {

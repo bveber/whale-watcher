@@ -85,7 +85,9 @@ function renderSignIn(root, backup, status) {
         "Save your trips online, so they're safe if this phone is lost or reset. " +
           "Everyone who signs in shares the same trips. Sighting locations are saved too.",
       ),
-      status.problem === "signInAgain" ? h("p", { class: "backup__problem" }, "Please sign in again to keep saving trips online.") : null,
+      status.problem === "signInAgain"
+        ? h("p", { class: "backup__problem" }, "Please sign in again to keep saving trips online.")
+        : null,
       h(
         "form",
         { class: "backup__form", novalidate: true, onsubmit: onSubmit },
@@ -112,9 +114,9 @@ const changes = (n) => `${n} ${n === 1 ? "change" : "changes"}`;
 function renderSignedIn(root, backup, status) {
   const line = h("p", { class: "backup__status", role: "status" }, statusText(status));
   const signOut = h("button", { type: "button", class: "btn btn--danger" }, "Sign out");
+  const waiting = status.pending > 0 ? `${changes(status.pending)} ${status.pending === 1 ? "isn't" : "aren't"} online yet. ` : "";
   const disarm = twoTapConfirm(signOut, {
-    armedLabel:
-      status.pending > 0 ? `${changes(status.pending)} ${status.pending === 1 ? "isn't" : "aren't"} online yet. Tap again to sign out` : "Tap again to sign out",
+    armedLabel: `${waiting}Tap again to sign out`,
     ms: 5000,
     onConfirm: async () => {
       await backup.signOut();

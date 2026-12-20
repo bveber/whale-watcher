@@ -1,5 +1,6 @@
-// Firebase Authentication over its REST API: email + password sign-in
-// (spec 003 Q5, FR-30) and ID-token refresh. No Firebase library (Q13).
+// Firebase Authentication over its REST API: password sign-in to the shared
+// logbook account (spec 003 Q4, Q5, FR-30) and ID-token refresh. No Firebase
+// library (Q13).
 
 import { post } from "./http.js";
 
@@ -36,7 +37,14 @@ export async function refreshIdToken({ fetch, apiKey, refreshToken, now = Date.n
   };
 }
 
-const WRONG_DETAILS = new Set(["INVALID_LOGIN_CREDENTIALS", "EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_EMAIL", "MISSING_PASSWORD", "MISSING_EMAIL"]);
+const WRONG_DETAILS = new Set([
+  "INVALID_LOGIN_CREDENTIALS",
+  "EMAIL_NOT_FOUND",
+  "INVALID_PASSWORD",
+  "INVALID_EMAIL",
+  "MISSING_PASSWORD",
+  "MISSING_EMAIL",
+]);
 
 /** Which plain message the Backup screen shows for a failed sign-in. */
 export function signInProblem(err) {

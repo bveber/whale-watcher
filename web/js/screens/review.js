@@ -197,7 +197,7 @@ export async function renderTripDetail(root, { store }, tripId) {
 
   async function continueTrip() {
     try {
-      // Q6: still only one trip in progress, and nothing is ended without asking.
+      // Q6: still one trip in progress on this phone (spec 003 Q16), and nothing is ended without asking.
       const active = await store.getActiveTrip();
       if (active && active.id !== trip.id) {
         const choice = await choiceSheet({

@@ -21,7 +21,7 @@ test("only the live app saves real trips; previews and dev copies get their own 
   assert.equal(cloudAreaFor({ hostname: "192.168.1.20", pathname: "/" }), "previews/dev/");
 });
 
-test("backup counts as set up only once both Firebase values are filled in", () => {
+test("backup counts as set up only once the key, project and logbook account are filled in", () => {
   assert.equal(cloudConfigured({ apiKey: "", projectId: "" }), false);
   assert.equal(cloudConfigured({ apiKey: "k", projectId: "" }), false);
   assert.equal(cloudConfigured({ ...TEST_CONFIG, account: "" }), false);
@@ -36,7 +36,7 @@ test("every field of a trip and sighting, GPS included, survives the trip online
   assert.equal(decodeDocument({ name: "x", fields: { savedAt: { timestampValue: "2026-12-19T20:00:01Z" } } }).savedAt, "2026-12-19T20:00:01Z");
 });
 
-test("sign in with email and password, then refresh the token (FR-30)", async () => {
+test("sign in to the logbook account with its password, then refresh the token (FR-30)", async () => {
   const fake = new FakeFirebase();
   const account = await signInWithPassword({ fetch: fake.fetch, apiKey: TEST_CONFIG.apiKey, email: TEST_CONFIG.account, password: "whales", now: 0 });
   assert.equal(account.uid, "uid-a");

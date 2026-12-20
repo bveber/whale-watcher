@@ -131,7 +131,7 @@ test("signing in on a new phone brings every trip back, deletes included (FR-32)
   fresh.store.close();
 });
 
-test("later changes from the account's other device come in on the next run, once (FR-32)", async () => {
+test("later changes from another phone come in on the next run, once (FR-32)", async () => {
   const { store, fake, backup } = await setup();
   await backup.signIn("whales");
   const t = trip();
@@ -163,7 +163,7 @@ test("a rejected sign-in stops retries and asks to sign in again; trips stay (FR
   store.close();
 });
 
-test("an account missing from the rules' list keeps its trips waiting on the phone", async () => {
+test("if the logbook account is missing from the rules' list, trips wait on the phone", async () => {
   const fake = new FakeFirebase({ allowed: [] });
   const { store, backup } = await setup({ fake });
   await store.startTrip(trip(), at(1));

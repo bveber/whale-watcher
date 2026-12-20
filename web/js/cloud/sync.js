@@ -209,7 +209,13 @@ export function createBackup({
      * otherwise resolves to the first run's result.
      */
     async signIn(password) {
-      const signedIn = await signInWithPassword({ fetch, apiKey: config.apiKey, email: config.account, password, now: now() });
+      const signedIn = await signInWithPassword({
+        fetch,
+        apiKey: config.apiKey,
+        email: config.account,
+        password,
+        now: now(),
+      });
       await store.deleteMeta("checkpoint", "lastSavedAt");
       await store.setMeta("account", { uid: signedIn.uid, refreshToken: signedIn.refreshToken });
       token = signedIn;

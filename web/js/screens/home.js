@@ -15,7 +15,7 @@ export async function logTrip(store) {
     navigate("/setup");
     return;
   }
-  // Spec 004 Q5: one trip in progress at a time; never force a path (FR-20).
+  // Spec 004 Q5: one trip in progress on this phone (spec 003 Q16); never force a path (FR-20).
   const choice = await choiceSheet({
     title: "A trip is in progress",
     message: `End the current ${tripTitle(active)} trip and start a new one?`,
@@ -54,7 +54,9 @@ export async function renderHome(root, { store, backup }) {
     : null;
 
   // Deliberately small and below the main buttons: signing in is optional (spec 003 Q6, Q7).
-  const backupButton = line ? h("button", { type: "button", class: "home__backup", onclick: () => navigate("/backup") }) : null;
+  const backupButton = line
+    ? h("button", { type: "button", class: "home__backup", onclick: () => navigate("/backup") })
+    : null;
   const showLine = ({ kind, text }) => {
     backupButton.dataset.kind = kind;
     backupButton.textContent = text;
