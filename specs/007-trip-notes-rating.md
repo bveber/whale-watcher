@@ -66,7 +66,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 | `#/review/:year` (trip list) | Card shows ★ and the notes' first line (Q3). **☆ Starred only** toggle under the header (Q8). |
 | `#/review/:year/starred` (new) | The same list, starred trips only. The toggle and the year dropdown both use `replace`, so Back from the list still goes Home. Home and **Log a trip** links still open the unfiltered list. |
 
-- **Shared builder:** a new `web/js/trip-extras.js` builds the star button and notes box for both the sheet and trip detail, as `crew-fields.js` does for the crew. It returns `{ el, values() }` and calls `onChange`.
+- **Shared builder:** a new `web/js/trip-extras.js` builds the star button and notes box for both the sheet and trip detail, as `crew-fields.js` does for the crew. Each change saves through the screen's `autoSaver`: the star at once, the notes after a pause in typing.
 - **Star button:** a `.btn` (full width, about 56 px tall) with `aria-pressed`. Off: "☆ Star this trip". On: "★ Starred" with a gold tone. The label changes as well as the color (rule 10). If Q1 picks 1 to 5: a `role="group"` row of five buttons labelled "1 star" … "5 stars" for screen readers.
 - **Notes box:** a `<textarea>` (`rows` 3, `maxlength` 1000, 16 px or larger so iOS doesn't zoom), through `field()`. Not focused when the sheet opens, so the keyboard doesn't jump up.
 - **Trip ended sheet:** `openSheet` + `sheetHeader("Trip ended", …, status)`, the trip line from `tripTitle` + `sightingCount`, the extras, the hint, and a **Done** `.btn--primary` that closes the sheet. Back gesture, **‹ Back** and the backdrop also close it (rule 15). Saving is the same debounced, chained auto-save as the edit sheet, flushed on close and when the app is hidden.
