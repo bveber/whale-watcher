@@ -120,7 +120,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 ## 4. Task list
 
 - [x] Rename **Tail throw** and **Fluke**, plus the config test (FR-10, FR-11, Q3)
-- [ ] Named text sizes and bigger text on every screen, buttons the same size (NFR-3, Q1)
+- [x] Named text sizes and bigger text on every screen, buttons the same size (NFR-3, Q1)
 - [ ] `largestFit` + unit tests, and each behavior label sized to its button (NFR-3, Q2)
 - [ ] `withGoProNote` + unit tests (Q4)
 - [ ] The **Other** pop-up, and the note on **Other** rows in the logging list (FR-12, FR-14, FR-15, FR-39, Q5 – Q7)
