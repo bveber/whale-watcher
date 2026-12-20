@@ -188,6 +188,88 @@ export function sightingCount(n) {
   return `${n} ${n === 1 ? "sighting" : "sightings"}`;
 }
 
+// ---------- Map and locations (spec 008) ----------
+
+const EARTH_RADIUS_M = 6_371_000;
+
+/** Great-circle (haversine) distance in meters between two { latitude, longitude }. */
+export function distanceMeters(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b.latitude - a.latitude) * rad;
+  const dLon = (b.longitude - a.longitude) * rad;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(s));
+}
+
+const hasLocation = (event) => event.latitude != null && event.longitude != null;
+
+/** Whether any visible sighting has a location: Show on map only appears then (spec 008 Q3). */
+export function hasLocatedSightings(events) {
+  return events.some((event) => !event.deletedAt && hasLocation(event));
+}
+
+/**
+ * One trip's visible, located sightings in pin groups (FR-37, spec 008 Q4). A
+ * sighting joins the current group if it is within `radiusM` of the group's
+ * first sighting and at most `gapMs` after its last one. Measuring from the
+ * first sighting stops a slowly drifting boat stretching one pin forever.
+ */
+export function groupSightings(events, { radiusM, gapMs }) {
+  const groups = [];
+  let group = null;
+  for (const event of eventsOldestFirst(events).filter(hasLocation)) {
+    const near = group && distanceMeters(group, event) <= radiusM;
+    if (near && Date.parse(event.timestamp) - Date.parse(group.last) <= gapMs) {
+      group.events.push(event);
+      group.last = event.timestamp;
+    } else {
+      const { latitude, longitude, timestamp } = event;
+      group = { latitude, longitude, first: timestamp, last: timestamp, events: [event] };
+      groups.push(group);
+    }
+  }
+  return groups;
+}
+
+/**
+ * Pins for the trips on a map (FR-36, FR-37). Groups never mix trips. Trips
+ * with a pin get a color index in date order, starting again after
+ * `colorCount` (spec 008 Q5).
+ */
+export function mapPins(trips, events, { radiusM, gapMs, colorCount }) {
+  const byTrip = new Map();
+  for (const event of events) {
+    if (!byTrip.has(event.tripId)) byTrip.set(event.tripId, []);
+    byTrip.get(event.tripId).push(event);
+  }
+  const oldestFirst = trips
+    .filter((trip) => !trip.deletedAt)
+    .sort((a, b) => compare(a.startTime, b.startTime) || compare(a.createdAt, b.createdAt));
+
+  const pins = [];
+  let colored = 0;
+  for (const trip of oldestFirst) {
+    const groups = groupSightings(byTrip.get(trip.id) ?? [], { radiusM, gapMs });
+    if (!groups.length) continue;
+    const color = colored++ % colorCount;
+    for (const group of groups) pins.push({ ...group, trip, color });
+  }
+  return pins;
+}
+
+/** "Breach ×2, Spyhop, Calf": behaviors in the order first seen (pin panel). */
+export function behaviorSummary(events, labelFor) {
+  const counts = new Map();
+  for (const event of events) counts.set(event.behaviorType, (counts.get(event.behaviorType) ?? 0) + 1);
+  return [...counts].map(([key, n]) => (n > 1 ? `${labelFor(key)} ×${n}` : labelFor(key))).join(", ");
+}
+
+/** "Lat 20.79123, Long -156.51234" for Happywhale (FR-38, spec 008 Q7), or "" with no location. */
+export function formatCoords(event) {
+  if (!hasLocation(event)) return "";
+  return `Lat ${event.latitude.toFixed(5)}, Long ${event.longitude.toFixed(5)}`;
+}
+
 // ---------- Cloud backup (spec 003) ----------
 
 /** A downloaded record replaces the phone's copy only if it was changed later (FR-32). */

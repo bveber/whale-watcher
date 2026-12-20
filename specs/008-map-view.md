@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Approved |
+| **Status** | In Progress |
 | **Type** | Feature |
 | **Branch** | `008-map-view-claude` |
 | **Requirements touched** | FR-21 (**Show on map** on the trip list), FR-23, FR-24 (locations and **Show on map** on trip detail), FR-36 (new: map of the trips in Review), FR-37 (new: pins grouped by trip, time and place), FR-38 (new: a sighting's location on trip detail), NFR-1 (map pictures need signal), NFR-6 (map pictures come from OpenStreetMap), REQUIREMENTS.md overview ("no map view"); revisits D-004 (no coordinates shown); D-002 (a new library) |
@@ -119,7 +119,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 
 ## 4. Task list
 
-- [ ] Grouping and formatting helpers (`distanceMeters`, `groupSightings`, `mapPins`, `behaviorSummary`, `formatCoords`, `hasLocatedSightings`) + unit tests (FR-37, FR-38)
+- [x] Grouping and formatting helpers (`distanceMeters`, `groupSightings`, `mapPins`, `behaviorSummary`, `formatCoords`, `hasLocatedSightings`) + unit tests (FR-37, FR-38)
 - [ ] Locations on trip detail rows (FR-23, FR-38)
 - [ ] Copy in Leaflet and its license, `config/map.js`, precache list and cache version bump (D-010, NFR-1)
 - [ ] Map screen: routes, pins, pin panel, zoom buttons, credit, "needs signal" line (FR-36, FR-37)
