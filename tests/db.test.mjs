@@ -417,11 +417,11 @@ test("applyRemote leaves only one trip in progress, and queues the one it ends (
 test("meta values are saved, read back and deleted", async () => {
   const name = freshName();
   let store = await openDb(name);
-  await store.setMeta("account", { uid: "u1", email: "a@example.com" });
+  await store.setMeta("account", { uid: "u1", refreshToken: "r1" });
   await store.setMeta("checkpoint", "2026-12-19T00:00:00Z");
   store.close();
   store = await openDb(name);
-  assert.deepEqual(await store.getMeta("account"), { uid: "u1", email: "a@example.com" });
+  assert.deepEqual(await store.getMeta("account"), { uid: "u1", refreshToken: "r1" });
   await store.deleteMeta("account", "checkpoint");
   assert.equal(await store.getMeta("account"), undefined);
   assert.equal(await store.getMeta("checkpoint"), undefined);

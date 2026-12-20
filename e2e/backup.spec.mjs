@@ -16,7 +16,8 @@ const grid = (page) => page.getByRole("group", { name: "Log a behavior" });
 async function withCloud(page, { fake = new FakeFirebase(), config = TEST_CONFIG } = {}) {
   const source = readFileSync(new URL("../web/js/config/cloud.js", import.meta.url), "utf8")
     .replace(/apiKey: "[^"]*"/, `apiKey: "${config.apiKey}"`)
-    .replace(/projectId: "[^"]*"/, `projectId: "${config.projectId}"`);
+    .replace(/projectId: "[^"]*"/, `projectId: "${config.projectId}"`)
+    .replace(/account: "[^"]*"/, `account: "${config.account}"`);
   await page.route("**/js/config/cloud.js", (route) => route.fulfill({ contentType: "text/javascript", body: source }));
   await page.route(/googleapis\.com/, fake.route);
   return fake;
@@ -26,7 +27,6 @@ async function signIn(page, password = "whales") {
   await page.goto("./");
   await backupLine(page).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Back up trips");
-  await page.getByLabel("Email").fill("a@example.com");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
@@ -57,7 +57,7 @@ test("signed out, the whole app works and nothing is sent anywhere (Q6)", async 
 });
 
 test("before Firebase is set up, Home has no backup line", async ({ page }) => {
-  await withCloud(page, { config: { apiKey: "", projectId: "" } });
+  await withCloud(page, { config: { apiKey: "", projectId: "", account: "" } });
   await page.goto("./");
   await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]);
   await expect(backupLine(page)).toHaveCount(0);
@@ -82,7 +82,7 @@ test("sign in, log a trip with no signal, and it saves once signal returns (FR-3
   expect(events[0].latitude).toBeCloseTo(MAUI.latitude); // Q9: GPS goes online too
 
   await backupLine(page).click();
-  await expect(page.getByText("Saving trips for a@example.com")).toBeVisible();
+  await expect(page.getByText("This phone is saving to the shared logbook.")).toBeVisible();
   await expect(page.getByRole("status")).toContainText("✓ All trips saved online · last saved");
 });
 
@@ -117,7 +117,7 @@ test("after the phone's storage is wiped, signing in brings the trips back (FR-3
 test("a wrong password shows a plain message and stays signed out", async ({ page }) => {
   await withCloud(page);
   await signIn(page, "orca");
-  await expect(page.getByRole("alert")).toHaveText("That email or password didn't work. Please check them and try again.");
+  await expect(page.getByRole("alert")).toHaveText("That password didn't work. Please check it and try again.");
   await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
   await page.getByRole("button", { name: "‹ Back" }).click();
   await expect(backupLine(page)).toHaveText("Back up trips");

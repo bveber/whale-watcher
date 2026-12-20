@@ -61,14 +61,14 @@ test("signing in copies the trips already on the phone online, GPS included (FR-
   const e = await store.addEvent(sighting(t.id, "breach", 1));
 
   assert.deepEqual(await backup.status(), { configured: true, signedIn: false });
-  assert.equal(await backup.signIn("a@example.com", "whales"), "saved");
+  assert.equal(await backup.signIn("whales"), "saved");
   assert.deepEqual(savedPaths(fake), [`events/${e.id}`, `trips/${t.id}`]);
   const online = fake.saved().find((x) => x.path === `events/${e.id}`).record;
   assert.equal(online.latitude, 20.79);
   assert.equal(online.longitude, -156.51);
 
   const status = await backup.status();
-  assert.equal(status.email, "a@example.com");
+  assert.equal(status.signedIn, true);
   assert.equal(status.pending, 0);
   assert.equal(status.lastSavedAt, at(59).toISOString());
   assert.equal(backupLine(status).text, "✓ Trips saved online");
@@ -77,7 +77,7 @@ test("signing in copies the trips already on the phone online, GPS included (FR-
 
 test("with no signal, changes wait on the phone and go up once signal returns (FR-31, NFR-1)", async () => {
   const { store, fake, backup, timers } = await setup();
-  await backup.signIn("a@example.com", "whales");
+  await backup.signIn("whales");
   fake.offline = true;
 
   const t = trip();
@@ -104,7 +104,7 @@ test("with no signal, changes wait on the phone and go up once signal returns (F
 test("signing in on a new phone brings every trip back, deletes included (FR-32)", async () => {
   const fake = new FakeFirebase();
   const old = await setup({ fake });
-  await old.backup.signIn("a@example.com", "whales");
+  await old.backup.signIn("whales");
   const kept = trip();
   const deleted = trip({ boatName: "Aloha" });
   await old.store.startTrip(deleted, at(0));
@@ -118,7 +118,7 @@ test("signing in on a new phone brings every trip back, deletes included (FR-32)
   old.store.close(); // the phone is lost
 
   const fresh = await setup({ fake });
-  assert.equal(await fresh.backup.signIn("a@example.com", "whales"), "saved");
+  assert.equal(await fresh.backup.signIn("whales"), "saved");
   const trips = await fresh.store.listTrips();
   assert.deepEqual(trips.map((x) => x.id), [kept.id], "the deleted trip stays deleted");
   assert.equal(trips[0].captain, "Clint");
@@ -133,7 +133,7 @@ test("signing in on a new phone brings every trip back, deletes included (FR-32)
 
 test("later changes from the account's other device come in on the next run, once (FR-32)", async () => {
   const { store, fake, backup } = await setup();
-  await backup.signIn("a@example.com", "whales");
+  await backup.signIn("whales");
   const t = trip();
   fake.seed("trips", { ...t, status: "ended", endedAt: at(30).toISOString(), updatedAt: at(30).toISOString() });
   await backup.run();
@@ -151,7 +151,7 @@ test("later changes from the account's other device come in on the next run, onc
 
 test("a rejected sign-in stops retries and asks to sign in again; trips stay (FR-33)", async () => {
   const { store, fake, backup, timers } = await setup();
-  await backup.signIn("a@example.com", "whales");
+  await backup.signIn("whales");
   await store.startTrip(trip(), at(1));
   fake.revoked.add("uid-a");
   // A new app launch has no token in memory and must refresh it.
@@ -167,7 +167,7 @@ test("an account missing from the rules' list keeps its trips waiting on the pho
   const fake = new FakeFirebase({ allowed: [] });
   const { store, backup } = await setup({ fake });
   await store.startTrip(trip(), at(1));
-  assert.equal(await backup.signIn("a@example.com", "whales"), "notAllowed");
+  assert.equal(await backup.signIn("whales"), "notAllowed");
   const status = await backup.status();
   assert.equal(status.problem, "notAllowed");
   assert.equal(status.pending, 1);
@@ -176,14 +176,14 @@ test("an account missing from the rules' list keeps its trips waiting on the pho
 
 test("a failed sign-in rejects and leaves the phone signed out", async () => {
   const { store, backup } = await setup();
-  await assert.rejects(backup.signIn("a@example.com", "nope"), { code: "INVALID_LOGIN_CREDENTIALS" });
+  await assert.rejects(backup.signIn("nope"), { code: "INVALID_LOGIN_CREDENTIALS" });
   assert.equal((await backup.status()).signedIn, false);
   store.close();
 });
 
 test("signing out keeps trips and waiting changes on the phone (Q11)", async () => {
   const { store, fake, backup } = await setup();
-  await backup.signIn("a@example.com", "whales");
+  await backup.signIn("whales");
   fake.offline = true;
   await store.startTrip(trip(), at(1));
   await backup.signOut();
@@ -197,7 +197,7 @@ test("signing out keeps trips and waiting changes on the phone (Q11)", async () 
 test("a preview saves to its own test area, never to real trips (Q12)", async () => {
   const { store, fake, backup } = await setup({ area: "previews/pr-9/" });
   await store.startTrip(trip(), at(1));
-  await backup.signIn("a@example.com", "whales");
+  await backup.signIn("whales");
   assert.equal(savedPaths(fake, "previews/pr-9/").length, 1);
   assert.deepEqual(savedPaths(fake, ""), []);
   store.close();
@@ -218,12 +218,12 @@ test("many changes go up in batches and a big restore comes down in pages", asyn
   const t = trip();
   await store.startTrip(t, at(0));
   for (let i = 0; i < 450; i++) await store.addEvent(sighting(t.id, "breach", 1));
-  await backup.signIn("a@example.com", "whales");
+  await backup.signIn("whales");
   assert.equal(fake.saved().length, 451);
   assert.equal(fake.requests.filter((r) => r.path.endsWith(":commit")).length, 3);
 
   const fresh = await setup({ fake });
-  await fresh.backup.signIn("a@example.com", "whales");
+  await fresh.backup.signIn("whales");
   assert.equal((await fresh.store.listAllEvents()).length, 450);
   store.close();
   fresh.store.close();

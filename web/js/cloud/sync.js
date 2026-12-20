@@ -1,5 +1,5 @@
-// Cloud backup (spec 003): copy queued changes online, bring in the account's
-// changes from elsewhere, and retry quietly when there's no signal.
+// Cloud backup (spec 003): copy queued changes online, bring in the other
+// phones' changes to the shared logbook, and retry quietly when there's no signal.
 //
 // The phone stays the main copy. Nothing here is awaited by a screen that
 // logs or edits trips (NFR-1, NFR-2); failures only change the status line.
@@ -68,7 +68,6 @@ export function createBackup({
     return {
       configured,
       signedIn: true,
-      email: account.email,
       pending: await store.countPending(),
       problem,
       lastSavedAt: (await store.getMeta("lastSavedAt")) ?? null,
@@ -204,14 +203,15 @@ export function createBackup({
     },
 
     /**
-     * Sign in (FR-30), add every trip on this phone to the account, then save
-     * and bring the account's trips back (FR-32). Rejects with a CloudError if
-     * the sign-in itself fails; otherwise resolves to the first run's result.
+     * Sign in to the shared logbook with its password (FR-30, Q5), add every
+     * trip on this phone to it, then save and bring the logbook's trips back
+     * (FR-32). Rejects with a CloudError if the sign-in itself fails;
+     * otherwise resolves to the first run's result.
      */
-    async signIn(email, password) {
-      const signedIn = await signInWithPassword({ fetch, apiKey: config.apiKey, email, password, now: now() });
+    async signIn(password) {
+      const signedIn = await signInWithPassword({ fetch, apiKey: config.apiKey, email: config.account, password, now: now() });
       await store.deleteMeta("checkpoint", "lastSavedAt");
-      await store.setMeta("account", { uid: signedIn.uid, email: signedIn.email, refreshToken: signedIn.refreshToken });
+      await store.setMeta("account", { uid: signedIn.uid, refreshToken: signedIn.refreshToken });
       token = signedIn;
       problem = null;
       failures = 0;

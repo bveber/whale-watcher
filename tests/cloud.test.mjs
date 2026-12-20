@@ -24,6 +24,7 @@ test("only the live app saves real trips; previews and dev copies get their own 
 test("backup counts as set up only once both Firebase values are filled in", () => {
   assert.equal(cloudConfigured({ apiKey: "", projectId: "" }), false);
   assert.equal(cloudConfigured({ apiKey: "k", projectId: "" }), false);
+  assert.equal(cloudConfigured({ ...TEST_CONFIG, account: "" }), false);
   assert.equal(cloudConfigured(TEST_CONFIG), true);
 });
 
@@ -37,9 +38,9 @@ test("every field of a trip and sighting, GPS included, survives the trip online
 
 test("sign in with email and password, then refresh the token (FR-30)", async () => {
   const fake = new FakeFirebase();
-  const account = await signInWithPassword({ fetch: fake.fetch, apiKey: TEST_CONFIG.apiKey, email: "a@example.com", password: "whales", now: 0 });
+  const account = await signInWithPassword({ fetch: fake.fetch, apiKey: TEST_CONFIG.apiKey, email: TEST_CONFIG.account, password: "whales", now: 0 });
   assert.equal(account.uid, "uid-a");
-  assert.equal(account.email, "a@example.com");
+  assert.equal(account.email, TEST_CONFIG.account);
   assert.equal(account.expiresAt, 3_540_000, "refreshed a minute before it expires");
 
   const fresh = await refreshIdToken({ fetch: fake.fetch, apiKey: TEST_CONFIG.apiKey, refreshToken: account.refreshToken, now: 0 });
@@ -54,7 +55,7 @@ test("sign in with email and password, then refresh the token (FR-30)", async ()
 test("failed sign-ins map to the plain messages the Backup screen shows", async () => {
   const fake = new FakeFirebase();
   const attempt = (password, apiKey = TEST_CONFIG.apiKey) =>
-    signInWithPassword({ fetch: fake.fetch, apiKey, email: "a@example.com", password }).catch((e) => e);
+    signInWithPassword({ fetch: fake.fetch, apiKey, email: TEST_CONFIG.account, password }).catch((e) => e);
 
   assert.equal(signInProblem(await attempt("wrong")), "wrongDetails");
   assert.equal(signInProblem(await attempt("whales", "bad-key")), "other");
@@ -68,7 +69,7 @@ test("failed sign-ins map to the plain messages the Backup screen shows", async 
 
 test("records are saved under the account and read back in save order, a page at a time", async () => {
   const fake = new FakeFirebase();
-  const { idToken } = await signInWithPassword({ fetch: fake.fetch, apiKey: TEST_CONFIG.apiKey, email: "a@example.com", password: "whales" });
+  const { idToken } = await signInWithPassword({ fetch: fake.fetch, apiKey: TEST_CONFIG.apiKey, email: TEST_CONFIG.account, password: "whales" });
   const ctx = { fetch: fake.fetch, projectId: TEST_CONFIG.projectId, area: "", uid: "uid-a", idToken };
 
   await saveRecords({ ...ctx, changes: [{ storeName: "trips", record: trip }, { storeName: "events", record: sighting }, { storeName: "events", record: noFix }] });

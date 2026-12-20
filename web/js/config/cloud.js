@@ -1,15 +1,18 @@
-// The Firebase project that signed-in trips are saved to (spec 003). Neither
-// value is a secret: the database rules and the account passwords protect the
+// The Firebase project that signed-in trips are saved to (spec 003). None of
+// these is a secret: the database rules and the logbook's password protect the
 // trips. Where to find them: DEV_SETUP §5.1.
 
 export const FIREBASE = {
   apiKey: "AIzaSyAnM8gf4gJKDnA9C6127fiK4TxXk6C5CEM",
   projectId: "whale-watch-log",
+  // The one shared logbook account (Q4, Q5): phones type only its password.
+  // The project's own domain, so it can never be someone's real mailbox.
+  account: "logbook@whale-watch-log.firebaseapp.com",
 };
 
 /** False until DEV_SETUP §5.1 is done; the Backup screen then says backup isn't set up. */
 export function cloudConfigured(config = FIREBASE) {
-  return Boolean(config.apiKey && config.projectId);
+  return Boolean(config.apiKey && config.projectId && config.account);
 }
 
 /**

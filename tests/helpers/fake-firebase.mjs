@@ -5,12 +5,12 @@
 //
 // Unit tests use `fake.fetch`; e2e tests pass Playwright routes to `fake.route`.
 
-export const TEST_CONFIG = { apiKey: "test-key", projectId: "test-project" };
+export const TEST_CONFIG = { apiKey: "test-key", projectId: "test-project", account: "logbook@example.com" };
 
 const ROOT = `projects/${TEST_CONFIG.projectId}/databases/(default)/documents/`;
 
 export class FakeFirebase {
-  constructor({ users = [{ uid: "uid-a", email: "a@example.com", password: "whales" }], allowed } = {}) {
+  constructor({ users = [{ uid: "uid-a", email: TEST_CONFIG.account, password: "whales" }], allowed } = {}) {
     this.users = users;
     this.allowed = new Set(allowed ?? users.map((u) => u.uid));
     this.docs = new Map(); // full document name -> { fields, savedAt }
