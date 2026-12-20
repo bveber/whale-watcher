@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Review |
+| **Status** | Done (merged in PR #4) |
 | **Type** | Feature |
 | **Branch** | `006-times-captain-behaviors-claude` |
 | **Requirements touched** | FR-4, FR-5 (real time slots), FR-6, FR-9 (crew step), FR-10, FR-11 (labels, order, colors), FR-22, FR-23 (crew shown in Review), FR-29 (new: captain and mate), NFR-3 (bigger logging screen); resolves OQ-1 and OQ-2 |
@@ -139,7 +139,7 @@ Changes from user feedback. After this ships:
 - [x] Precache list and cache version bump
 - [x] E2E flows (see Testing approach)
 - [x] Docs: `DECISIONS.md` (D-006); remove OQ-1 and OQ-2 from `OPEN_QUESTIONS.md`; `REQUIREMENTS.md` (FR-4 – FR-6, FR-9, FR-10, FR-22, FR-23, new FR-29, §4 data model)
-- [ ] Manual real-phone check on the PR preview (owner)
+- [x] Manual real-phone check on the PR preview (owner)
 - [x] Raise PR referencing this spec and its FR IDs
 
 ## 5. Approval
