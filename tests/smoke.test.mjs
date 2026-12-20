@@ -44,14 +44,16 @@ test("every service-worker precache entry exists on disk", () => {
   }
 });
 
-test("every JS module is precached, so the app starts offline", () => {
+test("every JS module and vendored file is precached, so the app starts offline", () => {
   const sw = read("sw.js");
   const listed = new Set([...sw.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)[1].matchAll(/"\.\/([^"]+)"/g)].map((m) => m[1]));
   const walk = (dir) =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],
     );
-  const modules = walk(join(WEB, "js")).map((file) => relative(WEB, file).split(sep).join("/"));
+  const modules = [...walk(join(WEB, "js")), ...walk(join(WEB, "vendor"))].map((file) =>
+    relative(WEB, file).split(sep).join("/"),
+  );
   for (const file of modules) {
     assert.ok(listed.has(file), `not in PRECACHE_URLS (bump CACHE_VERSION too): ${file}`);
   }

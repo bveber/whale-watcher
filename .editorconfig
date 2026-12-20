@@ -14,3 +14,9 @@ max_line_length = 120
 # Two trailing spaces are a line break in Markdown.
 trim_trailing_whitespace = false
 max_line_length = off
+
+[web/vendor/**]
+# Third-party files, copied unchanged (D-010).
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+max_line_length = off
