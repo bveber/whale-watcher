@@ -171,7 +171,7 @@ export async function renderTripDetail(root, { store }, tripId) {
 
   const error = h("p", { class: "error", role: "alert", hidden: true });
   const showError = (message, err) => {
-    console.error(err);
+    if (err) console.error(err);
     error.textContent = message;
     error.hidden = false;
   };
@@ -258,8 +258,8 @@ export async function renderTripDetail(root, { store }, tripId) {
   const status = inProgress ? "In progress" : trip.endedAt ? `Ended ${formatClock(trip.endedAt)}` : "Ended";
   const info = tripInfoSection(store, trip);
 
-  // The one obvious way out after editing (spec 007 revision 2). Replace, so the
-  // phone's Back from Home returns to the trip list (Q12).
+  // The main way out after editing (spec 007 Q9 – Q12). Replace, so the phone's
+  // Back from Home returns to the trip list. autoSaver has already logged a failure.
   async function done() {
     if (await info.flush()) navigate("/", { replace: true });
     else showError("Couldn't save your changes. Please try again.");
