@@ -61,7 +61,7 @@ test("updateTripCrew changes only the crew and updatedAt (FR-29)", async () => {
   const t = trip({ captain: "Clint" });
   await store.startTrip(t);
   const updated = await store.updateTripCrew(t.id, { captain: "Zach", mate: "  Bree " }, at(30));
-  assert.deepEqual(updated, { ...t, captain: "Zach", mate: "Bree", updatedAt: at(30).toISOString() });
+  assert.deepEqual(updated, { ...t, phoneId: store.phoneId, captain: "Zach", mate: "Bree", updatedAt: at(30).toISOString() });
   assert.deepEqual(await store.getTrip(t.id), updated);
   const cleared = await store.updateTripCrew(t.id, { captain: "", mate: null }, at(31));
   assert.equal(cleared.captain, null);
@@ -395,7 +395,7 @@ test("applyRemote: newer copies win, older ones and queued local changes are kep
   store.close();
 });
 
-test("applyRemote leaves only one trip in progress, and queues the one it ends (D-004)", async () => {
+test("applyRemote leaves this phone one trip in progress, and queues the one it ends (D-004)", async () => {
   const store = await openDb(freshName());
   let changes = 0;
   const here = trip();
@@ -412,6 +412,55 @@ test("applyRemote leaves only one trip in progress, and queues the one it ends (
   assert.deepEqual(await pendingIds(store), [`trips:${here.id}`]);
   assert.equal(changes, 1, "the ended trip goes online");
   store.close();
+});
+
+test("each phone keeps its own trip in progress (spec 003 Q16)", async () => {
+  const store = await openDb(freshName());
+  const here = trip();
+  await store.startTrip(here, at(0));
+  assert.equal((await store.getTrip(here.id)).phoneId, store.phoneId);
+
+  const there = { ...trip({ boatName: "Aloha", now: at(20) }), phoneId: "other-phone" };
+  await store.applyRemote({ trips: [there] }, at(25));
+  assert.equal((await store.getActiveTrip()).id, here.id, "a download leaves both trips going");
+  assert.equal((await store.getTrip(there.id)).status, "inProgress");
+
+  const next = trip({ boatName: "Kaulana", now: at(30) });
+  const { endedTripIds } = await store.startTrip(next, at(30));
+  assert.deepEqual(endedTripIds, [here.id], "starting a trip ends only this phone's");
+  assert.equal((await store.getTrip(there.id)).status, "inProgress");
+  assert.equal((await store.getActiveTrip()).id, next.id);
+  store.close();
+});
+
+test("continueTrip moves another phone's trip in progress to this phone (spec 003 Q17)", async () => {
+  const store = await openDb(freshName());
+  const here = trip();
+  await store.startTrip(here, at(0));
+  const there = { ...trip({ boatName: "Aloha", now: at(20) }), phoneId: "other-phone" };
+  await store.applyRemote({ trips: [there] }, at(25));
+
+  const { trip: taken, endedTripIds } = await store.continueTrip(there.id, at(30));
+  assert.equal(taken.phoneId, store.phoneId);
+  assert.equal(taken.status, "inProgress");
+  assert.deepEqual(endedTripIds, [here.id]);
+  assert.equal((await store.getActiveTrip()).id, there.id);
+  assert.ok((await pendingIds(store)).includes(`trips:${there.id}`), "the move goes online");
+  store.close();
+});
+
+test("a phone's ID is made once and kept; another phone gets its own", async () => {
+  const name = freshName();
+  let store = await openDb(name);
+  const phoneId = store.phoneId;
+  assert.ok(phoneId);
+  store.close();
+  store = await openDb(name);
+  assert.equal(store.phoneId, phoneId);
+  store.close();
+  const other = await openDb(freshName());
+  assert.notEqual(other.phoneId, phoneId);
+  other.close();
 });
 
 test("meta values are saved, read back and deleted", async () => {

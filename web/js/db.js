@@ -6,9 +6,10 @@
 // Cloud backup (spec 003): every trip or event write also puts an entry in
 // the `outbox` in the same transaction, so a change is never saved without
 // being queued to go online (FR-31, NFR-4). Version 2 added `outbox` and
-// `meta`; trips and events kept their shape.
+// `meta`. Trips gained an optional `phoneId` (spec 003 Q16), which needs no
+// schema change.
 
-import { crewName, extraInProgress, newId, remoteWins } from "./trips.js";
+import { crewName, extraInProgress, newId, onThisPhone, remoteWins } from "./trips.js";
 
 export const DB_VERSION = 2;
 const BASE_NAME = "whale-watch-log";
@@ -53,7 +54,22 @@ export async function openDb(name, { indexedDB: idb = globalThis.indexedDB } = {
     if (!db.objectStoreNames.contains("outbox")) db.createObjectStore("outbox", { keyPath: "key" });
     if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
   };
-  return new Store(await promisify(request));
+  const db = await promisify(request);
+  return new Store(db, await phoneIdOf(db));
+}
+
+/** This phone's ID, made on first open. One transaction, so two tabs opening at once agree. */
+async function phoneIdOf(db) {
+  const tx = db.transaction("meta", "readwrite");
+  const meta = tx.objectStore("meta");
+  let phoneId;
+  const current = meta.get("phoneId");
+  current.onsuccess = () => {
+    phoneId = current.result ?? newId();
+    if (!current.result) meta.put(phoneId, "phoneId");
+  };
+  await committed(tx);
+  return phoneId;
 }
 
 /** Outbox key: repeated edits of one record collapse into one entry. */
@@ -68,8 +84,10 @@ export class Store {
   /** Called after each committed change a user made, so backup can start (spec 003). */
   onChange = null;
 
-  constructor(db) {
+  constructor(db, phoneId) {
     this.db = db;
+    /** Stamped on trips this phone starts or continues (spec 003 Q16). */
+    this.phoneId = phoneId;
   }
 
   close() {
@@ -92,10 +110,11 @@ export class Store {
   }
 
   /**
-   * Save a new trip as the only in-progress trip: any other in-progress trip
-   * is ended in the same transaction (spec 004 Q5).
+   * Save a new trip as this phone's only in-progress trip: this phone's other
+   * in-progress trip is ended in the same transaction (spec 004 Q5, spec 003 Q16).
    */
-  async startTrip(trip, now = new Date()) {
+  async startTrip(newTrip, now = new Date()) {
+    const trip = { ...newTrip, phoneId: this.phoneId };
     const ended = [];
     await this.#write(["trips"], (tx) => {
       const store = tx.objectStore("trips");
@@ -104,7 +123,7 @@ export class Store {
         const cursor = cursorRequest.result;
         if (cursor) {
           // A deleted trip is left as it was, so undoing its delete (restoreTrip) sees what was deleted.
-          if (!cursor.value.deletedAt) {
+          if (!cursor.value.deletedAt && onThisPhone(cursor.value, this.phoneId)) {
             const previous = { ...cursor.value, ...endedFields(now) };
             ended.push(previous.id);
             cursor.update(previous);
@@ -124,10 +143,10 @@ export class Store {
     return this.#read("trips", (store) => store.get(id)).then((trip) => (trip && !trip.deletedAt ? trip : undefined));
   }
 
-  /** The in-progress trip, if any (FR-2, FR-26). */
+  /** This phone's in-progress trip, if any (FR-2, FR-26, spec 003 Q16). */
   async getActiveTrip() {
     const trips = await this.#read("trips", (store) => store.index("status").getAll("inProgress"));
-    return trips.filter((t) => !t.deletedAt).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
+    return trips.filter((t) => !t.deletedAt && onThisPhone(t, this.phoneId)).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
   }
 
   async endTrip(id, now = new Date()) {
@@ -154,8 +173,9 @@ export class Store {
   }
 
   /**
-   * Reopen a trip for logging (FR-19), ending any other in-progress trip in the
-   * same transaction so only one is ever in progress (spec 004 Q5).
+   * Reopen a trip for logging on this phone (FR-19), ending this phone's other
+   * in-progress trip in the same transaction (spec 004 Q5). Another phone's
+   * trip in progress moves to this phone (spec 003 Q17).
    */
   async continueTrip(id, now = new Date()) {
     let continued;
@@ -173,7 +193,7 @@ export class Store {
         cursorRequest.onsuccess = () => {
           const cursor = cursorRequest.result;
           if (cursor) {
-            if (cursor.value.id !== id && !cursor.value.deletedAt) {
+            if (cursor.value.id !== id && !cursor.value.deletedAt && onThisPhone(cursor.value, this.phoneId)) {
               const previous = { ...cursor.value, ...endedFields(now) };
               ended.push(previous.id);
               cursor.update(previous);
@@ -181,7 +201,7 @@ export class Store {
             }
             cursor.continue();
           } else {
-            continued = { ...trip, status: "inProgress", endedAt: null, updatedAt: now.toISOString() };
+            continued = { ...trip, status: "inProgress", endedAt: null, phoneId: this.phoneId, updatedAt: now.toISOString() };
             store.put(continued);
             queue(tx, "trips", continued);
           }
@@ -232,7 +252,7 @@ export class Store {
   /**
    * Undo deleteTrip (spec 005 Q5): bring back the trip and the sightings
    * deleted with it. Sightings deleted one by one earlier stay deleted. If
-   * another trip is in progress by now, this one comes back ended.
+   * this phone has another trip in progress by now, this one comes back ended.
    */
   async restoreTrip(id, now = new Date()) {
     const stamp = now.toISOString();
@@ -255,8 +275,9 @@ export class Store {
         const activeRequest = trips.index("status").getAll("inProgress");
         activeRequest.onsuccess = () => {
           restored = { ...trip, deletedAt: null, updatedAt: stamp };
-          const otherActive = activeRequest.result.some((t) => t.id !== id && !t.deletedAt);
-          if (trip.status === "inProgress" && otherActive) {
+          const mine = (t) => onThisPhone(t, this.phoneId);
+          const otherActive = activeRequest.result.some((t) => t.id !== id && !t.deletedAt && mine(t));
+          if (trip.status === "inProgress" && mine(trip) && otherActive) {
             Object.assign(restored, { status: "ended", endedAt: deletedAt });
           }
           trips.put(restored);
@@ -379,9 +400,8 @@ export class Store {
   /**
    * Merge records downloaded from the account (FR-32) in one transaction. The
    * newer `updatedAt` wins, and a record with a queued local change is left
-   * alone. If that leaves two trips in progress, the others are ended and
-   * queued, so only one is ever in progress (D-004). Resolves to the number
-   * of records changed.
+   * alone. If that leaves this phone two trips in progress, the older is
+   * ended and queued (D-004, D-008). Resolves to the number of records changed.
    */
   async applyRemote({ trips = [], events = [] }, now = new Date()) {
     let applied = 0;
@@ -396,7 +416,7 @@ export class Store {
         const endExtraInProgress = () => {
           const active = tripStore.index("status").getAll("inProgress");
           active.onsuccess = () => {
-            for (const trip of extraInProgress(active.result)) {
+            for (const trip of extraInProgress(active.result, this.phoneId)) {
               const ended = { ...trip, ...endedFields(now) };
               tripStore.put(ended);
               queue(tx, "trips", ended);

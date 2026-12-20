@@ -175,12 +175,21 @@ export function remoteWins(remote, local) {
 }
 
 /**
- * Trips to end when more than one is in progress, for example after a
- * download from the account's other device: all but the one started or
- * continued most recently (D-004).
+ * Whether a trip is this phone's: the phone that started or last continued it.
+ * With one shared logbook, each phone has its own trip in progress (spec 003
+ * Q16, D-008). Trips from before then have no phoneId and count as this phone's.
  */
-export function extraInProgress(trips) {
-  const active = trips.filter((trip) => trip.status === "inProgress" && !trip.deletedAt);
+export function onThisPhone(trip, phoneId) {
+  return !trip.phoneId || trip.phoneId === phoneId;
+}
+
+/**
+ * This phone's trips to end when more than one of them is in progress, for
+ * example after a download: all but the one started or continued most
+ * recently (D-004, D-008). Other phones' trips are left alone.
+ */
+export function extraInProgress(trips, phoneId) {
+  const active = trips.filter((trip) => trip.status === "inProgress" && !trip.deletedAt && onThisPhone(trip, phoneId));
   active.sort((a, b) => compare(b.updatedAt, a.updatedAt) || compare(b.createdAt, a.createdAt));
   return active.slice(1);
 }

@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { FakeFirebase, TEST_CONFIG } from "../tests/helpers/fake-firebase.mjs";
+import { buildTrip } from "../web/js/trips.js";
 
 const MAUI = { latitude: 20.79, longitude: -156.51 };
 test.use({ geolocation: MAUI, permissions: ["geolocation"] });
@@ -137,4 +138,28 @@ test("signing out with changes still waiting says so on the second tap, and keep
   await expect(backupLine(page)).toHaveText("Back up trips");
   await page.getByRole("button", { name: "Review" }).click();
   await expect(page.getByText("1 sighting")).toBeVisible();
+});
+
+test("a trip another phone is logging shows in Review with Continue trip, which moves it to this phone (Q16, Q17)", async ({ page }) => {
+  const fake = await withCloud(page);
+  const aloha = { ...buildTrip({ boatName: "Aloha", time: "09:30" }), phoneId: "other-phone" };
+  fake.seed("trips", aloha, { uid: "uid-a", area: AREA });
+  await signIn(page);
+  await expect(backupLine(page)).toHaveText("✓ Trips saved online");
+  await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]); // not this phone's to resume
+
+  await page.getByRole("button", { name: "Review" }).click();
+  const card = page.locator(".trip-card").filter({ hasText: "Aloha" });
+  await expect(card.locator(".badge")).toHaveText("In progress");
+  await card.click();
+  await expect(page.getByRole("button", { name: "Resume logging" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue trip" }).click();
+  await grid(page).getByRole("button", { name: "Breach", exact: true }).click();
+  await expect(page.getByText("1 logged")).toBeVisible();
+
+  await page.getByRole("button", { name: "‹ Home" }).click();
+  await expect(homeActions(page).first()).toContainText("Resume trip");
+  await expect(backupLine(page)).toHaveText("✓ Trips saved online");
+  const online = fake.saved("uid-a", AREA).find((x) => x.path === `trips/${aloha.id}`).record;
+  expect(online.phoneId).not.toBe("other-phone");
 });

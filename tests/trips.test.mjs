@@ -14,6 +14,7 @@ import {
   extraInProgress,
   formatSavedAt,
   newId,
+  onThisPhone,
   remoteWins,
   sightingCount,
   tripYear,
@@ -204,6 +205,25 @@ test("extraInProgress keeps the trip started or continued last (D-004)", () => {
   ];
   assert.deepEqual(extraInProgress(trips).map((x) => x.id), ["old"]);
   assert.deepEqual(extraInProgress(trips.slice(1)), []);
+});
+
+test("onThisPhone: a trip belongs to the phone that started or continued it; older trips to any (Q16)", () => {
+  assert.equal(onThisPhone({ phoneId: "p1" }, "p1"), true);
+  assert.equal(onThisPhone({ phoneId: "p2" }, "p1"), false);
+  assert.equal(onThisPhone({}, "p1"), true);
+  assert.equal(onThisPhone({ phoneId: null }, "p1"), true);
+});
+
+test("extraInProgress leaves other phones' trips in progress alone (Q16)", () => {
+  const t = (id, phoneId, updatedAt) => ({ id, phoneId, status: "inProgress", updatedAt, createdAt: updatedAt, deletedAt: null });
+  const trips = [
+    t("mine-old", "p1", "2026-12-19T08:00:00.000Z"),
+    t("theirs", "p2", "2026-12-19T09:00:00.000Z"),
+    t("mine-new", "p1", "2026-12-19T10:00:00.000Z"),
+    t("theirs-newest", "p2", "2026-12-19T11:00:00.000Z"),
+  ];
+  assert.deepEqual(extraInProgress(trips, "p1").map((x) => x.id), ["mine-old"]);
+  assert.deepEqual(extraInProgress(trips, "p2").map((x) => x.id), ["theirs"]);
 });
 
 test("formatSavedAt shows just the time today, and the date on other days", () => {
