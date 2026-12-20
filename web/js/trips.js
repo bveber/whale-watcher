@@ -159,3 +159,21 @@ export function formatTripDate(iso, locale) {
 export function sightingCount(n) {
   return `${n} ${n === 1 ? "sighting" : "sightings"}`;
 }
+
+// ---------- Cloud backup (spec 003) ----------
+
+/** A downloaded record replaces the phone's copy only if it was changed later (FR-32). */
+export function remoteWins(remote, local) {
+  return !local || remote.updatedAt > local.updatedAt;
+}
+
+/**
+ * Trips to end when more than one is in progress, for example after a
+ * download from the account's other device: all but the one started or
+ * continued most recently (D-004).
+ */
+export function extraInProgress(trips) {
+  const active = trips.filter((trip) => trip.status === "inProgress" && !trip.deletedAt);
+  active.sort((a, b) => compare(b.updatedAt, a.updatedAt) || compare(b.createdAt, a.createdAt));
+  return active.slice(1);
+}

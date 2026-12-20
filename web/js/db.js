@@ -2,12 +2,15 @@
 //
 // Every write is its own transaction and resolves only once the browser
 // reports it committed, so a crash right after a tap can't lose the event.
-// Records carry sync-ready fields (UUID ids, updatedAt, deletedAt) so spec
-// 003 can add cloud sync with a version-2 upgrade and no data migration.
+//
+// Cloud backup (spec 003): every trip or event write also puts an entry in
+// the `outbox` in the same transaction, so a change is never saved without
+// being queued to go online (FR-31, NFR-4). Version 2 added `outbox` and
+// `meta`; trips and events kept their shape.
 
-import { crewName } from "./trips.js";
+import { crewName, extraInProgress, newId, remoteWins } from "./trips.js";
 
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 const BASE_NAME = "whale-watch-log";
 
 /**
@@ -47,11 +50,24 @@ export async function openDb(name, { indexedDB: idb = globalThis.indexedDB } = {
       const events = db.createObjectStore("events", { keyPath: "id" });
       events.createIndex("tripId", "tripId");
     }
+    if (!db.objectStoreNames.contains("outbox")) db.createObjectStore("outbox", { keyPath: "key" });
+    if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
   };
   return new Store(await promisify(request));
 }
 
+/** Outbox key: repeated edits of one record collapse into one entry. */
+const outboxKey = (storeName, id) => `${storeName}:${id}`;
+
+/** Queue `record` to go online, in the transaction that saves it. `rev` tells a later edit apart. */
+function queue(tx, storeName, record) {
+  tx.objectStore("outbox").put({ key: outboxKey(storeName, record.id), storeName, id: record.id, rev: newId() });
+}
+
 export class Store {
+  /** Called after each committed change a user made, so backup can start (spec 003). */
+  onChange = null;
+
   constructor(db) {
     this.db = db;
   }
@@ -60,11 +76,14 @@ export class Store {
     this.db.close();
   }
 
-  #write(storeNames, fn) {
-    const tx = this.db.transaction(storeNames, "readwrite", { durability: "strict" });
+  #write(storeNames, fn, { quiet = false } = {}) {
+    const tx = this.db.transaction([...new Set([...storeNames, "outbox"])], "readwrite", { durability: "strict" });
     const done = committed(tx);
     const result = fn(tx);
-    return done.then(() => result);
+    return done.then(() => {
+      if (!quiet) this.onChange?.();
+      return result;
+    });
   }
 
   #read(storeName, fn) {
@@ -89,10 +108,12 @@ export class Store {
             const previous = { ...cursor.value, ...endedFields(now) };
             ended.push(previous.id);
             cursor.update(previous);
+            queue(tx, "trips", previous);
           }
           cursor.continue();
         } else {
           store.add(trip);
+          queue(tx, "trips", trip);
         }
       };
     });
@@ -153,13 +174,16 @@ export class Store {
           const cursor = cursorRequest.result;
           if (cursor) {
             if (cursor.value.id !== id && !cursor.value.deletedAt) {
-              ended.push(cursor.value.id);
-              cursor.update({ ...cursor.value, ...endedFields(now) });
+              const previous = { ...cursor.value, ...endedFields(now) };
+              ended.push(previous.id);
+              cursor.update(previous);
+              queue(tx, "trips", previous);
             }
             cursor.continue();
           } else {
             continued = { ...trip, status: "inProgress", endedAt: null, updatedAt: now.toISOString() };
             store.put(continued);
+            queue(tx, "trips", continued);
           }
         };
       };
@@ -190,10 +214,14 @@ export class Store {
         }
         deleted = { ...trip, deletedAt: stamp, updatedAt: stamp };
         trips.put(deleted);
+        queue(tx, "trips", deleted);
         const eventsRequest = events.index("tripId").getAll(id);
         eventsRequest.onsuccess = () => {
           for (const event of eventsRequest.result) {
-            if (!event.deletedAt) events.put({ ...event, deletedAt: stamp, updatedAt: stamp });
+            if (event.deletedAt) continue;
+            const gone = { ...event, deletedAt: stamp, updatedAt: stamp };
+            events.put(gone);
+            queue(tx, "events", gone);
           }
         };
       };
@@ -232,10 +260,14 @@ export class Store {
             Object.assign(restored, { status: "ended", endedAt: deletedAt });
           }
           trips.put(restored);
+          queue(tx, "trips", restored);
           const eventsRequest = events.index("tripId").getAll(id);
           eventsRequest.onsuccess = () => {
             for (const event of eventsRequest.result) {
-              if (event.deletedAt === deletedAt) events.put({ ...event, deletedAt: null, updatedAt: stamp });
+              if (event.deletedAt !== deletedAt) continue;
+              const back = { ...event, deletedAt: null, updatedAt: stamp };
+              events.put(back);
+              queue(tx, "events", back);
             }
           };
         };
@@ -245,7 +277,10 @@ export class Store {
   }
 
   async addEvent(event) {
-    await this.#write(["events"], (tx) => tx.objectStore("events").add(event));
+    await this.#write(["events"], (tx) => {
+      tx.objectStore("events").add(event);
+      queue(tx, "events", event);
+    });
     return event;
   }
 
@@ -281,9 +316,136 @@ export class Store {
         }
         updated = { ...getRequest.result, ...changes(getRequest.result) };
         store.put(updated);
+        queue(tx, storeName, updated);
       };
     }).catch(notFound(storeName, id, () => updated));
     return updated;
+  }
+
+  // ---------- Cloud backup (spec 003) ----------
+
+  /** Up to `limit` queued changes, each with its record as it is now. */
+  pendingChanges(limit = 200) {
+    const tx = this.db.transaction(["outbox", "trips", "events"], "readonly");
+    return new Promise((resolve, reject) => {
+      const changes = [];
+      const entriesRequest = tx.objectStore("outbox").getAll(null, limit);
+      entriesRequest.onsuccess = () => {
+        for (const entry of entriesRequest.result) {
+          const recordRequest = tx.objectStore(entry.storeName).get(entry.id);
+          recordRequest.onsuccess = () => changes.push({ entry, record: recordRequest.result });
+        }
+      };
+      tx.oncomplete = () => resolve(changes);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  countPending() {
+    return this.#read("outbox", (store) => store.count());
+  }
+
+  /** Remove sent entries, keeping any whose record changed again meanwhile (its `rev` moved on). */
+  clearOutbox(entries) {
+    return this.#write(
+      ["outbox"],
+      (tx) => {
+        const outbox = tx.objectStore("outbox");
+        for (const entry of entries) {
+          const current = outbox.get(entry.key);
+          current.onsuccess = () => {
+            if (current.result?.rev === entry.rev) outbox.delete(entry.key);
+          };
+        }
+      },
+      { quiet: true },
+    );
+  }
+
+  /** Queue every trip and event, deleted ones included: a sign-in adds them all to the account (FR-32). */
+  queueAll() {
+    return this.#write(
+      ["trips", "events"],
+      (tx) => {
+        for (const storeName of ["trips", "events"]) {
+          const all = tx.objectStore(storeName).getAll();
+          all.onsuccess = () => all.result.forEach((record) => queue(tx, storeName, record));
+        }
+      },
+      { quiet: true },
+    );
+  }
+
+  /**
+   * Merge records downloaded from the account (FR-32) in one transaction. The
+   * newer `updatedAt` wins, and a record with a queued local change is left
+   * alone. If that leaves two trips in progress, the others are ended and
+   * queued, so only one is ever in progress (D-004). Resolves to the number
+   * of records changed.
+   */
+  async applyRemote({ trips = [], events = [] }, now = new Date()) {
+    let applied = 0;
+    let endedAny = false;
+    await this.#write(
+      ["trips", "events"],
+      (tx) => {
+        const outbox = tx.objectStore("outbox");
+        const tripStore = tx.objectStore("trips");
+        let waiting = trips.length + events.length;
+
+        const endExtraInProgress = () => {
+          const active = tripStore.index("status").getAll("inProgress");
+          active.onsuccess = () => {
+            for (const trip of extraInProgress(active.result)) {
+              const ended = { ...trip, ...endedFields(now) };
+              tripStore.put(ended);
+              queue(tx, "trips", ended);
+              endedAny = true;
+            }
+          };
+        };
+        const settle = () => {
+          if (--waiting === 0) endExtraInProgress();
+        };
+
+        for (const [storeName, records] of [["trips", trips], ["events", events]]) {
+          const store = tx.objectStore(storeName);
+          for (const remote of records) {
+            const pending = outbox.get(outboxKey(storeName, remote.id));
+            pending.onsuccess = () => {
+              if (pending.result) {
+                settle();
+                return;
+              }
+              const local = store.get(remote.id);
+              local.onsuccess = () => {
+                if (remoteWins(remote, local.result)) {
+                  store.put(remote);
+                  applied++;
+                }
+                settle();
+              };
+            };
+          }
+        }
+        if (waiting === 0) endExtraInProgress();
+      },
+      { quiet: true },
+    );
+    if (endedAny) this.onChange?.();
+    return applied;
+  }
+
+  getMeta(key) {
+    return this.#read("meta", (store) => store.get(key));
+  }
+
+  setMeta(key, value) {
+    return this.#write(["meta"], (tx) => tx.objectStore("meta").put(value, key), { quiet: true });
+  }
+
+  deleteMeta(...keys) {
+    return this.#write(["meta"], (tx) => keys.forEach((key) => tx.objectStore("meta").delete(key)), { quiet: true });
   }
 }
 

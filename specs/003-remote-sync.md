@@ -147,7 +147,7 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 
 - [x] Write the Firebase setup steps in `DEV_SETUP.md` and `firebase/firestore.rules`
 - [ ] Owner: set up Firebase and send the project ID, web API key and account UIDs
-- [ ] Database version 2: `outbox` and `meta` stores; every write queues in the same transaction (FR-31, NFR-4) + unit tests
+- [x] Database version 2: `outbox` and `meta` stores; every write queues in the same transaction (FR-31, NFR-4) + unit tests
 - [ ] Firebase sign-in, token refresh and Firestore requests over plain `fetch` + unit tests
 - [ ] Backup engine: upload, download, merge, retry and when it runs (FR-31, FR-32) + unit tests
 - [ ] Backup screen and the Home status line (FR-30, FR-33)

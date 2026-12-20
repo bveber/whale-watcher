@@ -11,7 +11,9 @@ import {
   crewLine,
   defaultStartTime,
   eventsOldestFirst,
+  extraInProgress,
   newId,
+  remoteWins,
   sightingCount,
   tripYear,
   tripsForYear,
@@ -179,4 +181,26 @@ test("eventsOldestFirst reads as a timeline and hides deleted events (Q3)", () =
     { id: "d", timestamp: "2026-12-19T18:01:30.000Z", deletedAt: null },
   ];
   assert.deepEqual(eventsOldestFirst(events).map((e) => e.id), ["a", "d", "b"]);
+});
+
+// ---------- Cloud backup (spec 003) ----------
+
+test("remoteWins: only a later change replaces the phone's copy (FR-32)", () => {
+  const local = { id: "a", updatedAt: "2026-12-19T10:00:00.000Z" };
+  assert.equal(remoteWins({ ...local, updatedAt: "2026-12-19T10:00:01.000Z" }, local), true);
+  assert.equal(remoteWins({ ...local }, local), false, "the same version is left alone");
+  assert.equal(remoteWins({ ...local, updatedAt: "2026-12-19T09:00:00.000Z" }, local), false);
+  assert.equal(remoteWins(local, undefined), true, "a record new to this phone is added");
+});
+
+test("extraInProgress keeps the trip started or continued last (D-004)", () => {
+  const t = (id, status, updatedAt, deletedAt = null) => ({ id, status, updatedAt, createdAt: updatedAt, deletedAt });
+  const trips = [
+    t("old", "inProgress", "2026-12-19T08:00:00.000Z"),
+    t("new", "inProgress", "2026-12-19T09:00:00.000Z"),
+    t("done", "ended", "2026-12-19T10:00:00.000Z"),
+    t("gone", "inProgress", "2026-12-19T11:00:00.000Z", "2026-12-19T11:00:00.000Z"),
+  ];
+  assert.deepEqual(extraInProgress(trips).map((x) => x.id), ["old"]);
+  assert.deepEqual(extraInProgress(trips.slice(1)), []);
 });

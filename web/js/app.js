@@ -26,6 +26,12 @@ const root = document.getElementById("app");
 
 try {
   const store = await openDb(dbNameFor(location.pathname));
+  // A newer copy of the app (in another tab) is upgrading the database: step
+  // aside and reload into the new version rather than block it (spec 003).
+  store.db.onversionchange = () => {
+    store.close();
+    location.reload();
+  };
   const ctx = { store };
 
   const router = createRouter(
