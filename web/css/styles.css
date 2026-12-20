@@ -353,7 +353,7 @@ button {
   --behavior-fg: var(--color-on-primary);
 
   min-height: max(4.75rem, 10dvh);
-  padding: 0.375rem 0.5rem;
+  padding: 0.375rem 0.75rem; /* the labels fill the rest (spec 009 Q2) */
   border: 2px solid var(--behavior-bg);
   border-radius: var(--radius);
   background: var(--behavior-bg);
@@ -363,6 +363,13 @@ button {
   line-height: 1.15;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Sized in logging.js to fill its button (spec 009 Q2). Two-word labels may wrap between words. */
+.behavior__label {
+  display: inline-block;
+  line-height: 1.05;
+  overflow-wrap: normal;
 }
 
 .behavior--red {

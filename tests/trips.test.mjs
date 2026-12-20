@@ -17,6 +17,7 @@ import {
   formatSavedAt,
   groupSightings,
   hasLocatedSightings,
+  largestFit,
   locatedTripIds,
   mapPins,
   newId,
@@ -374,4 +375,17 @@ test("hasLocatedSightings ignores deleted sightings and ones without a location 
   assert.equal(hasLocatedSightings([sighting("a", 0, 0, { deletedAt: "x" })]), false);
   assert.equal(hasLocatedSightings([sighting("a", 0, 0, { latitude: null, longitude: null })]), false);
   assert.equal(hasLocatedSightings([]), false);
+});
+
+test("largestFit finds the exact edge, and keeps min when nothing fits (spec 009 Q2)", () => {
+  for (const edge of [22, 23, 37, 59, 60]) {
+    let calls = 0;
+    const fits = (size) => (calls++, size <= edge);
+    assert.equal(largestFit(fits, { min: 22, max: 60 }), edge);
+    assert.ok(calls <= 8, `binary search, not a scan (${calls} tries)`);
+  }
+  assert.equal(largestFit(() => false, { min: 22, max: 60 }), 22);
+  assert.equal(largestFit(() => true, { min: 22, max: 60 }), 60);
+  assert.equal(largestFit(() => true, { min: 22, max: 10 }), 22, "a box smaller than the floor keeps the floor");
+  assert.equal(largestFit((s) => s <= 30, { min: 20.5, max: 40.9 }), 30, "whole sizes only");
 });

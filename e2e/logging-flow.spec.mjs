@@ -89,6 +89,57 @@ test("log, edit, delete, survive a reload, resume, and end a trip", async ({ pag
   await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]);
 });
 
+/** Each behavior button's height, its label's size, and whether the label fits inside its padding. */
+function measureGrid(page) {
+  return grid(page)
+    .getByRole("button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const label = button.querySelector(".behavior__label").getBoundingClientRect();
+        const style = getComputedStyle(button);
+        const px = (...names) => names.reduce((sum, name) => sum + parseFloat(style[name]), 0);
+        const { width, height } = button.getBoundingClientRect();
+        return {
+          text: button.textContent,
+          height,
+          minHeight: px("minHeight"),
+          size: parseFloat(getComputedStyle(button.firstChild).fontSize),
+          floor: px("fontSize"),
+          fits:
+            label.width <= width - px("paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth") &&
+            label.height <= height - px("paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"),
+        };
+      }),
+    );
+}
+
+test("each behavior label is as big as its button allows, and buttons keep their size (spec 009 Q2)", async ({ page }) => {
+  await startKaiTrip(page);
+  await expect(grid(page).getByRole("button", { name: "Tail throw", exact: true })).toBeVisible(); // spec 009 Q3
+  await expect(grid(page).getByRole("button", { name: "Fluke", exact: true })).toBeVisible();
+
+  const check = async () => {
+    const buttons = await measureGrid(page);
+    for (const b of buttons) {
+      expect(b.fits, `${b.text} fits its button`).toBe(true);
+      expect(b.size, `${b.text} is never smaller than before`).toBeGreaterThanOrEqual(b.floor);
+      expect(b.height, `${b.text} keeps its CSS height`).toBeCloseTo(b.minHeight, 0);
+    }
+    const heights = new Set(buttons.map((b) => b.height));
+    expect([...heights], "every button is the same height").toHaveLength(1);
+    const size = (text) => buttons.find((b) => b.text === text).size;
+    expect(size("Fluke")).toBeGreaterThan(size("Tail throw"));
+    return { height: [...heights][0], fluke: size("Fluke") };
+  };
+
+  const tall = await check();
+  // A shorter screen (Safari's toolbars showing) has shorter buttons: the labels are refitted.
+  await page.setViewportSize({ width: 390, height: 560 });
+  await expect.poll(async () => (await measureGrid(page)).find((b) => b.text === "Fluke").size).toBeLessThan(tall.fluke);
+  const short = await check();
+  expect(short.height).toBeLessThan(tall.height);
+});
+
 test("rapid repeat taps each log an event (FR-12)", async ({ page }) => {
   await startKaiTrip(page);
   const escort = grid(page).getByRole("button", { name: "Escort", exact: true });

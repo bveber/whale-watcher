@@ -268,6 +268,25 @@ export function formatCoords(event) {
   return `Lat ${event.latitude.toFixed(5)}, Long ${event.longitude.toFixed(5)}`;
 }
 
+// ---------- Behavior labels (spec 009) ----------
+
+/**
+ * The largest whole size from `min` to `max` for which `fits(size)` is true,
+ * assuming bigger never fits better. `min` when nothing fits: the floor
+ * (spec 009 Q2: never smaller than before).
+ */
+export function largestFit(fits, { min, max }) {
+  let lo = Math.ceil(min);
+  let hi = Math.floor(max);
+  if (hi <= lo || !fits(lo)) return lo;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (fits(mid)) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
 // ---------- Cloud backup (spec 003) ----------
 
 /** A downloaded record replaces the phone's copy only if it was changed later (FR-32). */
