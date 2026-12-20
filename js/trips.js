@@ -18,11 +18,17 @@ export function newId(cryptoImpl = globalThis.crypto) {
 /** A GPS fix older than this is not "current" and is not stored (FR-27). */
 export const MAX_FIX_AGE_MS = 30_000;
 
+/** A crew name as stored: trimmed, or null when blank (FR-29). */
+export function crewName(name) {
+  const trimmed = String(name ?? "").trim();
+  return trimmed || null;
+}
+
 /**
  * Build a new in-progress trip. The date is always today's (FR-7); `time` is
  * the scheduled "HH:MM" start, not the moment the button was tapped.
  */
-export function buildTrip({ boatName, time, now = new Date(), id = newId() }) {
+export function buildTrip({ boatName, time, captain, mate, now = new Date(), id = newId() }) {
   const name = String(boatName ?? "").trim();
   if (!name) throw new Error("Boat name is required");
   const match = /^(\d{2}):(\d{2})$/.exec(time ?? "");
@@ -33,6 +39,8 @@ export function buildTrip({ boatName, time, now = new Date(), id = newId() }) {
   return {
     id,
     boatName: name,
+    captain: crewName(captain),
+    mate: crewName(mate),
     startTime: start.toISOString(),
     createdAt: stamp,
     endedAt: null,
@@ -96,6 +104,11 @@ export function formatClockSeconds(iso, locale) {
 
 export function tripTitle(trip, locale) {
   return `${trip.boatName} · ${formatClock(trip.startTime, locale)}`;
+}
+
+/** "Capt. Clint · Mate Bree", only the parts that are set, or "" (FR-29). Older trips have no crew fields. */
+export function crewLine(trip) {
+  return [trip.captain && `Capt. ${trip.captain}`, trip.mate && `Mate ${trip.mate}`].filter(Boolean).join(" · ");
 }
 
 // ---------- Review (spec 005) ----------

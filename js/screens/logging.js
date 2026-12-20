@@ -111,7 +111,9 @@ export async function renderLogging(root, { store }, tripId) {
     "div",
     { class: "behavior-grid", role: "group", "aria-label": "Log a behavior" },
     BEHAVIORS.map((behavior) => {
-      const button = h("button", { type: "button", class: "behavior", dataset: { key: behavior.key } }, behavior.label);
+      const tone = behavior.tone ? ` behavior--${behavior.tone}` : "";
+      const props = { type: "button", class: `behavior${tone}`, dataset: { key: behavior.key } };
+      const button = h("button", props, behavior.label);
       button.addEventListener("click", () => logBehavior(behavior, button));
       return button;
     }),
