@@ -41,7 +41,9 @@ npm run check        # both
 Code conventions, UI rules and testing pitfalls are in the `web-app-conventions` skill. Load it before writing code.
 
 ## Skills (`.claude/skills/`)
-`write-spec` · `implement-spec` · `github-helper` · `tidy` · `spec-pr` · `web-app-conventions`. Their descriptions say when each applies.
+`write-spec` · `implement-spec` · `github-helper` · `tidy` · `spec-pr` · `web-app-conventions` · `simple-ux`. Their descriptions say when each applies.
+
+**The main user is an elderly woman who finds complicated tech hard.** Every screen stays very simple. The current interface passed a UX test with her, so it is the baseline. Load `simple-ux` for any spec or code that touches a screen.
 
 ## Style
 - Code: 2-space indentation, double quotes, semicolons, trailing commas, lines up to about 120 characters (see `.editorconfig`). Comments explain *why* and cite IDs (`FR-12`, `D-003`). Don't narrate *what* the code does.

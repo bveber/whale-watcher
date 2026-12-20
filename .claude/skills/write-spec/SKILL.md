@@ -14,6 +14,7 @@ Read these files, in this order:
 3. `whale-watch-docs/DECISIONS.md`
 4. the most recent spec in `specs/`, as a model for tone and depth
 5. the code the request touches, so the plan names real files and functions
+6. the `simple-ux` skill, if the request touches any screen. Check the plan against its rules, and raise any conflict as an open question.
 
 ## Create
 1. Number: the next `NNN` after the highest file in `specs/`. File: `specs/NNN-short-slug.md`. Templates live in `whale-watch-docs/specs/templates/` (`FEATURE_SPEC.md` or `BUGFIX_SPEC.md`).

@@ -35,7 +35,7 @@ If you find mid-way that the approved plan won't work, or would need a visible b
 Small internal changes that nobody can see go in the spec under **"Implementation notes (found while building)"**, and in your report.
 
 ## Finish
-1. `npm run check`: all green. Then screenshot new screens at phone size, in light and dark mode, and look at them. See `web-app-conventions` → "Seeing your change".
+1. `npm run check`: all green. Then screenshot new and changed screens at phone size, in light and dark mode and with large text, and check them against the `simple-ux` rules. See `web-app-conventions` → "Seeing your change".
 2. Docs commit:
    - `DECISIONS.md`: a new D-NNN for the spec's answers, newest first;
    - `OPEN_QUESTIONS.md`: remove the resolved OQs;

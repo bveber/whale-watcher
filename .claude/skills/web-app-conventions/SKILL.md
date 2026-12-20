@@ -28,6 +28,7 @@ Screens live in `web/js/screens/`: home, setup, logging and review. A screen's c
 - Store behavior **keys**, not labels.
 
 ## UI rules (outdoor, one-handed, NFR-3)
+The main user finds complicated tech hard: the `simple-ux` skill has the full UX rules and checks. The rules below are the code side.
 - Tap targets are at least 44px (`--tap-min`); main buttons are about 56px. Use the colors in the CSS variables, which cover light and dark mode. Don't rely on color alone.
 - Destructive or final actions use `twoTapConfirm`, with a clear armed label ("Tap again to delete trip"). Never use a browser `confirm()`.
 - Errors are visible inline (`.error`, `role="alert"`). A failed tap must never look like "nothing happened".
