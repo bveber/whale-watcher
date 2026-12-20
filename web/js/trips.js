@@ -98,6 +98,13 @@ export function formatClock(iso, locale) {
   return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
 }
 
+/** When trips were last saved online (Backup screen): "9:52 AM" today, otherwise "Dec 18, 9:52 AM". */
+export function formatSavedAt(iso, now = new Date(), locale) {
+  const date = new Date(iso);
+  if (date.toDateString() === now.toDateString()) return formatClock(iso, locale);
+  return `${date.toLocaleDateString(locale, { month: "short", day: "numeric" })}, ${formatClock(iso, locale)}`;
+}
+
 export function formatClockSeconds(iso, locale) {
   return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", second: "2-digit" });
 }

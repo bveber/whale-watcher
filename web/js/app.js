@@ -5,9 +5,12 @@
 // localhost, so on a plain-HTTP LAN address this is skipped and the app
 // simply runs online-only. It is also skipped under `npm run dev`.
 
+import { createBackup } from "./cloud/sync.js";
+import { FIREBASE, cloudAreaFor } from "./config/cloud.js";
 import { dbNameFor, openDb } from "./db.js";
 import { h } from "./dom.js";
 import { createRouter, navigate } from "./router.js";
+import { renderBackup } from "./screens/backup.js";
 import { renderHome } from "./screens/home.js";
 import { renderBoatPicker, renderCrew, renderOther, renderSlots } from "./screens/setup.js";
 import { renderLogging } from "./screens/logging.js";
@@ -32,7 +35,8 @@ try {
     store.close();
     location.reload();
   };
-  const ctx = { store };
+  const backup = createBackup({ store, config: FIREBASE, area: cloudAreaFor(location) });
+  const ctx = { store, backup };
 
   const router = createRouter(
     root,
@@ -49,12 +53,14 @@ try {
       { pattern: /^\/review$/, render: (r) => renderReview(r, ctx, null) },
       { pattern: /^\/review\/(\d{4})$/, render: (r, year) => renderReview(r, ctx, year) },
       { pattern: /^\/trips\/([0-9a-f-]+)$/, render: (r, tripId) => renderTripDetail(r, ctx, tripId) },
+      { pattern: /^\/backup$/, render: (r) => renderBackup(r, ctx) },
       // A bad year or trip link lands on this year's trips rather than Home.
       { pattern: /^\/(review|trips)\//, render: () => navigate("/review", { replace: true }) },
     ],
     () => navigate("/", { replace: true }),
   );
   router.start();
+  backup.start();
 } catch (err) {
   console.error(err);
   root.replaceChildren(

@@ -150,8 +150,8 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 - [x] Database version 2: `outbox` and `meta` stores; every write queues in the same transaction (FR-31, NFR-4) + unit tests
 - [x] Firebase sign-in, token refresh and Firestore requests over plain `fetch` + unit tests
 - [x] Backup engine: upload, download, merge, retry and when it runs (FR-31, FR-32) + unit tests
-- [ ] Backup screen and the Home status line (FR-30, FR-33)
-- [ ] Precache list and cache version bump (`v4` → `v5`)
+- [x] Backup screen and the Home status line (FR-30, FR-33)
+- [x] Precache list and cache version bump (`v4` → `v5`)
 - [ ] E2E flows (see Testing approach)
 - [ ] Docs: `DECISIONS.md` (D-007), `REQUIREMENTS.md` (NFR-6, overview, FR-25, FR-30 – FR-33, §4 data model), `DEV_SETUP.md` (rules check), `OPEN_QUESTIONS.md` if anything stays open
 - [ ] Manual real-phone check on the PR preview (owner)

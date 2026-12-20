@@ -12,6 +12,7 @@ import {
   defaultStartTime,
   eventsOldestFirst,
   extraInProgress,
+  formatSavedAt,
   newId,
   remoteWins,
   sightingCount,
@@ -203,4 +204,10 @@ test("extraInProgress keeps the trip started or continued last (D-004)", () => {
   ];
   assert.deepEqual(extraInProgress(trips).map((x) => x.id), ["old"]);
   assert.deepEqual(extraInProgress(trips.slice(1)), []);
+});
+
+test("formatSavedAt shows just the time today, and the date on other days", () => {
+  const now = new Date(2026, 11, 19, 15, 0);
+  assert.equal(formatSavedAt(new Date(2026, 11, 19, 9, 52).toISOString(), now, "en-US"), "9:52 AM");
+  assert.equal(formatSavedAt(new Date(2026, 11, 18, 9, 52).toISOString(), now, "en-US"), "Dec 18, 9:52 AM");
 });
