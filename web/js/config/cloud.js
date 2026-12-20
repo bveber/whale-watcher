@@ -3,8 +3,8 @@
 // trips. Where to find them: DEV_SETUP §5.1.
 
 export const FIREBASE = {
-  apiKey: "",
-  projectId: "",
+  apiKey: "AIzaSyAnM8gf4gJKDnA9C6127fiK4TxXk6C5CEM",
+  projectId: "whale-watch-log",
 };
 
 /** False until DEV_SETUP §5.1 is done; the Backup screen then says backup isn't set up. */
