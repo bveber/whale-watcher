@@ -179,6 +179,8 @@ Signed-in trips are copied to a Firestore database in a Firebase project (spec 0
 
 ### 5.1 One-time setup (about 15 minutes, on the Firebase website)
 
+The Firebase website's menus change from time to time. If a menu named below isn't there, use these direct links for this project (`whale-watch-log`), or the search box at the top of the page: [Authentication](https://console.firebase.google.com/project/whale-watch-log/authentication), [Firestore](https://console.firebase.google.com/project/whale-watch-log/firestore), [API keys](https://console.cloud.google.com/apis/credentials?project=whale-watch-log).
+
 1. Go to <https://console.firebase.google.com>, sign in with a Google account, and **Create a project** (for example "whale-watch-log"). Google Analytics isn't needed: turn it off. The project starts on the free **Spark** plan, with no card needed.
 2. **Add a web app:** on the project's home page, click the **Web** icon (`</>`), give it a nickname and **Register app**. Skip "Firebase Hosting". The page then shows a `firebaseConfig` block: note its `apiKey` and `projectId`. They can be found again later under ⚙ **Project settings → General → Your apps**.
 3. **Sign-in:** **Build → Authentication → Get started**, then choose **Email/Password**, switch on the first option (not "Email link") and **Save**.
