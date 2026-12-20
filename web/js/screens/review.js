@@ -1,7 +1,8 @@
 // Review (spec 005, FR-19 – FR-24): trip list by year, trip detail, editing a
 // sighting, Continue / Resume, and Delete trip with Undo. Spec 006 adds the
 // captain and mate (FR-29), spec 007 the star and trip notes (FR-34, FR-35)
-// and Starred only (FR-21).
+// and Starred only (FR-21), spec 008 sighting locations and Show on map
+// (FR-36, FR-38).
 
 import { h } from "../dom.js";
 import { navigate } from "../router.js";
@@ -14,6 +15,7 @@ import {
   formatClockSeconds,
   formatCoords,
   formatTripDate,
+  hasLocatedSightings,
   notesPreview,
   onThisPhone,
   sightingCount,
@@ -68,6 +70,20 @@ export async function renderReview(root, { store }, yearParam, { starred = false
       ? starToggle({ on: starred, offLabel: "☆ Starred only", onLabel: "★ Starred only", onToggle: showList })
       : null;
 
+  // The map shows the same trips as the list (FR-36, spec 008 Q9), and only appears when it would have pins (Q3).
+  const shownIds = new Set(shown.map((trip) => trip.id));
+  const showMap = hasLocatedSightings(events.filter((event) => shownIds.has(event.tripId)))
+    ? h(
+        "button",
+        {
+          type: "button",
+          class: "btn btn--secondary",
+          onclick: () => navigate(`${listPath(year, starred)}/map`, { state: FROM_REVIEW }),
+        },
+        "Show on map",
+      )
+    : null;
+
   const list = shown.length
     ? h(
         "ol",
@@ -100,6 +116,7 @@ export async function renderReview(root, { store }, yearParam, { starred = false
         yearSelect,
       ),
       filter,
+      showMap,
       list,
       pendingUndo ? undoBar(store) : null,
     ),
@@ -179,11 +196,18 @@ export async function renderTripDetail(root, { store }, tripId) {
 
   const list = h("ol", { class: "sighting-list", "aria-label": "Sightings" });
   const empty = h("p", { class: "event-list__empty" }, "No sightings were logged on this trip.");
+  // Outlined and under the sightings, so Done stays the one main button (spec 008 Q3).
+  const showMap = h(
+    "button",
+    { type: "button", class: "btn btn--secondary", onclick: () => navigate(`/trips/${trip.id}/map`, { state: FROM_REVIEW }) },
+    "Show on map",
+  );
 
   function renderList() {
     list.replaceChildren(...events.map(sightingRow));
     list.hidden = events.length === 0;
     empty.hidden = events.length > 0;
+    showMap.hidden = !hasLocatedSightings(events);
   }
 
   function sightingRow(event) {
@@ -286,6 +310,7 @@ export async function renderTripDetail(root, { store }, tripId) {
       info.el,
       error,
       h("section", { class: "sighting-list-wrap" }, empty, list),
+      showMap,
       h(
         "div",
         { class: "trip-detail__actions" },
