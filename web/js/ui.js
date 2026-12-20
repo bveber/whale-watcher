@@ -161,8 +161,11 @@ export function autoSaver({ delayMs = 300 } = {}) {
     status.dataset.state = "saving";
     saving = saving.then(write).then(
       () => {
-        status.textContent = "Saved ✓";
-        status.dataset.state = "saved";
+        // Not while another change still waits to be saved: "Saved ✓" would be untrue.
+        if (!pending) {
+          status.textContent = "Saved ✓";
+          status.dataset.state = "saved";
+        }
         return true;
       },
       (err) => {

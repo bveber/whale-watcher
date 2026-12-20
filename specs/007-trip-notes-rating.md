@@ -99,6 +99,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - **An empty year** shows no **Starred only** button, so its only button stays **Log a trip**.
 - **The ★ on a card** is a darker gold in light mode, so it is readable on the light card; the gold button keeps dark text in both modes.
 - **Revision 2, a failed save:** if a change can't be saved when **Done** is tapped, trip detail stays open and says "Couldn't save your changes. Please try again." rather than leaving. To know, `autoSaver`'s `flush()` now resolves to whether the last save worked.
+- **"Saved ✓" waits for everything:** found by CI on the PR. Starring a trip and then typing a note at once could show "Saved ✓" for the star while the note was still waiting. `autoSaver` now shows it only when nothing else is waiting.
 - **Offline cache:** `trip-extras.js` is precached, `v5` → `v6`.
 - **Checked against `simple-ux`:** screenshots of the panel, the trip list (filter off and on) and trip detail, in light and dark mode, as a Safari tab (390×664) and the Home Screen app (390×800), and at 125% text. Nothing is cut off; every new button is a full-width 56 px button with a text label.
 
