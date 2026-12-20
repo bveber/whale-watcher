@@ -121,7 +121,7 @@ Changes from user feedback. After this ships:
 - [x] Real Kai and Aloha time slots (FR-4, FR-5) + config tests
 - [x] Behaviors: new names, order and tones; retired keys keep their labels (FR-10, FR-11) + unit tests
 - [x] Behavior colors and bigger logging screen (NFR-3)
-- [ ] Crew config, `buildTrip` crew fields, `crewLine`, `Store.updateTripCrew` + unit tests
+- [x] Crew config, `buildTrip` crew fields, `crewLine`, `Store.updateTripCrew` + unit tests
 - [ ] Crew step after picking a time, and crew fields on the Other boat form (FR-6, FR-9, FR-29)
 - [ ] Crew on trip cards and trip detail, editable on detail (FR-22, FR-23, FR-29)
 - [ ] Precache list and cache version bump

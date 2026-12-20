@@ -5,6 +5,8 @@
 // Records carry sync-ready fields (UUID ids, updatedAt, deletedAt) so spec
 // 003 can add cloud sync with a version-2 upgrade and no data migration.
 
+import { crewName } from "./trips.js";
+
 export const DB_VERSION = 1;
 const BASE_NAME = "whale-watch-log";
 
@@ -109,6 +111,15 @@ export class Store {
 
   async endTrip(id, now = new Date()) {
     return this.#updateRecord("trips", id, () => endedFields(now));
+  }
+
+  /** Set a trip's captain and mate (FR-29). Blank names are stored as null. */
+  updateTripCrew(id, { captain, mate }, now = new Date()) {
+    return this.#updateRecord("trips", id, () => ({
+      captain: crewName(captain),
+      mate: crewName(mate),
+      updatedAt: now.toISOString(),
+    }));
   }
 
   /** All trips that aren't deleted (Review, FR-21). */

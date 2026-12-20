@@ -8,6 +8,7 @@ import {
   buildTrip,
   coordsFromFix,
   countVisibleEvents,
+  crewLine,
   defaultStartTime,
   eventsOldestFirst,
   newId,
@@ -44,6 +45,22 @@ test("buildTrip trims the Other boat name and rejects blanks or bad times", () =
   assert.throws(() => buildTrip({ boatName: "   ", time: "10:00", now: NOW }), /Boat name/);
   assert.throws(() => buildTrip({ boatName: "Kai", time: "", now: NOW }), /start time/);
   assert.throws(() => buildTrip({ boatName: "Kai", time: "9:30", now: NOW }), /start time/);
+});
+
+test("buildTrip saves the captain and mate, trimmed, with blanks as null (FR-29)", () => {
+  const trip = buildTrip({ boatName: "Kai", time: "09:50", captain: " Clint ", mate: "", now: NOW });
+  assert.equal(trip.captain, "Clint");
+  assert.equal(trip.mate, null);
+  const none = buildTrip({ boatName: "Kai", time: "09:50", now: NOW });
+  assert.equal(none.captain, null);
+  assert.equal(none.mate, null);
+});
+
+test("crewLine shows only the crew that is set (FR-29)", () => {
+  assert.equal(crewLine({ captain: "Clint", mate: "Bree" }), "Capt. Clint · Mate Bree");
+  assert.equal(crewLine({ captain: "Clint", mate: null }), "Capt. Clint");
+  assert.equal(crewLine({ captain: null, mate: "Sam" }), "Mate Sam");
+  assert.equal(crewLine({}), ""); // a trip from before spec 006
 });
 
 test("two trips with the same boat and time are both allowed (FR-8)", () => {
