@@ -170,6 +170,12 @@ function undoBar(store) {
 
 // ---------- Trip detail ----------
 
+/** "Lat …" and "Long …" each kept on one line, so large text wraps only after the comma. */
+function coordParts(where) {
+  const [lat, long] = where.split(", ");
+  return [h("span", { class: "nowrap" }, lat), ", ", h("span", { class: "nowrap" }, long)];
+}
+
 export async function renderTripDetail(root, { store }, tripId) {
   const trip = await store.getTrip(tripId);
   if (!trip) {
@@ -225,7 +231,7 @@ export async function renderTripDetail(root, { store }, tripId) {
           h("span", { class: "sighting__behavior" }, behaviorLabel(event.behaviorType)),
           event.note ? h("span", { class: "sighting__note" }, event.note) : null,
           // Read-only, for entering the sighting on Happywhale (FR-38, spec 008 Q6).
-          where ? h("span", { class: "sighting__where" }, where) : null,
+          where ? h("span", { class: "sighting__where" }, coordParts(where)) : null,
         ),
       ),
     );

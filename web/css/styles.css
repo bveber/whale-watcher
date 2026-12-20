@@ -663,6 +663,10 @@ button {
   overflow-wrap: anywhere;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 .sighting__where {
   color: var(--color-muted);
   font-size: 0.9375rem;
