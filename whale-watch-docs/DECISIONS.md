@@ -14,6 +14,21 @@ Format:
 
 ---
 
+## D-010 — Map of sightings, and locations for Happywhale (spec 008) (2026-12-20)
+**Resolves:** — (owner request; revisits D-002's "no libraries" and D-004's "no coordinates shown")
+**Decision:**
+- **Leaflet 1.9.4** (BSD-2-Clause) draws the map. It is copied unchanged into `web/vendor/leaflet/`, so there is still no build step and no npm runtime dependency, and it loads only when a map opens. *Not chosen:* our own pan-and-zoom code; Google or Apple Maps (an account and a key).
+- **Map pictures from OpenStreetMap**, with its "© OpenStreetMap" credit on the map. They need signal: offline, the pins show on a plain background with "The map needs signal. Your pins are still here." Pictures aren't saved in advance (OpenStreetMap's rules don't allow it).
+- **Privacy (NFR-6):** while a map is open, OpenStreetMap can tell roughly which area is on screen. No trips, sightings or notes are sent.
+- **Show on map** on the trip list (the trips it shows, following **Starred only**) and on trip detail (that trip; outlined, under the sightings, so **Done** stays the main button). Only shown when a sighting has a location.
+- **Pins:** sightings of the same trip, within **250 m** of the group's first sighting and at most **20 minutes** after its last, share a pin, which sits at the first sighting and shows the count. Groups never mix trips.
+- **30 trip colors** (owner), in date order, starting again after the 30th: 10 hues in light, medium and dark shades, ordered so trips next to each other in date differ in both (agent proposal). Each pin number is white or near-black, whichever reads better (at least 4.5:1). Tapping a pin names the trip, so color is never the only cue.
+- **Locations on trip detail** (revisits D-004): each sighting row shows "Lat 20.79123, Long -156.51234", decimal degrees to 5 places, read-only, for entering sightings on Happywhale. The edit sheet still shows no location, and locations still can't be edited. No **Copy** button. The tour operator isn't shown: there is only one.
+**Rationale:** Owner, 2026-12-20: "Yes for all unanswered: 5. Let's make it 30 colors. These users will take at least 20 trips and it would be great if it was still distinguishable. With that the approach is approved."
+**Affects:** FR-21, FR-23, FR-24, FR-36 – FR-38 (new), NFR-1, NFR-5, NFR-6, REQUIREMENTS.md overview, CLAUDE.md, `web/vendor/leaflet/`, `web/js/config/map.js`, `web/js/screens/map.js`, `web/js/screens/review.js`, `web/js/trips.js`, `web/js/app.js`, `web/sw.js`, specs/008-map-view.md
+
+---
+
 ## D-009 — Trip notes, a star, and Starred only (spec 007) (2026-12-20)
 **Resolves:** — (owner request from user feedback)
 **Decision:**

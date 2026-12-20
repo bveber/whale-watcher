@@ -2,7 +2,7 @@
 
 Status: v0.2 (platform changed to mobile web app, D-002)
 Owner: Project owner (human)
-Last updated: 2026-12-20 (spec 007)
+Last updated: 2026-12-20 (spec 008)
 
 Requirement IDs are stable. Do not renumber; deprecate with a strikethrough note and add new IDs at the end of each section.
 
@@ -23,7 +23,7 @@ Primary usage context: outdoors, on a moving boat, bright sunlight, potentially 
 - Export (CSV/share) — candidate for v2
 - Tablet / desktop-optimized layouts, Apple Watch, and native app-store builds (the native iOS scaffold was dropped, see D-002 and D-005)
 
-GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each event with a coordinate at the moment it's logged — it does not include continuous route tracking/breadcrumbs, a map view, or geofencing.
+GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each event with a coordinate at the moment it's logged — it does not include continuous route tracking/breadcrumbs or geofencing. Review shows the saved locations on a map (FR-36) and on trip detail (FR-38).
 
 ---
 
@@ -68,13 +68,16 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 
 ### 2.5 Review
 
-- **FR-21** — The **Review** screen lists all trips as **cards**, filtered by **year**, with a control to change the selected year. Default: current year. A **Starred only** toggle shows only the year's starred trips (FR-35). It stays on when changing year or coming back from a trip, and is off whenever Review opens from Home (D-009).
+- **FR-21** — The **Review** screen lists all trips as **cards**, filtered by **year**, with a control to change the selected year. Default: current year. A **Starred only** toggle shows only the year's starred trips (FR-35). It stays on when changing year or coming back from a trip, and is off whenever Review opens from Home (D-009). A **Show on map** button maps the trips the list shows (FR-36).
 - **FR-22** — Each trip card shows at minimum: boat name, date, start time, and a summary (e.g., event count). v1 cards show boat, a ★ when starred (FR-35), date, start time, the crew when set ("Capt. Clint · Mate Bree", FR-29), the first line of the trip notes (FR-34), sighting count, and an "In progress" badge (D-004, D-006, D-009).
-- **FR-23** — Tapping a card opens a **trip detail** screen with a **table of all recorded behaviors** (events) for that trip, including behavior, time, and note (if any).
-- **FR-24** — From trip detail, the user can invoke **Continue trip** (supports FR-19), can still edit event notes/behaviors (FR-15, FR-16), and can star the trip and edit its notes (FR-34, FR-35). Its main button is **Done** ("Back to Home"), which goes Home once changes are saved; **Continue trip** sits under it as an outlined button (D-009). An event's time and GPS location are never editable (D-003, D-004).
+- **FR-23** — Tapping a card opens a **trip detail** screen with a **table of all recorded behaviors** (events) for that trip, including behavior, time, note (if any), and location (FR-38).
+- **FR-24** — From trip detail, the user can invoke **Continue trip** (supports FR-19), can still edit event notes/behaviors (FR-15, FR-16), and can star the trip and edit its notes (FR-34, FR-35). Its main button is **Done** ("Back to Home"), which goes Home once changes are saved; **Continue trip** sits under it as an outlined button (D-009). **Show on map**, an outlined button under the sightings, maps this trip (FR-36). An event's time and GPS location are never editable (D-003, D-004).
 - **FR-28** — From trip detail, the user can **delete a trip** (two-tap confirm). The trip and its events are soft-deleted, and the deletion can be **undone** from the trip list until the user opens another screen (D-004).
 - **FR-34** — Each trip can have optional **Trip notes**, up to 1,000 characters, describing the whole trip. They are entered on the Trip ended panel (FR-17) or on trip detail, and save automatically (D-009).
 - **FR-35** — Each trip can be **starred** with one tap (**☆ Star this trip** / **★ Starred**), to mark trips worth reviewing, on the Trip ended panel or on trip detail. Tapping again removes the star (D-009).
+- **FR-36** — **Show on map** opens a map of sightings: on the trip list, of the trips it shows (the year, or its starred trips); on trip detail, of that trip. It appears only when a sighting has a location. Tapping a pin opens a panel with the trip, its date and times, what was seen, and **Open trip**. **‹ Back** returns to where the map was opened (D-010).
+- **FR-37** — Map pins group sightings: the same trip, within 250 m of the group's first sighting, and at most 20 minutes after its last. A pin shows how many sightings it holds. Each trip's pins share one of 30 colors, in date order (D-010).
+- **FR-38** — Each sighting on trip detail shows its location, read-only, as "Lat 20.79123, Long -156.51234" (decimal degrees, 5 places), for entering sightings on Happywhale. The sighting edit sheet shows no location (D-004, D-010).
 
 ### 2.6 Data lifecycle
 
@@ -92,12 +95,12 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 
 ## 3. Non-functional requirements
 
-- **NFR-1 (Offline-first)** — Every feature above must work with no network connectivity once the app has been loaded at least once (app shell cached by a service worker). No feature may block on a network call.
+- **NFR-1 (Offline-first)** — Every feature above must work with no network connectivity once the app has been loaded at least once (app shell cached by a service worker). No feature may block on a network call. The one exception is the map's pictures (FR-36): without signal, the map shows its pins on a plain background and says it needs signal (D-010).
 - **NFR-2 (Speed of capture)** — From app-in-foreground on the logging screen, recording a behavior takes exactly one tap and reflects in the event list in under 500 ms.
 - **NFR-3 (Outdoor usability)** — Behavior buttons must be large touch targets (≥ 44 CSS px, ideally larger) and legible in bright sunlight; respect the user's browser/OS text size where feasible. The logging screen uses larger buttons and text than the rest of the app (D-006).
 - **NFR-4 (Data safety)** — Writes are committed immediately on each event; no batching that could lose events on crash. At most one trip is in progress on each phone (D-004, D-008).
-- **NFR-5 (Platform)** — Mobile web app (PWA) for phone browsers: iOS Safari 16.4+ and current Android Chrome, portrait-oriented layout for v1, installable to the Home Screen, served over HTTPS. Plain HTML/CSS/JavaScript with no build step unless a decision in DECISIONS.md says otherwise (see D-002, which supersedes D-001).
-- **NFR-6 (Privacy)** — No analytics or tracking. Trip and event data, including coordinates, leaves the device only for a signed-in phone, only to the project's Firebase database over HTTPS, and is readable only by phones signed in to the shared logbook (and the owner as the Firebase project's administrator). The host (GitHub Pages) serves only static app files; no trip/event data is ever sent to it. PR previews and development copies save to separate test areas (spec 003).
+- **NFR-5 (Platform)** — Mobile web app (PWA) for phone browsers: iOS Safari 16.4+ and current Android Chrome, portrait-oriented layout for v1, installable to the Home Screen, served over HTTPS. Plain HTML/CSS/JavaScript with no build step unless a decision in DECISIONS.md says otherwise (see D-002, which supersedes D-001). One library is copied into the app unchanged: Leaflet, for the map (D-010).
+- **NFR-6 (Privacy)** — No analytics or tracking. Trip and event data, including coordinates, leaves the device only for a signed-in phone, only to the project's Firebase database over HTTPS, and is readable only by phones signed in to the shared logbook (and the owner as the Firebase project's administrator). The host (GitHub Pages) serves only static app files; no trip/event data is ever sent to it. PR previews and development copies save to separate test areas (spec 003). While a map is open, its pictures are downloaded from OpenStreetMap, which can tell roughly which area is on screen; no trips, sightings or notes are sent there (D-010).
 
 ---
 

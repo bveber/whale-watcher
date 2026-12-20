@@ -5,7 +5,7 @@ description: How Whale Watch Log's code is built and tested. A framework-free PW
 
 # Whale Watch Log: code conventions
 
-The app is a static PWA in `web/`, with **no framework, no build step and no runtime dependencies** (D-002). `npm install` brings in test tools only.
+The app is a static PWA in `web/`, with **no framework and no build step** (D-002). `npm install` brings in test tools only. The one runtime library, Leaflet for the map, is copied unchanged into `web/vendor/leaflet/` and loaded only by the map screen (D-010). Never edit those files; DEV_SETUP §2 says how to update them.
 
 ## Architecture
 | Piece | Where | Use it like this |
@@ -20,7 +20,7 @@ The app is a static PWA in `web/`, with **no framework, no build step and no run
 | Cloud backup | `cloud/sync.js`, `cloud/firestore.js`, `cloud/auth.js` | Plain `fetch` to Firebase (spec 003). Never awaited by a screen that logs or edits. Tests use `tests/helpers/fake-firebase.mjs`. |
 | Offline | `sw.js` | Every file under `web/` must be in `PRECACHE_URLS`. Bump `CACHE_VERSION` whenever that list changes. |
 
-Screens live in `web/js/screens/`: home, setup, logging and review. A screen's cleanup must undo what it started: GPS, wake lock, open sheets (`closeSheets()`) and armed two-tap buttons.
+Screens live in `web/js/screens/`: home, setup, logging, review, map and backup. A screen's cleanup must undo what it started: GPS, wake lock, open sheets (`closeSheets()`) and armed two-tap buttons.
 
 ## Data rules
 - **Soft deletes only.** Set `deletedAt` and `updatedAt`, and filter deleted records out of every list.
@@ -41,7 +41,8 @@ The main user finds complicated tech hard: the `simple-ux` skill has the full UX
 - `npm run test:e2e` uses Playwright: `e2e/*.spec.mjs`, iPhone 13 size, timezone `Pacific/Honolulu`, locale `en-US`, GPS faked over Maui, service workers blocked.
   - Locally it drives **installed Chrome**, because WebKit isn't supported on this macOS. **CI runs real WebKit and Chromium.** Don't claim Safari was tested locally.
   - Use roles and labels for locators (`getByRole("button", { name: "Delete trip" })`), and CSS classes only for layout pieces.
-  - `page.clock.setFixedTime(...)` lets you log trips "in 2025". But the faked GPS reading keeps real time, so under a fake clock it looks stale and **no location is saved**. Test locations in a test without the fake clock.
+  - `page.clock.setFixedTime(...)` lets you log trips "in 2025". The faked GPS reading keeps real time, so whether a location is saved depends on the fake date: a date in the past still saves one, a date in the future saves none. Test locations without the fake clock, and test "no location" with `test.use({ permissions: [] })`.
+  - Map tests block `https://tile.openstreetmap.org/**` with `page.route`, so they never contact OpenStreetMap (`e2e/map.spec.mjs`).
   - The logging screen's "N logged" count is the reliable sign that a tap was saved.
 - A screen change isn't done until `npm run check` passes.
 

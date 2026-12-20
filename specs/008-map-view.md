@@ -105,6 +105,19 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - **Cloud backup (spec 003):** nothing new to sync. Sightings from another phone show on the map once they've downloaded.
 - **iOS Safari:** test pinch-zoom, the enlarged zoom buttons, and that the map doesn't scroll the page behind it. The phone's own text size doesn't change map labels, but pin numbers are set large to start with.
 
+### Implementation notes (found while building)
+- **Leaflet 1.9.4**, the current stable release (2.0 is still in beta). It came from the npm package, checked against npm's published checksum. It makes no network calls of its own, and it's copied unchanged. `.editorconfig` tells editors to leave `web/vendor/` alone.
+- **A trip's color depends on the map.** Colors go in date order among the trips on that map, so one trip can have a different color on the year map, the **Starred only** map, and its own map (which always uses the first color). Tapping a pin always names the trip.
+- **The pin panel's times** read "10:12 AM – 10:31 AM", or just "10:12 AM" when every sighting in the pin is in the same minute.
+- **Credit line:** only "© OpenStreetMap" shows. Leaflet's own "Leaflet" link is turned off to keep the map uncluttered; its license is in `web/vendor/leaflet/LICENSE`.
+- **Pins are 48 px** with a white ring and a dark edge, so light and dark colors both show on sea and land.
+- **Large text:** a location wraps only after its comma ("Lat 20.79000," then "Long -156.51000"), never inside a number.
+- **Rare cases:** a map with nothing to show (an old link) says "No sightings with a location." If the map library can't load, the screen says "Couldn't open the map. Please go back and try again."
+- **Back:** the history marker that lets trip detail's **‹ Back** return to the list now also covers the map (`FROM_REVIEW`).
+- **Tests:** a smoke test now checks that every file under `web/vendor/` is precached. The `web-app-conventions` skill was wrong about the fake clock: a fake date in the past still saves a location. It now says so, and the "no location" test turns location permission off instead. CLAUDE.md and that skill now mention Leaflet.
+- **Offline cache:** `config/map.js`, `screens/map.js` and the 3 Leaflet files are precached under one bump, `v6` → `v7`.
+- **Checked against `simple-ux`:** screenshots of the trip list, trip detail, both maps and the pin panel, in light and dark mode, as a Safari tab (390×664) and the Home Screen app (390×800), and at 125% text. Map screenshots used real OpenStreetMap pictures of the test area off Maui. The e2e tests block them.
+
 ### Testing approach
 - **Unit (`npm test`):** `distanceMeters` against a known distance; `groupSightings` for one spot (1 pin), a spot left and come back to 30 minutes later (2 pins), a slow drift past 250 m (2 pins), a gap of exactly 20 minutes, sightings without a location skipped; `mapPins` never mixes trips, skips deleted ones, colors start again after 30 trips; config: 30 trip colors, no duplicates, each with readable number contrast; `behaviorSummary` with repeats and a retired behavior; `formatCoords` rounding, negative numbers and a missing location.
 - **E2E (`npm run test:e2e`):** tile requests are blocked in tests, so nothing goes to OpenStreetMap and the "needs signal" line is tested. The flows:
@@ -125,7 +138,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] Map screen: routes, pins, pin panel, zoom buttons, credit, "needs signal" line (FR-36, FR-37)
 - [x] **Show on map** on the trip list (following **Starred only**) and on trip detail (FR-21, FR-24, FR-36, Q3, Q9)
 - [x] E2E flows and screenshots (see Testing approach), with tile requests blocked
-- [ ] Docs: `DECISIONS.md` (D-010: Leaflet, OpenStreetMap, grouping numbers, 30 trip colors, locations on trip detail, which revisits D-004's "no coordinates"); `REQUIREMENTS.md` (overview's "no map view", FR-21, FR-23, FR-24, new FR-36 – FR-38, NFR-1 note on map pictures, NFR-6); `DEV_SETUP.md` (where Leaflet lives and how to update it, e2e list, phone checklist); `OPEN_QUESTIONS.md` (nothing open expected)
+- [x] Docs: `DECISIONS.md` (D-010: Leaflet, OpenStreetMap, grouping numbers, 30 trip colors, locations on trip detail, which revisits D-004's "no coordinates"); `REQUIREMENTS.md` (overview's "no map view", FR-21, FR-23, FR-24, new FR-36 – FR-38, NFR-1 note on map pictures, NFR-6); `DEV_SETUP.md` (where Leaflet lives and how to update it, e2e list, phone checklist); `OPEN_QUESTIONS.md` (nothing open expected)
 - [ ] Manual real-phone check on the PR preview (owner)
 - [ ] Raise PR referencing this spec and its FR IDs
 
