@@ -19,6 +19,8 @@
   --tone-on-dark: #ffffff;
   --tone-gold: #f5b700; /* starred trips (spec 007) */
   --tone-on-gold: #1a1200;
+  --pin-ring: #ffffff; /* map pins: the same in light and dark mode, since the map pictures don't change */
+  --pin-edge: #0f1b24;
   --tone-gold-text: #8a5a00; /* the ★ on a card: gold dark enough to read on the card */
   --tap-min: 44px; /* NFR-3 minimum; real controls are larger */
   --radius: 0.75rem;
@@ -713,9 +715,9 @@ button {
   justify-content: center;
   width: 100%;
   height: 100%;
-  border: 3px solid #ffffff;
+  border: 3px solid var(--pin-ring);
   border-radius: 50%;
-  box-shadow: 0 0 0 2px #0f1b24, 0 2px 6px rgb(0 0 0 / 40%);
+  box-shadow: 0 0 0 2px var(--pin-edge), 0 2px 6px rgb(0 0 0 / 40%);
   font-size: 1.25rem;
   font-weight: 800;
   line-height: 1;

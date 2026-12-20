@@ -205,7 +205,11 @@ export async function renderTripDetail(root, { store }, tripId) {
   // Outlined and under the sightings, so Done stays the one main button (spec 008 Q3).
   const showMap = h(
     "button",
-    { type: "button", class: "btn btn--secondary", onclick: () => navigate(`/trips/${trip.id}/map`, { state: FROM_REVIEW }) },
+    {
+      type: "button",
+      class: "btn btn--secondary",
+      onclick: () => navigate(`/trips/${trip.id}/map`, { state: FROM_REVIEW }),
+    },
     "Show on map",
   );
 

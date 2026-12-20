@@ -48,26 +48,24 @@ function loadLeaflet() {
 
 /** `{ year, starred }` for the trip list's trips, or `{ tripId }` for one trip. */
 export async function renderMap(root, { store }, { year, starred = false, tripId }) {
-  let trips;
-  let events;
-  let title;
-  let backPath;
+  let trips, events, title, backPath;
   if (tripId) {
     const trip = await store.getTrip(tripId);
     if (!trip) {
       navigate("/review", { replace: true });
       return;
     }
-    [trips, events, title, backPath] = [[trip], await store.listEvents(tripId), tripTitle(trip), `/trips/${tripId}`];
+    trips = [trip];
+    events = await store.listEvents(tripId);
+    title = tripTitle(trip);
+    backPath = `/trips/${tripId}`;
   } else {
     const [all, allEvents] = await Promise.all([store.listTrips(), store.listAllEvents()]);
     const yearTrips = tripsForYear(all, Number(year));
-    [trips, events, title, backPath] = [
-      starred ? starredOnly(yearTrips) : yearTrips,
-      allEvents,
-      `Map · ${year}`,
-      listPath(year, starred),
-    ];
+    trips = starred ? starredOnly(yearTrips) : yearTrips;
+    events = allEvents;
+    title = `Map · ${year}`;
+    backPath = listPath(year, starred);
   }
   const pins = mapPins(trips, events, { ...GROUPING, colorCount: TRIP_COLORS.length });
 
@@ -76,7 +74,11 @@ export async function renderMap(root, { store }, { year, starred = false, tripId
     else navigate(backPath, { replace: true });
   }
 
-  const offline = h("p", { class: "screen__note map-offline", role: "status", hidden: navigator.onLine }, "The map needs signal. Your pins are still here.");
+  const offline = h(
+    "p",
+    { class: "screen__note", role: "status", hidden: navigator.onLine },
+    "The map needs signal. Your pins are still here.",
+  );
   const error = h("p", { class: "error", role: "alert", hidden: true });
   const mapEl = h("div", { class: "map", "aria-label": "Map" });
 
@@ -132,11 +134,9 @@ export async function renderMap(root, { store }, { year, starred = false, tripId
   for (const pin of pins) {
     const color = TRIP_COLORS[pin.color];
     const label = `${tripTitle(pin.trip)}, ${sightingCount(pin.events.length)}`;
-    const icon = L.divIcon({
-      className: "map-pin",
-      html: h("span", { class: "map-pin__dot", style: `background:${color.fill};color:${color.text}` }, String(pin.events.length)),
-      iconSize: [48, 48],
-    });
+    const style = `background:${color.fill};color:${color.text}`;
+    const dot = h("span", { class: "map-pin__dot", style }, String(pin.events.length));
+    const icon = L.divIcon({ className: "map-pin", html: dot, iconSize: [48, 48] });
     const marker = L.marker([pin.latitude, pin.longitude], { icon, title: label, riseOnHover: true }).addTo(map);
     marker.getElement().setAttribute("aria-label", label);
     marker.on("click", () => openPin(pin));
@@ -148,9 +148,8 @@ export async function renderMap(root, { store }, { year, starred = false, tripId
 /** The pin panel: which trip, when, what was seen, and Open trip. */
 function openPin(pin) {
   const { trip } = pin;
-  const time = formatClock(pin.first) === formatClock(pin.last)
-    ? formatClock(pin.first)
-    : `${formatClock(pin.first)} – ${formatClock(pin.last)}`;
+  const [from, to] = [formatClock(pin.first), formatClock(pin.last)];
+  const time = from === to ? from : `${from} – ${to}`;
 
   async function openTrip() {
     sheet.dialog.close();
