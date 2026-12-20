@@ -141,3 +141,68 @@ export function twoTapConfirm(button, { armedLabel, onConfirm, ms = 3000 }) {
   });
   return disarm;
 }
+
+/**
+ * Saving for screens with no Save button (simple-ux rule 14), shared by trip
+ * detail and the Trip ended sheet. `now(write)` saves at once (a tap);
+ * `later(write)` waits for a pause in typing. Writes run in order, and one
+ * still waiting is saved before another starts, or when the app is hidden.
+ * Show `status` next to "Changes save automatically." and call `stop()` when
+ * the screen or sheet closes.
+ */
+export function autoSaver({ delayMs = 300 } = {}) {
+  const status = h("span", { class: "sheet__status", role: "status" });
+  let saving = Promise.resolve();
+  let pending = null;
+  let timer = null;
+
+  function run(write) {
+    status.textContent = "Saving…";
+    status.dataset.state = "saving";
+    saving = saving.then(write).then(
+      () => {
+        status.textContent = "Saved ✓";
+        status.dataset.state = "saved";
+      },
+      (err) => {
+        console.error(err);
+        status.textContent = "Couldn't save";
+        status.dataset.state = "error";
+      },
+    );
+    return saving;
+  }
+
+  function flush() {
+    clearTimeout(timer);
+    timer = null;
+    const write = pending;
+    pending = null;
+    return write ? run(write) : saving;
+  }
+
+  const onHide = () => {
+    if (document.visibilityState === "hidden") flush();
+  };
+  document.addEventListener("visibilitychange", onHide);
+
+  return {
+    status,
+    now(write) {
+      flush();
+      return run(write);
+    },
+    later(write) {
+      if (pending && pending !== write) flush();
+      clearTimeout(timer);
+      pending = write;
+      status.textContent = "";
+      timer = setTimeout(flush, delayMs);
+    },
+    flush,
+    stop() {
+      document.removeEventListener("visibilitychange", onHide);
+      return flush();
+    },
+  };
+}

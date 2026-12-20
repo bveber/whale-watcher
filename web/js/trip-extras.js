@@ -1,0 +1,46 @@
+// The star button and the Trip notes box (FR-34, FR-35, spec 007), shared by
+// the Trip ended sheet and trip detail. Both save through the caller's
+// autoSaver: the star at once, the notes after a pause in typing.
+
+import { h } from "./dom.js";
+import { TRIP_NOTES_MAX } from "./trips.js";
+import { field } from "./ui.js";
+
+/** A toggle button labelled by its state as well as its color (simple-ux rule 10). */
+export function starToggle({ on, offLabel, onLabel, onToggle }) {
+  const button = h("button", { type: "button", class: "btn btn--secondary btn--star" });
+  const show = () => {
+    button.textContent = on ? onLabel : offLabel;
+    button.setAttribute("aria-pressed", String(on));
+    button.classList.toggle("is-on", on);
+  };
+  button.addEventListener("click", () => {
+    on = !on;
+    show();
+    onToggle(on);
+  });
+  show();
+  return button;
+}
+
+export function tripExtras({ trip, saver, store }) {
+  const star = starToggle({
+    on: Boolean(trip.starred),
+    offLabel: "☆ Star this trip",
+    onLabel: "★ Starred",
+    onToggle: (starred) => saver.now(() => store.updateTripExtras(trip.id, { starred })),
+  });
+
+  const notes = h("textarea", {
+    id: "trip-notes",
+    rows: 3,
+    maxlength: String(TRIP_NOTES_MAX),
+    placeholder: "e.g. Calm sea, lots of breaches",
+  });
+  notes.value = trip.notes ?? "";
+  const saveNotes = () => store.updateTripExtras(trip.id, { notes: notes.value });
+  notes.addEventListener("input", () => saver.later(saveNotes));
+  notes.addEventListener("blur", () => saver.flush());
+
+  return { el: h("div", { class: "trip-extras" }, star, field("Trip notes (optional)", notes)) };
+}

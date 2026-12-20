@@ -79,7 +79,7 @@ test("the crew shows on the trip card and can be changed on trip detail (FR-22, 
   await page.getByLabel("Captain (optional)").selectOption("Mark");
   await page.getByLabel("Mate (optional)").selectOption("Bree");
   await expect(page.getByLabel("Mate's name")).toBeHidden();
-  await expect(page.getByRole("region", { name: "Crew" }).getByRole("status")).toHaveText("Saved ✓");
+  await expect(page.getByRole("region", { name: "About this trip" }).getByRole("status")).toHaveText("Saved ✓");
 
   await page.reload();
   await expect(page.getByLabel("Captain (optional)")).toHaveValue("Mark");

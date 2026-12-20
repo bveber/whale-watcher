@@ -108,12 +108,12 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 ## 4. Task list
 
 - [x] `buildTrip` fields, `tripNotes`, `notesPreview`, `Store.updateTripExtras` + unit tests (FR-34, FR-35)
-- [ ] Shared `autoSaver` helper in `ui.js`; crew section on trip detail moved onto it (no visible change)
-- [ ] `trip-extras.js`: star button and notes box; on trip detail (FR-23, FR-24)
+- [x] Shared `autoSaver` helper in `ui.js`; crew section on trip detail moved onto it (no visible change)
+- [x] `trip-extras.js`: star button and notes box; on trip detail (FR-23, FR-24)
 - [ ] **Trip ended** sheet on Home after **End trip** (FR-17, FR-18)
 - [ ] ★ and notes line on trip cards (FR-22)
 - [ ] **Starred only** filter on the trip list, `starredOnly` + unit tests (FR-21, Q8)
-- [ ] Precache list and cache version bump
+- [x] Precache list and cache version bump
 - [ ] E2E flows and screenshots (see Testing approach)
 - [ ] Docs: `DECISIONS.md` (D-009); `REQUIREMENTS.md` (FR-17, FR-21 – FR-24, new FR-34 and FR-35, §4 data model)
 - [ ] Manual real-phone check on the PR preview (owner)
