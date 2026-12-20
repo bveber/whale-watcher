@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Awaiting Approval (revision 2: one shared logbook, one password) |
+| **Status** | In Progress (revision 2) |
 | **Type** | Feature |
 | **Branch** | `003-remote-sync-claude` |
 | **Requirements touched** | FR-2, FR-25 (also saved online), NFR-1, NFR-2 (unchanged, must still hold), NFR-4 (one trip in progress *per phone*), NFR-6 (amended), overview "Out of scope" (accounts, sharing); new FR-30 – FR-33; REQUIREMENTS.md §4 data model |
@@ -58,9 +58,9 @@ After this ships:
 | 13 | **No new library (D-002).** Google offers a Firebase code library for websites. | **Don't use it.** The app talks to Firebase with plain web requests, in about 300 lines of our own code. That keeps the app free of outside code and keeps it small. *Alternative (not chosen):* copy Google's library into the app. Less of our own code, but about 300 KB more to download, and it needs a D-002 decision. |  Approved as proposed (2026-12-19). |
 | 14 | **Test tools** | **No new tools.** Automated tests use a pretend Firebase inside the tests. Google's Firebase emulator would need Java and another install, so it isn't used. The one thing the tests can't check, that an account other than the logbook's can't read trips, you check once in the Firebase website's **Rules Playground**. The steps go in DEV_SETUP. |  Approved as proposed (2026-12-19). |
 | 15 | **Spec number** | Keep **003**, replacing the old draft, because D-003 and REQUIREMENTS.md already point to "spec 003" for this. |  Approved as proposed (2026-12-19). |
-| 16 | **Revision 2: two people logging at the same time.** Today only one trip is ever in progress (D-004). With one logbook, starting a trip on your phone would end hers in the middle of logging. | **One trip in progress on each phone.** Home's **Start trip** question ("A trip is in progress") and **Resume trip** only look at this phone's own trip. Starting or continuing a trip ends only this phone's other trip. | |
-| 17 | **Revision 2: someone else's trip in progress.** What does her phone show for a trip you are logging right now? | It shows in **Review** with its **In progress** label, as today. Its button is **Continue trip**, not **Resume logging**. Tapping it moves the trip to this phone, asking first if this phone has its own trip going, as today. This also rescues a trip left running on a lost phone. | |
-| 18 | **Revision 2: show who logged a trip?** | **No.** **Captain** and **Mate** already show on each trip, so nothing new is added to the screens. | |
+| 16 | **Revision 2: two people logging at the same time.** Today only one trip is ever in progress (D-004). With one logbook, starting a trip on your phone would end hers in the middle of logging. | **One trip in progress on each phone.** Home's **Start trip** question ("A trip is in progress") and **Resume trip** only look at this phone's own trip. Starting or continuing a trip ends only this phone's other trip. | **Owner, 2026-12-20: correct.** |
+| 17 | **Revision 2: someone else's trip in progress.** What does her phone show for a trip you are logging right now? | It shows in **Review** with its **In progress** label, as today. Its button is **Continue trip**, not **Resume logging**. Tapping it moves the trip to this phone, asking first if this phone has its own trip going, as today. This also rescues a trip left running on a lost phone. | **Owner, 2026-12-20: correct.** |
+| 18 | **Revision 2: show who logged a trip?** | **No.** **Captain** and **Mate** already show on each trip, so nothing new is added to the screens. | **Owner, 2026-12-20: correct.** |
 
 **Overlaps:** `OPEN_QUESTIONS.md` is empty. D-003 settled OQ-10 (Safari clearing storage) with the **Add to Home Screen** banner and a request for persistent storage. Both stay. Backup adds a way to recover. Changes made while offline can still be lost if the phone is wiped before it gets signal. D-004 ("one trip in progress") is amended by Q16.
 
@@ -177,7 +177,7 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 ## 4. Task list
 
 - [x] Write the Firebase setup steps in `DEV_SETUP.md` and `firebase/firestore.rules`
-- [ ] Owner: set up Firebase and send the logbook account's User UID (project ID and web API key received)
+- [x] Owner: set up Firebase and send the logbook account's User UID
 - [x] Database version 2: `outbox` and `meta` stores; every write queues in the same transaction (FR-31, NFR-4) + unit tests
 - [x] Firebase sign-in, token refresh and Firestore requests over plain `fetch` + unit tests
 - [x] Backup engine: upload, download, merge, retry and when it runs (FR-31, FR-32) + unit tests
@@ -194,4 +194,4 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 ## 5. Approval
 
 - Owner approval, revision 1: ☑ (2026-12-19, "This all sounds good")
-- Owner approval, revision 2: ☐
+- Owner approval, revision 2: ☑ (2026-12-20, "Q16: correct. Q17 correct. Q18: correct")
