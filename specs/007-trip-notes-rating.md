@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Awaiting Approval (revision 2) |
+| **Status** | In Progress (revision 2) |
 | **Type** | Feature |
 | **Branch** | `007-trip-notes-rating-claude` |
 | **Requirements touched** | FR-17, FR-18 (a short "Trip ended" step after ending), FR-21 (**Starred only** filter), FR-22 (star and notes on the trip card), FR-23, FR-24 (star and notes on trip detail; revision 2: a **Done** button); new FR-34 (trip notes), FR-35 (star); REQUIREMENTS.md §4 data model |
@@ -45,10 +45,10 @@ After this ships:
 | 5 | **Trips ended without the End trip button** (**End & start new**, **End & continue**) | **No panel** for those. She is in the middle of starting or continuing another trip, so a panel would get in the way. They can be starred and noted in Review. | **Owner, 2026-12-20: no panel.** |
 | 6 | **How long can trip notes be?** | Up to **1,000 characters** (about a long paragraph), twice the limit of a sighting note. Spaces at the start and end are trimmed, and an empty box counts as no notes. | **Owner, 2026-12-20: 1,000 characters.** |
 | 7 | **The words on screen** | Panel title **Trip ended**; buttons **☆ Star this trip** / **★ Starred** and **Done**; box **Trip notes (optional)** with the example "e.g. Calm sea, lots of breaches" in light grey. Nothing new on Home itself. | **Owner, 2026-12-20: yes.** |
-| 9 | **Revision 2: what does the new button say?** | **Done**, with "Back to Home" in smaller text under it, like **Resume trip** on Home shows the trip under its name. It matches **Done** on the Trip ended panel. *Alternative:* **Back to Home** alone. | |
-| 10 | **Revision 2: where does it go?** | At the bottom of trip detail, **first** in the button group: **Done**, then **Continue trip**, then **Delete trip**. On a trip with many sightings she scrolls down to reach it, the same as **Continue trip** today. *Alternative:* right under the **Trip notes** box, where she has just been typing, above the sightings. That is closer, but splits the buttons into two places. | |
-| 11 | **Revision 2: what happens to Continue trip?** | It stays, but as an outlined button (like **Review** on Home), so **Done** is the one obvious button. On this phone's trip in progress it reads **Resume logging** as today, also outlined. Its behavior doesn't change. | |
-| 12 | **Revision 2: Done and the phone's Back gesture** | **Done** goes Home in place of trip detail, so the phone's Back from Home then returns to the trip list, not to the trip. Nothing she typed is lost: changes are saved before Home opens. | |
+| 9 | **Revision 2: what does the new button say?** | **Done**, with "Back to Home" in smaller text under it, like **Resume trip** on Home shows the trip under its name. It matches **Done** on the Trip ended panel. *Alternative:* **Back to Home** alone. | **Owner, 2026-12-20: approved as proposed.** |
+| 10 | **Revision 2: where does it go?** | At the bottom of trip detail, **first** in the button group: **Done**, then **Continue trip**, then **Delete trip**. On a trip with many sightings she scrolls down to reach it, the same as **Continue trip** today. *Alternative:* right under the **Trip notes** box, where she has just been typing, above the sightings. That is closer, but splits the buttons into two places. | **Owner, 2026-12-20: approved as proposed.** |
+| 11 | **Revision 2: what happens to Continue trip?** | It stays, but as an outlined button (like **Review** on Home), so **Done** is the one obvious button. On this phone's trip in progress it reads **Resume logging** as today, also outlined. Its behavior doesn't change. | **Owner, 2026-12-20: approved as proposed.** |
+| 12 | **Revision 2: Done and the phone's Back gesture** | **Done** goes Home in place of trip detail, so the phone's Back from Home then returns to the trip list, not to the trip. Nothing she typed is lost: changes are saved before Home opens. | **Owner, 2026-12-20: approved as proposed.** |
 | 8 | **How does Starred only work?** (owner request, 2026-12-20) | *Agent proposal:* one full-width toggle button under the title of the trip list, the same size and look as **☆ Star this trip**: **☆ Starred only** when off, gold **★ Starred only** when on. It filters the selected year: the year dropdown still works, and changing year keeps the filter on. It is part of the screen's address, so **‹ Back** from a trip returns to the filtered list, but it starts off whenever Review opens from Home. An empty result says "No starred trips in 2026" with a **Show all trips** button. The Undo bar after deleting a trip works the same with the filter on. | **Owner, 2026-12-20: wants a Starred only filter.** Details: agent proposal, shown to the owner with the approved spec. |
 
 No item in `OPEN_QUESTIONS.md` is touched (there are none open).
@@ -139,4 +139,4 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 ## 5. Approval
 
 - Owner approval: ☑ (2026-12-20, "With those changes I call the scope approved"). Q8's filter details are an agent proposal.
-- Owner approval, revision 2: ☐
+- Owner approval, revision 2: ☑ (2026-12-20, "approved")
