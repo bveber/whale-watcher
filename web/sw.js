@@ -43,6 +43,7 @@ const PRECACHE_URLS = [
   "./js/screens/backup.js",
   "./js/screens/home.js",
   "./js/screens/logging.js",
+  "./js/screens/map.js",
   "./js/screens/review.js",
   "./js/screens/setup.js",
   "./js/trip-extras.js",

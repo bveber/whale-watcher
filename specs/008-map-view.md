@@ -122,7 +122,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] Grouping and formatting helpers (`distanceMeters`, `groupSightings`, `mapPins`, `behaviorSummary`, `formatCoords`, `hasLocatedSightings`) + unit tests (FR-37, FR-38)
 - [x] Locations on trip detail rows (FR-23, FR-38)
 - [x] Copy in Leaflet and its license, `config/map.js`, precache list and cache version bump (D-010, NFR-1)
-- [ ] Map screen: routes, pins, pin panel, zoom buttons, credit, "needs signal" line (FR-36, FR-37)
+- [x] Map screen: routes, pins, pin panel, zoom buttons, credit, "needs signal" line (FR-36, FR-37)
 - [ ] **Show on map** on the trip list (following **Starred only**) and on trip detail (FR-21, FR-24, FR-36, Q3, Q9)
 - [ ] E2E flows and screenshots (see Testing approach), with tile requests blocked
 - [ ] Docs: `DECISIONS.md` (D-010: Leaflet, OpenStreetMap, grouping numbers, 30 trip colors, locations on trip detail, which revisits D-004's "no coordinates"); `REQUIREMENTS.md` (overview's "no map view", FR-21, FR-23, FR-24, new FR-36 – FR-38, NFR-1 note on map pictures, NFR-6); `DEV_SETUP.md` (where Leaflet lives and how to update it, e2e list, phone checklist); `OPEN_QUESTIONS.md` (nothing open expected)

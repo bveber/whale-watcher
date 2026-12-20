@@ -37,13 +37,13 @@ const REVIEW_ROUTE = /^#\/review(\/|$)/;
  */
 let pendingUndo = null;
 
-/** History state on a trip detail entry opened from the list, so Back returns to it. */
-const FROM_LIST = { fromReviewList: true };
+/** History state on a screen opened from the trip list or the map, so its Back returns there. */
+export const FROM_REVIEW = { fromReview: true };
 
 // ---------- Trip list ----------
 
 /** The trip list's address. Starred only is part of it, so Back from a trip keeps the filter (Q8). */
-const listPath = (year, starred) => `/review/${year}${starred ? "/starred" : ""}`;
+export const listPath = (year, starred) => `/review/${year}${starred ? "/starred" : ""}`;
 
 export async function renderReview(root, { store }, yearParam, { starred = false } = {}) {
   const now = new Date();
@@ -117,7 +117,7 @@ function tripCard(trip, count) {
   const notes = notesPreview(trip.notes);
   return h(
     "button",
-    { type: "button", class: "trip-card", onclick: () => navigate(`/trips/${trip.id}`, { state: FROM_LIST }) },
+    { type: "button", class: "trip-card", onclick: () => navigate(`/trips/${trip.id}`, { state: FROM_REVIEW }) },
     h(
       "span",
       { class: "trip-card__boat" },
@@ -164,9 +164,9 @@ export async function renderTripDetail(root, { store }, tripId) {
   // Another phone's trip in progress offers Continue trip, which moves it here (spec 003 Q17).
   const loggingHere = inProgress && onThisPhone(trip, store.phoneId);
 
-  /** Back to the list: the entry we came from if there is one, else that year's list. */
+  /** Back to the list or map we came from if there is one, else that year's list. */
   function backToList() {
-    if (history.state?.fromReviewList) history.back();
+    if (history.state?.fromReview) history.back();
     else navigate(`/review/${tripYear(trip)}`, { replace: true });
   }
 
