@@ -126,3 +126,57 @@ test("ending a trip with End & start new shows no panel (Q5)", async ({ page }) 
   await expect(heading(page)).toHaveText("Which boat?");
   await expect(panel(page)).toHaveCount(0);
 });
+
+test("Starred only shows the year's starred trips, keeps the filter on Back and across years (FR-21, Q8)", async ({ page }) => {
+  const at = (localTime) => new Date(`${localTime}-10:00`); // Pacific/Honolulu
+  await page.clock.setFixedTime(at("2025-07-01T09:00"));
+  await startTrip(page, "Kai", "9:50 AM");
+  await endTrip(page);
+  await panel(page).getByRole("button", { name: "Done" }).click();
+
+  await page.clock.setFixedTime(at("2026-12-19T09:00"));
+  await startTrip(page, "Kai", "9:50 AM");
+  await endTrip(page);
+  await panel(page).getByRole("button", { name: "☆ Star this trip" }).click();
+  await expect(panel(page).getByRole("status")).toHaveText("Saved ✓");
+  await panel(page).getByRole("button", { name: "Done" }).click();
+  await startTrip(page, "Aloha", "7:00 AM");
+  await endTrip(page);
+  await panel(page).getByRole("button", { name: "Done" }).click();
+
+  await openReview(page);
+  await expect(cards(page)).toHaveCount(2);
+  await page.getByRole("button", { name: "☆ Starred only" }).click();
+  const filter = page.getByRole("button", { name: "★ Starred only" });
+  await expect(filter).toHaveAttribute("aria-pressed", "true");
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page).locator(".trip-card__boat")).toHaveText("Kai ★");
+
+  // Back from the trip returns to the filtered list.
+  await cards(page).first().click();
+  await expect(heading(page)).toHaveText("Kai · 9:50 AM");
+  await page.getByRole("button", { name: "‹ Back" }).click();
+  await expect(filter).toBeVisible();
+  await expect(cards(page)).toHaveCount(1);
+
+  // Another year keeps the filter; a year with no starred trips offers Show all trips.
+  await page.getByRole("combobox", { name: "Year" }).selectOption("2025");
+  await expect(page.getByText("No starred trips in 2025")).toBeVisible();
+  await page.getByRole("button", { name: "Show all trips" }).click();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "☆ Starred only" })).toHaveAttribute("aria-pressed", "false");
+
+  // Back from the list still goes Home, and Review from Home starts with the filter off.
+  await page.getByRole("button", { name: "☆ Starred only" }).click();
+  await page.goBack();
+  await expect(heading(page)).toHaveText("Whale Watch Log");
+  await openReview(page);
+  await expect(page.getByRole("button", { name: "☆ Starred only" })).toBeVisible();
+  await expect(cards(page)).toHaveCount(2);
+});
+
+test("an empty year shows no Starred only button, just Log a trip", async ({ page }) => {
+  await openReview(page);
+  await expect(page.getByText(/^No trips in \d{4}$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Starred only/ })).toHaveCount(0);
+});

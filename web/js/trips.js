@@ -160,6 +160,11 @@ export function tripsForYear(trips, year) {
   return trips.filter((trip) => tripYear(trip) === year).sort(newestFirst);
 }
 
+/** Only the starred trips, for Starred only (FR-21, spec 007 Q8). Older trips have no star. */
+export function starredOnly(trips) {
+  return trips.filter((trip) => trip.starred === true);
+}
+
 /** Map of trip id -> number of sightings that aren't deleted. */
 export function countVisibleEvents(events) {
   const counts = new Map();

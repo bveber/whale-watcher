@@ -16,6 +16,7 @@ import {
   notesPreview,
   onThisPhone,
   sightingCount,
+  starredOnly,
   tripTitle,
   tripYear,
   tripsForYear,
@@ -24,7 +25,7 @@ import {
 import { autoSaver, choiceSheet, twoTapConfirm } from "../ui.js";
 import { closeSheets, openEventEditor } from "../event-editor.js";
 import { crewFields } from "../crew-fields.js";
-import { tripExtras } from "../trip-extras.js";
+import { starToggle, tripExtras } from "../trip-extras.js";
 import { logTrip } from "./home.js";
 
 const REVIEW_ROUTE = /^#\/review(\/|$)/;
@@ -40,12 +41,16 @@ const FROM_LIST = { fromReviewList: true };
 
 // ---------- Trip list ----------
 
-export async function renderReview(root, { store }, yearParam) {
+/** The trip list's address. Starred only is part of it, so Back from a trip keeps the filter (Q8). */
+const listPath = (year, starred) => `/review/${year}${starred ? "/starred" : ""}`;
+
+export async function renderReview(root, { store }, yearParam, { starred = false } = {}) {
   const now = new Date();
   const year = yearParam ? Number(yearParam) : now.getFullYear();
   const [trips, events] = await Promise.all([store.listTrips(), store.listAllEvents()]);
   const counts = countVisibleEvents(events);
-  const shown = tripsForYear(trips, year);
+  const yearTrips = tripsForYear(trips, year);
+  const shown = starred ? starredOnly(yearTrips) : yearTrips;
 
   const yearSelect = h(
     "select",
@@ -53,7 +58,22 @@ export async function renderReview(root, { store }, yearParam) {
     yearOptions(trips, now, year).map((y) => h("option", { value: String(y), selected: y === year }, String(y))),
   );
   // Replace, not push: Back from the list goes Home rather than through each year viewed.
-  yearSelect.addEventListener("change", () => navigate(`/review/${yearSelect.value}`, { replace: true }));
+  yearSelect.addEventListener("change", () => navigate(listPath(yearSelect.value, starred), { replace: true }));
+
+  // Only when there is something to filter: an empty year keeps its one Log a trip button.
+  const filter =
+    starred || yearTrips.length
+      ? h(
+          "div",
+          { class: "review__filter" },
+          starToggle({
+            on: starred,
+            offLabel: "☆ Starred only",
+            onLabel: "★ Starred only",
+            onToggle: (on) => navigate(listPath(year, on), { replace: true }),
+          }),
+        )
+      : null;
 
   const list = shown.length
     ? h(
@@ -61,12 +81,23 @@ export async function renderReview(root, { store }, yearParam) {
         { class: "trip-list", "aria-label": `Trips in ${year}` },
         shown.map((trip) => h("li", {}, tripCard(trip, counts.get(trip.id) ?? 0))),
       )
-    : h(
-        "div",
-        { class: "empty" },
-        h("p", { class: "empty__text" }, `No trips in ${year}`),
-        h("button", { type: "button", class: "btn btn--primary", onclick: () => logTrip(store) }, "Log a trip"),
-      );
+    : starred
+      ? h(
+          "div",
+          { class: "empty" },
+          h("p", { class: "empty__text" }, `No starred trips in ${year}`),
+          h(
+            "button",
+            { type: "button", class: "btn btn--primary", onclick: () => navigate(listPath(year, false), { replace: true }) },
+            "Show all trips",
+          ),
+        )
+      : h(
+          "div",
+          { class: "empty" },
+          h("p", { class: "empty__text" }, `No trips in ${year}`),
+          h("button", { type: "button", class: "btn btn--primary", onclick: () => logTrip(store) }, "Log a trip"),
+        );
 
   root.replaceChildren(
     h(
@@ -79,6 +110,7 @@ export async function renderReview(root, { store }, yearParam) {
         h("h1", { class: "screen__title" }, "Trips"),
         yearSelect,
       ),
+      filter,
       list,
       pendingUndo ? undoBar(store) : null,
     ),

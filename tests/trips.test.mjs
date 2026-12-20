@@ -18,6 +18,7 @@ import {
   onThisPhone,
   remoteWins,
   sightingCount,
+  starredOnly,
   tripNotes,
   tripYear,
   tripsForYear,
@@ -180,6 +181,15 @@ test("tripsForYear filters to one year, newest first, ties broken by creation ti
   );
   assert.deepEqual(tripsForYear(trips, 2025).map((t) => t.id), ["other-year"]);
   assert.deepEqual(tripsForYear(trips, 2023), []);
+});
+
+test("starredOnly keeps starred trips, in order; trips from before spec 007 aren't starred (Q8)", () => {
+  const a = { id: "a", starred: true };
+  const b = { id: "b", starred: false };
+  const c = { id: "c" };
+  const d = { id: "d", starred: true };
+  assert.deepEqual(starredOnly([a, b, c, d]).map((t) => t.id), ["a", "d"]);
+  assert.deepEqual(starredOnly([b, c]), []);
 });
 
 test("countVisibleEvents counts sightings per trip and skips deleted ones (FR-22)", () => {

@@ -112,7 +112,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] `trip-extras.js`: star button and notes box; on trip detail (FR-23, FR-24)
 - [x] **Trip ended** sheet on Home after **End trip** (FR-17, FR-18)
 - [x] ★ and notes line on trip cards (FR-22)
-- [ ] **Starred only** filter on the trip list, `starredOnly` + unit tests (FR-21, Q8)
+- [x] **Starred only** filter on the trip list, `starredOnly` + unit tests (FR-21, Q8)
 - [x] Precache list and cache version bump
 - [ ] E2E flows and screenshots (see Testing approach)
 - [ ] Docs: `DECISIONS.md` (D-009); `REQUIREMENTS.md` (FR-17, FR-21 – FR-24, new FR-34 and FR-35, §4 data model)

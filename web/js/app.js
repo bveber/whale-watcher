@@ -52,6 +52,7 @@ try {
       { pattern: /^\/trip\/([0-9a-f-]+)$/, render: (r, tripId) => renderLogging(r, ctx, tripId) },
       { pattern: /^\/review$/, render: (r) => renderReview(r, ctx, null) },
       { pattern: /^\/review\/(\d{4})$/, render: (r, year) => renderReview(r, ctx, year) },
+      { pattern: /^\/review\/(\d{4})\/starred$/, render: (r, year) => renderReview(r, ctx, year, { starred: true }) },
       { pattern: /^\/trips\/([0-9a-f-]+)$/, render: (r, tripId) => renderTripDetail(r, ctx, tripId) },
       { pattern: /^\/backup$/, render: (r) => renderBackup(r, ctx) },
       // A bad year or trip link lands on this year's trips rather than Home.
