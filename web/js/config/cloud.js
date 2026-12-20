@@ -1,0 +1,25 @@
+// The Firebase project that signed-in trips are saved to (spec 003). Neither
+// value is a secret: the database rules and the account passwords protect the
+// trips. Where to find them: DEV_SETUP §5.1.
+
+export const FIREBASE = {
+  apiKey: "",
+  projectId: "",
+};
+
+/** False until DEV_SETUP §5.1 is done; the Backup screen then says backup isn't set up. */
+export function cloudConfigured(config = FIREBASE) {
+  return Boolean(config.apiKey && config.projectId);
+}
+
+/**
+ * Where this copy of the app saves, as a path prefix (spec 003 Q12). Only the
+ * live app on GitHub Pages saves real trips. PR previews get one test area
+ * each, and anything else (localhost, a Wi-Fi address) shares a "dev" area,
+ * so testing never touches real trips. A custom domain would need adding here.
+ */
+export function cloudAreaFor({ hostname, pathname }) {
+  const preview = /\/pr-preview\/([^/]+)\//.exec(pathname);
+  if (preview) return `previews/${preview[1]}/`;
+  return hostname.endsWith(".github.io") ? "" : "previews/dev/";
+}
