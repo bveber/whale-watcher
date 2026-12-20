@@ -2,7 +2,7 @@
 
 Status: v0.2 (platform changed to mobile web app, D-002)
 Owner: Project owner (human)
-Last updated: 2026-12-19 (spec 003)
+Last updated: 2026-12-20 (spec 007)
 
 Requirement IDs are stable. Do not renumber; deprecate with a strikethrough note and add new IDs at the end of each section.
 
@@ -57,7 +57,7 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 - **FR-14** — The logging screen shows the trip's events as they accumulate (most recent first), displaying simple data elements per event (behavior name, time).
 - **FR-15** — For any event, the user can add or edit an **optional free-text note**.
 - **FR-16** — For any event, the user can **change its behavior type** after creation (e.g., correcting a mis-tap).
-- **FR-17** — The logging screen has an **End trip** button that finishes logging for the trip and marks it ended.
+- **FR-17** — The logging screen has an **End trip** button that finishes logging for the trip and marks it ended. Home then opens with a **Trip ended** panel for the trip's star and notes (FR-34, FR-35), closed with **Done**. Trips ended by **End & start new** or **End & continue** don't show it (D-009).
 - **FR-18** — Ending a trip requires a confirmation step (to prevent accidental endings), but the confirmation must be lightweight (single extra tap).
 - **FR-27** — When an event is created (FR-12), the app also captures the device's current geographic coordinates (latitude/longitude) via the browser Geolocation API (requires HTTPS and the user's location permission) and stores them on the event. This capture must not block or delay event creation (see NFR-2): if a location fix isn't available yet or location access is off/denied, the event is still created immediately and its coordinates are stored as null. Coordinates are never backfilled after the fact, and are never edited afterwards (D-004).
 
@@ -68,11 +68,13 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 
 ### 2.5 Review
 
-- **FR-21** — The **Review** screen lists all trips as **cards**, filtered by **year**, with a control to change the selected year. Default: current year.
-- **FR-22** — Each trip card shows at minimum: boat name, date, start time, and a summary (e.g., event count). v1 cards show boat, date, start time, the crew when set ("Capt. Clint · Mate Bree", FR-29), sighting count, and an "In progress" badge (D-004, D-006).
+- **FR-21** — The **Review** screen lists all trips as **cards**, filtered by **year**, with a control to change the selected year. Default: current year. A **Starred only** toggle shows only the year's starred trips (FR-35). It stays on when changing year or coming back from a trip, and is off whenever Review opens from Home (D-009).
+- **FR-22** — Each trip card shows at minimum: boat name, date, start time, and a summary (e.g., event count). v1 cards show boat, a ★ when starred (FR-35), date, start time, the crew when set ("Capt. Clint · Mate Bree", FR-29), the first line of the trip notes (FR-34), sighting count, and an "In progress" badge (D-004, D-006, D-009).
 - **FR-23** — Tapping a card opens a **trip detail** screen with a **table of all recorded behaviors** (events) for that trip, including behavior, time, and note (if any).
-- **FR-24** — From trip detail, the user can invoke **Continue trip** (supports FR-19), and can still edit event notes/behaviors (FR-15, FR-16). An event's time and GPS location are never editable (D-003, D-004).
+- **FR-24** — From trip detail, the user can invoke **Continue trip** (supports FR-19), can still edit event notes/behaviors (FR-15, FR-16), and can star the trip and edit its notes (FR-34, FR-35). An event's time and GPS location are never editable (D-003, D-004).
 - **FR-28** — From trip detail, the user can **delete a trip** (two-tap confirm). The trip and its events are soft-deleted, and the deletion can be **undone** from the trip list until the user opens another screen (D-004).
+- **FR-34** — Each trip can have optional **Trip notes**, up to 1,000 characters, describing the whole trip. They are entered on the Trip ended panel (FR-17) or on trip detail, and save automatically (D-009).
+- **FR-35** — Each trip can be **starred** with one tap (**☆ Star this trip** / **★ Starred**), to mark trips worth reviewing, on the Trip ended panel or on trip detail. Tapping again removes the star (D-009).
 
 ### 2.6 Data lifecycle
 
@@ -101,7 +103,7 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 
 ## 4. Data model (initial sketch — refine per-spec)
 
-- **Trip**: id (device-generated UUID), boatName, captain (nullable), mate (nullable), startTime (date+time; today's date + the scheduled slot, FR-7), createdAt, endedAt (nullable), status (inProgress / ended), phoneId (the phone that started or last continued it; missing on trips from before spec 003 revision 2, which count as every phone's), updatedAt, deletedAt (nullable; soft delete)
+- **Trip**: id (device-generated UUID), boatName, captain (nullable), mate (nullable), starred (true/false; missing on trips from before spec 007, read as false), notes (nullable, at most 1,000 characters), startTime (date+time; today's date + the scheduled slot, FR-7), createdAt, endedAt (nullable), status (inProgress / ended), phoneId (the phone that started or last continued it; missing on trips from before spec 003 revision 2, which count as every phone's), updatedAt, deletedAt (nullable; soft delete)
 - **Event**: id (device-generated UUID), tripId, behaviorType (stable key, e.g. `breach`, not the display label), timestamp (device time at tap, per FR-13), latitude (nullable), longitude (nullable), note (nullable), createdAt, updatedAt, deletedAt (nullable; soft delete, D-003)
 - **BehaviorType**: 12 entries of { key, label, tone } in `web/js/config/behaviors.js`; list order = grid position, tone = button color (FR-11). Retired keys (`blow`, `logging`, `mother_calf`) have no button, but old sightings keep showing their labels (D-006).
 

@@ -40,6 +40,7 @@ Use `PORT=3000 npm run dev` to change the port. Both commands also print a **Net
 | `web/js/screens/` | Home, trip setup, logging, Review (trip list, trip detail) and Backup screens |
 | `web/js/event-editor.js` | The sighting edit sheet, shared by logging and trip detail |
 | `web/js/crew-fields.js` | The Captain and Mate dropdowns, shared by trip setup and trip detail |
+| `web/js/trip-extras.js` | The star button and Trip notes box, and the **Trip ended** panel (spec 007) |
 | `web/js/config/cloud.js` | **The Firebase project's web API key and project ID** (§5.1), and which area each copy of the app saves to |
 | `web/js/cloud/` | Cloud backup: sign-in, Firestore requests, and the backup engine (spec 003) |
 | `firebase/firestore.rules` | Who may read and write saved trips; pasted into Firebase (§5.1) |
@@ -74,6 +75,7 @@ npm run check      # = npm test + npm run test:e2e
   - the "trip already in progress" sheet;
   - logging with location permission denied;
   - Review (spec 005): trips by year with counts and the In progress badge, an empty year, trip detail oldest first, editing from detail, Continue trip (including the "end the other trip?" sheet), and Delete trip with Undo. These use Playwright's fake clock to log trips "in 2025" and "in 2026".
+  - Trip notes and the star (spec 007): the **Trip ended** panel after End trip (star, notes, **Done**, the phone's Back, not shown again after a reload, not shown after **End & start new**); the ★ and notes line on cards; star and notes on trip detail, kept after a reload; **Starred only** across years and Back, with **Show all trips**.
   - Cloud backup (spec 003), with Firebase faked: the whole app works signed out and sends nothing; no backup line before setup; sign in, log with no signal, and it saves once signal returns; restore after the storage is wiped; a wrong password; sign out with changes still waiting; another phone's trip in progress shows **Continue trip**, which moves it to this phone.
 - Locally, Playwright drives your **installed Google Chrome** with iPhone emulation, because current Playwright doesn't support its own WebKit build on older macOS such as macOS 12. **GitHub CI runs the same tests in real WebKit (Safari's engine) and Chromium** on every PR (`.github/workflows/ci.yml`).
 - If a test fails, `npx playwright show-trace test-results/<test>/trace.zip` replays it step by step with screenshots. In CI, the traces are uploaded as the `playwright-traces` artifact.
@@ -122,8 +124,9 @@ https://<github-user>.github.io/whale-watcher/pr-preview/pr-<N>/
 - [ ] Swipe the app closed and reopen it: Home shows **Resume trip**, and all events are intact.
 - [ ] Turn on airplane mode and reopen the app: it still loads, and logging still works (no 📍 is expected after the GPS fix goes stale).
 - [ ] Log a trip → Other: type a boat name, check the time wheel, start the trip.
-- [ ] End trip takes exactly one extra tap, then returns Home with no Resume button.
+- [ ] End trip takes exactly one extra tap. The **Trip ended** panel opens over Home: tap **☆ Star this trip**, type a trip note with the phone keyboard (the keyboard mustn't hide **Done**), then tap **Done**. Home has no Resume button.
 - [ ] Review: the trip appears for this year with the right number of sightings and the crew. Open it, change the captain, edit a note, then Continue trip and log one more sighting.
+- [ ] Review: the starred trip shows ★ and the first line of its notes. Tap **☆ Starred only**: only starred trips show. Open one and go back: the filter is still on.
 - [ ] Delete a test trip (two taps), then tap **Undo**: it comes back with its sightings.
 - [ ] **Backup** (once Firebase is set up, §5): inside the Home Screen app, tap **Back up trips**, type the logbook password and tap **Sign in**. Home shows "✓ Trips saved online".
 - [ ] In airplane mode, log a trip: Home says "Trips will save online when there's signal". Turn signal back on and reopen the app: it turns to "✓ Trips saved online", and the trip shows on the Firebase website under `previews → pr-<N>`.

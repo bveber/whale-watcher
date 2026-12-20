@@ -730,6 +730,10 @@ button {
   margin: 0 0 1rem;
 }
 
+.form > .sheet__message {
+  margin: 0; /* the form's gap spaces it */
+}
+
 .sheet__actions {
   display: flex;
   flex-direction: column;

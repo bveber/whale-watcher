@@ -86,6 +86,15 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - **Sighting time and GPS** are untouched (D-004).
 - **Tap count** for the main path: **End trip** → **Tap again to end** → **Done** (one more than today). Starring adds one tap, notes need typing.
 
+### Implementation notes (found while building)
+- **Shared code:** the star button is one `starToggle` in `trip-extras.js`, used for **☆ Star this trip** and for **☆ Starred only**. The Trip ended sheet (`openTripEnded`) lives there too. `autoSaver` in `ui.js` now runs the crew fields as well; the sighting edit sheet keeps its own.
+- **Trip detail's section** is now labelled "About this trip" (it was "Crew") for screen readers, since it holds the crew, the star and the notes. One crew e2e test changed for that.
+- **Trip detail is longer:** with the star and the notes box under the crew, the sightings list starts below the first screen on an iPhone in a Safari tab, so it needs a scroll. Nothing was removed to make room.
+- **An empty year** shows no **Starred only** button, so its only button stays **Log a trip**.
+- **The ★ on a card** is a darker gold in light mode, so it is readable on the light card; the gold button keeps dark text in both modes.
+- **Offline cache:** `trip-extras.js` is precached, `v5` → `v6`.
+- **Checked against `simple-ux`:** screenshots of the panel, the trip list (filter off and on) and trip detail, in light and dark mode, as a Safari tab (390×664) and the Home Screen app (390×800), and at 125% text. Nothing is cut off; every new button is a full-width 56 px button with a text label.
+
 ### Testing approach
 - **Unit (`npm test`):**
   - `tripNotes`: trimming, blank to `null`, the 1,000 cap; `notesPreview`: first line only;
@@ -114,8 +123,8 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] ★ and notes line on trip cards (FR-22)
 - [x] **Starred only** filter on the trip list, `starredOnly` + unit tests (FR-21, Q8)
 - [x] Precache list and cache version bump
-- [ ] E2E flows and screenshots (see Testing approach)
-- [ ] Docs: `DECISIONS.md` (D-009); `REQUIREMENTS.md` (FR-17, FR-21 – FR-24, new FR-34 and FR-35, §4 data model)
+- [x] E2E flows and screenshots (see Testing approach)
+- [x] Docs: `DECISIONS.md` (D-009); `REQUIREMENTS.md` (FR-17, FR-21 – FR-24, new FR-34 and FR-35, §4 data model); `DEV_SETUP.md` (file table, e2e list, phone checklist)
 - [ ] Manual real-phone check on the PR preview (owner)
 - [ ] Raise PR referencing this spec and its FR IDs
 

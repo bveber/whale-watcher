@@ -14,6 +14,20 @@ Format:
 
 ---
 
+## D-009 — Trip notes, a star, and Starred only (spec 007) (2026-12-20)
+**Resolves:** — (owner request from user feedback)
+**Decision:**
+- **One star per trip, on or off** (Q1). *Not chosen:* a 1–5 rating.
+- **Trip notes**, optional, up to **1,000 characters** (Q6).
+- After **End trip**, Home opens with a **Trip ended** panel: **☆ Star this trip**, **Trip notes (optional)** and **Done** (Q2). The trip is already ended and saved, so **Done** right away skips both. **End & start new** and **End & continue** don't show it (Q5).
+- Both can be changed any time on trip detail, under the crew, and save automatically.
+- Trip cards show the ★ and the first line of the notes, as well as the time, crew and sighting count (Q3). Starred trips don't move to the top (Q4).
+- **Starred only** (owner request): a toggle under the trip list's title filters the selected year. It stays on when changing year and coming back from a trip, and starts off whenever Review opens from Home. A year with none says "No starred trips in YYYY" and offers **Show all trips** (Q8, agent proposal approved with the spec).
+**Rationale:** Owner, 2026-12-20: "I would like to put a starred only filter in the review page", and answers 1–7 on spec 007, "With those changes I call the scope approved". One star is a single easy choice for the main user, and serves the goal of finding trips worth reviewing.
+**Affects:** FR-17, FR-21 – FR-24, FR-34 and FR-35 (new), REQUIREMENTS.md §4, `web/js/trip-extras.js`, `web/js/screens/home.js`, `web/js/screens/logging.js`, `web/js/screens/review.js`, `web/js/db.js`, `web/js/trips.js`, specs/007-trip-notes-rating.md
+
+---
+
 ## D-008 — One shared logbook, one password, one trip in progress per phone (spec 003 revision 2) (2026-12-20)
 **Resolves:** — (owner request during Firebase setup; amends D-004 and D-007)
 **Decision:**
