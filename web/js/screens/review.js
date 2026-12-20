@@ -1,6 +1,7 @@
 // Review (spec 005, FR-19 – FR-24): trip list by year, trip detail, editing a
 // sighting, Continue / Resume, and Delete trip with Undo. Spec 006 adds the
-// captain and mate (FR-29).
+// captain and mate (FR-29), spec 007 the star and trip notes (FR-34, FR-35)
+// and Starred only (FR-21).
 
 import { h } from "../dom.js";
 import { navigate } from "../router.js";
@@ -12,16 +13,19 @@ import {
   formatClock,
   formatClockSeconds,
   formatTripDate,
+  notesPreview,
   onThisPhone,
   sightingCount,
+  starredOnly,
   tripTitle,
   tripYear,
   tripsForYear,
   yearOptions,
 } from "../trips.js";
-import { choiceSheet, twoTapConfirm } from "../ui.js";
+import { autoSaver, choiceSheet, twoTapConfirm } from "../ui.js";
 import { closeSheets, openEventEditor } from "../event-editor.js";
 import { crewFields } from "../crew-fields.js";
+import { starToggle, tripExtras } from "../trip-extras.js";
 import { logTrip } from "./home.js";
 
 const REVIEW_ROUTE = /^#\/review(\/|$)/;
@@ -35,17 +39,18 @@ let pendingUndo = null;
 /** History state on a trip detail entry opened from the list, so Back returns to it. */
 const FROM_LIST = { fromReviewList: true };
 
-/** Crew changes save this long after the last keystroke, like sighting notes. */
-const CREW_SAVE_DELAY_MS = 300;
-
 // ---------- Trip list ----------
 
-export async function renderReview(root, { store }, yearParam) {
+/** The trip list's address. Starred only is part of it, so Back from a trip keeps the filter (Q8). */
+const listPath = (year, starred) => `/review/${year}${starred ? "/starred" : ""}`;
+
+export async function renderReview(root, { store }, yearParam, { starred = false } = {}) {
   const now = new Date();
   const year = yearParam ? Number(yearParam) : now.getFullYear();
   const [trips, events] = await Promise.all([store.listTrips(), store.listAllEvents()]);
   const counts = countVisibleEvents(events);
-  const shown = tripsForYear(trips, year);
+  const yearTrips = tripsForYear(trips, year);
+  const shown = starred ? starredOnly(yearTrips) : yearTrips;
 
   const yearSelect = h(
     "select",
@@ -53,7 +58,14 @@ export async function renderReview(root, { store }, yearParam) {
     yearOptions(trips, now, year).map((y) => h("option", { value: String(y), selected: y === year }, String(y))),
   );
   // Replace, not push: Back from the list goes Home rather than through each year viewed.
-  yearSelect.addEventListener("change", () => navigate(`/review/${yearSelect.value}`, { replace: true }));
+  yearSelect.addEventListener("change", () => navigate(listPath(yearSelect.value, starred), { replace: true }));
+
+  const showList = (onlyStarred) => navigate(listPath(year, onlyStarred), { replace: true });
+  // Only when there is something to filter: an empty year keeps its one Log a trip button.
+  const filter =
+    starred || yearTrips.length
+      ? starToggle({ on: starred, offLabel: "☆ Starred only", onLabel: "★ Starred only", onToggle: showList })
+      : null;
 
   const list = shown.length
     ? h(
@@ -61,12 +73,19 @@ export async function renderReview(root, { store }, yearParam) {
         { class: "trip-list", "aria-label": `Trips in ${year}` },
         shown.map((trip) => h("li", {}, tripCard(trip, counts.get(trip.id) ?? 0))),
       )
-    : h(
-        "div",
-        { class: "empty" },
-        h("p", { class: "empty__text" }, `No trips in ${year}`),
-        h("button", { type: "button", class: "btn btn--primary", onclick: () => logTrip(store) }, "Log a trip"),
-      );
+    : starred
+      ? h(
+          "div",
+          { class: "empty" },
+          h("p", { class: "empty__text" }, `No starred trips in ${year}`),
+          h("button", { type: "button", class: "btn btn--primary", onclick: () => showList(false) }, "Show all trips"),
+        )
+      : h(
+          "div",
+          { class: "empty" },
+          h("p", { class: "empty__text" }, `No trips in ${year}`),
+          h("button", { type: "button", class: "btn btn--primary", onclick: () => logTrip(store) }, "Log a trip"),
+        );
 
   root.replaceChildren(
     h(
@@ -79,6 +98,7 @@ export async function renderReview(root, { store }, yearParam) {
         h("h1", { class: "screen__title" }, "Trips"),
         yearSelect,
       ),
+      filter,
       list,
       pendingUndo ? undoBar(store) : null,
     ),
@@ -93,13 +113,20 @@ export async function renderReview(root, { store }, yearParam) {
 function tripCard(trip, count) {
   const inProgress = trip.status === "inProgress";
   const crew = crewLine(trip);
+  const notes = notesPreview(trip.notes);
   return h(
     "button",
     { type: "button", class: "trip-card", onclick: () => navigate(`/trips/${trip.id}`, { state: FROM_LIST }) },
-    h("span", { class: "trip-card__boat" }, trip.boatName),
+    h(
+      "span",
+      { class: "trip-card__boat" },
+      trip.boatName,
+      trip.starred ? h("span", { class: "trip-card__star", role: "img", "aria-label": "Starred" }, " ★") : null,
+    ),
     inProgress ? h("span", { class: "badge" }, "In progress") : null,
     h("span", { class: "trip-card__when" }, `${formatTripDate(trip.startTime)} · ${formatClock(trip.startTime)}`),
     crew ? h("span", { class: "trip-card__crew" }, crew) : null,
+    notes ? h("span", { class: "trip-card__notes" }, notes) : null,
     h("span", { class: "trip-card__count" }, sightingCount(count)),
   );
 }
@@ -144,7 +171,7 @@ export async function renderTripDetail(root, { store }, tripId) {
 
   const error = h("p", { class: "error", role: "alert", hidden: true });
   const showError = (message, err) => {
-    console.error(err);
+    if (err) console.error(err);
     error.textContent = message;
     error.hidden = false;
   };
@@ -229,7 +256,14 @@ export async function renderTripDetail(root, { store }, tripId) {
   });
 
   const status = inProgress ? "In progress" : trip.endedAt ? `Ended ${formatClock(trip.endedAt)}` : "Ended";
-  const crew = crewSection(store, trip);
+  const info = tripInfoSection(store, trip);
+
+  // The main way out after editing (spec 007 Q9 – Q12). Replace, so the phone's
+  // Back from Home returns to the trip list. autoSaver has already logged a failure.
+  async function done() {
+    if (await info.flush()) navigate("/", { replace: true });
+    else showError("Couldn't save your changes. Please try again.");
+  }
 
   renderList();
   root.replaceChildren(
@@ -248,77 +282,56 @@ export async function renderTripDetail(root, { store }, tripId) {
         `${formatTripDate(trip.startTime)} · `,
         h("span", { class: inProgress ? "badge" : null }, status),
       ),
-      crew.el,
+      info.el,
       error,
       h("section", { class: "sighting-list-wrap" }, empty, list),
       h(
         "div",
         { class: "trip-detail__actions" },
+        h(
+          "button",
+          { type: "button", class: "btn btn--primary", onclick: done },
+          "Done",
+          h("span", { class: "btn__sub" }, "Back to Home"),
+        ),
         loggingHere
-          ? h("button", { type: "button", class: "btn btn--primary", onclick: () => navigate(`/trip/${trip.id}`) }, "Resume logging")
-          : h("button", { type: "button", class: "btn btn--primary", onclick: continueTrip }, "Continue trip"),
+          ? h(
+              "button",
+              { type: "button", class: "btn btn--secondary", onclick: () => navigate(`/trip/${trip.id}`) },
+              "Resume logging",
+            )
+          : h("button", { type: "button", class: "btn btn--secondary", onclick: continueTrip }, "Continue trip"),
         deleteButton,
       ),
     ),
   );
 
   return () => {
-    crew.cleanup();
+    info.cleanup();
     disarmDelete();
     closeSheets();
   };
 }
 
-/** Captain and mate on trip detail, saved automatically like sighting edits (FR-29, Q6). */
-function crewSection(store, trip) {
-  const status = h("span", { class: "sheet__status", role: "status" });
-  let saving = Promise.resolve();
-  let timer = null;
-
-  function save() {
-    clearTimeout(timer);
-    timer = null;
-    status.textContent = "Saving…";
-    status.dataset.state = "saving";
-    saving = saving
-      .then(() => store.updateTripCrew(trip.id, fields.values()))
-      .then(() => {
-        status.textContent = "Saved ✓";
-        status.dataset.state = "saved";
-      })
-      .catch((err) => {
-        console.error(err);
-        status.textContent = "Couldn't save";
-        status.dataset.state = "error";
-      });
-  }
-  const flush = () => {
-    if (timer !== null) save();
-  };
-  const onHide = () => {
-    if (document.visibilityState === "hidden") flush();
-  };
-  document.addEventListener("visibilitychange", onHide);
-
-  const fields = crewFields({
-    crew: trip,
-    onChange: () => {
-      clearTimeout(timer);
-      status.textContent = "";
-      timer = setTimeout(save, CREW_SAVE_DELAY_MS);
-    },
-  });
+/**
+ * Captain and mate (FR-29), then the star and trip notes (FR-34, FR-35), all
+ * saved automatically like sighting edits (spec 006 Q6).
+ */
+function tripInfoSection(store, trip) {
+  const saver = autoSaver();
+  const saveCrew = () => store.updateTripCrew(trip.id, crew.values());
+  const crew = crewFields({ crew: trip, onChange: () => saver.later(saveCrew) });
+  const extras = tripExtras({ trip, saver, store });
 
   return {
     el: h(
       "section",
-      { class: "trip-crew", "aria-label": "Crew" },
-      fields.el,
-      h("p", { class: "trip-crew__hint" }, "Changes save automatically. ", status),
+      { class: "trip-crew", "aria-label": "About this trip" },
+      crew.el,
+      extras.el,
+      h("p", { class: "trip-crew__hint" }, "Changes save automatically. ", saver.status),
     ),
-    cleanup() {
-      document.removeEventListener("visibilitychange", onHide);
-      flush();
-    },
+    flush: () => saver.flush(),
+    cleanup: () => saver.stop(),
   };
 }

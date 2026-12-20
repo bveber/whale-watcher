@@ -14,9 +14,12 @@ import {
   extraInProgress,
   formatSavedAt,
   newId,
+  notesPreview,
   onThisPhone,
   remoteWins,
   sightingCount,
+  starredOnly,
+  tripNotes,
   tripYear,
   tripsForYear,
   visibleEventsNewestFirst,
@@ -58,6 +61,26 @@ test("buildTrip saves the captain and mate, trimmed, with blanks as null (FR-29)
   const none = buildTrip({ boatName: "Kai", time: "09:50", now: NOW });
   assert.equal(none.captain, null);
   assert.equal(none.mate, null);
+});
+
+test("a new trip is not starred and has no notes (FR-34, FR-35)", () => {
+  const trip = buildTrip({ boatName: "Kai", time: "09:50", now: NOW });
+  assert.equal(trip.starred, false);
+  assert.equal(trip.notes, null);
+});
+
+test("tripNotes trims, caps at 1,000 characters, and stores blank as null (spec 007 Q6)", () => {
+  assert.equal(tripNotes("  Calm sea.\nLots of breaches.  "), "Calm sea.\nLots of breaches.");
+  assert.equal(tripNotes("   "), null);
+  assert.equal(tripNotes(null), null);
+  assert.equal(tripNotes("a".repeat(1200)).length, 1000);
+});
+
+test("notesPreview is the first line of the notes (spec 007 Q3)", () => {
+  assert.equal(notesPreview("Calm sea.\nLots of breaches."), "Calm sea.");
+  assert.equal(notesPreview("\n  Mother and calf\nnear the bow"), "Mother and calf");
+  assert.equal(notesPreview(null), "");
+  assert.equal(notesPreview(undefined), ""); // a trip from before spec 007
 });
 
 test("crewLine shows only the crew that is set (FR-29)", () => {
@@ -158,6 +181,15 @@ test("tripsForYear filters to one year, newest first, ties broken by creation ti
   );
   assert.deepEqual(tripsForYear(trips, 2025).map((t) => t.id), ["other-year"]);
   assert.deepEqual(tripsForYear(trips, 2023), []);
+});
+
+test("starredOnly keeps starred trips, in order; trips from before spec 007 aren't starred (Q8)", () => {
+  const a = { id: "a", starred: true };
+  const b = { id: "b", starred: false };
+  const c = { id: "c" };
+  const d = { id: "d", starred: true };
+  assert.deepEqual(starredOnly([a, b, c, d]).map((t) => t.id), ["a", "d"]);
+  assert.deepEqual(starredOnly([b, c]), []);
 });
 
 test("countVisibleEvents counts sightings per trip and skips deleted ones (FR-22)", () => {

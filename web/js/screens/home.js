@@ -1,5 +1,5 @@
 // Home screen (FR-1, FR-2): Resume trip (if one is in progress), Log a trip, Review (spec 005),
-// and one small backup line under them (FR-33).
+// and one small backup line under them (FR-33). Right after End trip, the Trip ended sheet (spec 007).
 
 import { backupLine } from "../cloud/sync.js";
 import { h } from "../dom.js";
@@ -7,6 +7,19 @@ import { navigate } from "../router.js";
 import { tripTitle } from "../trips.js";
 import { dismissInstallBanner, shouldShowInstallBanner } from "../safety.js";
 import { choiceSheet } from "../ui.js";
+import { closeSheets } from "../event-editor.js";
+import { openTripEnded } from "../trip-extras.js";
+
+/**
+ * The trip just ended with End trip, for the Trip ended sheet. Read once, so
+ * reloading Home doesn't show it again. Other ways of ending a trip don't set
+ * it (spec 007 Q5).
+ */
+let justEnded = null;
+
+export function showTripEndedOnHome(tripId) {
+  justEnded = tripId;
+}
 
 /** "Log a trip", from Home or an empty Review year. */
 export async function logTrip(store) {
@@ -86,8 +99,17 @@ export async function renderHome(root, { store, backup }) {
       backupButton,
     ),
   );
-  return backup.subscribe((current) => {
+  const unsubscribe = backup.subscribe((current) => {
     const next = backupLine(current);
     if (next) showLine(next);
   });
+  if (justEnded) {
+    const tripId = justEnded;
+    justEnded = null;
+    openTripEnded(store, tripId).catch((err) => console.error(err));
+  }
+  return () => {
+    unsubscribe();
+    closeSheets();
+  };
 }

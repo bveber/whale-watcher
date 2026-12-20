@@ -43,6 +43,7 @@ async function logKaiTrip(page, behaviors) {
   }
   await page.getByRole("button", { name: "End trip" }).click();
   await page.getByRole("button", { name: "Tap again to end" }).click();
+  await page.getByRole("button", { name: "Done" }).click(); // the Trip ended panel (spec 007)
   await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]);
 }
 

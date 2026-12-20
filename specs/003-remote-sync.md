@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Review (revision 2) |
+| **Status** | Done (merged in PR #5) |
 | **Type** | Feature |
 | **Branch** | `003-remote-sync-claude` |
 | **Requirements touched** | FR-2, FR-25 (also saved online), NFR-1, NFR-2 (unchanged, must still hold), NFR-4 (one trip in progress *per phone*), NFR-6 (amended), overview "Out of scope" (accounts, sharing); new FR-30 – FR-33; REQUIREMENTS.md §4 data model |

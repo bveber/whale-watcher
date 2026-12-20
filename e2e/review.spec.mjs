@@ -34,6 +34,7 @@ async function logTrip(page, { boat, slot, startAt, taps = [], end = true }) {
   if (end) {
     await page.getByRole("button", { name: "End trip" }).click();
     await page.getByRole("button", { name: "Tap again to end" }).click();
+    await page.getByRole("button", { name: "Done" }).click(); // the Trip ended panel (spec 007)
   } else {
     await page.getByRole("button", { name: "‹ Home" }).click();
   }
@@ -163,6 +164,7 @@ test("a saved location shows only as 📍: no coordinates, and nothing to edit (
   await expect(page.locator(".event").getByLabel("location saved")).toHaveCount(1);
   await page.getByRole("button", { name: "End trip" }).click();
   await page.getByRole("button", { name: "Tap again to end" }).click();
+  await page.getByRole("button", { name: "Done" }).click(); // the Trip ended panel (spec 007)
 
   await openReview(page);
   await cards(page).first().click();
