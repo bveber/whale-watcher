@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Awaiting Approval |
+| **Status** | Approved |
 | **Type** | Feature |
 | **Branch** | `003-remote-sync-claude` |
 | **Requirements touched** | FR-25 (also saved online), NFR-1, NFR-2, NFR-4 (unchanged, must still hold), NFR-6 (amended), overview "Out of scope" (accounts); new FR-30 – FR-33; REQUIREMENTS.md §4 data model |
@@ -36,21 +36,21 @@ After this ships:
 
 | # | Question | Proposed assumption if unanswered | Owner answer |
 |---|----------|-----------------------------------|--------------|
-| 1 | **What is it for?** A backup in case a phone is lost or reset, or also keeping two devices of the same person in step? | **Both.** The main goal is backup and restore. The same code also brings in changes made on the account's other device each time the app opens (for example your phone and an iPad). | |
-| 2 | **Which cloud service?** See the options table below. | **A: Firebase (Google Cloud).** | |
-| 3 | **Do we need to leave GitHub Pages?** | **No.** GitHub Pages only hands out the app's files. Trips go straight from the phone to Firebase, so the website never sees them. Moving would mean rebuilding the PR preview setup for no gain. | |
-| 4 | **Who has an account?** | **One account per person, created by you** on the Firebase website. Sign-ups are turned off, and the database only accepts the accounts you list. *Alternative (not chosen):* one shared account for both of you. Then starting a trip on one phone could end a trip still going on the other, because only one trip is ever in progress (D-004). | |
-| 5 | **How does she sign in?** | **Email and password**, typed once per phone. *Not chosen:* a link sent by email, because on iPhone it opens in Safari, which keeps its storage apart from the Home Screen app, so the app would stay signed out. *Not chosen:* "Sign in with Google", because its pop-up is unreliable inside Home Screen apps. | |
-| 6 | **Must she sign in to use the app?** | **No.** The app works fully while signed out, as it does today. The first sign-in on a phone also copies online the trips already on it. | |
-| 7 | **Where is sign-in, and how many taps?** | Home → **Back up trips** (a small link under **Review**) → the **Backup** screen → type email and password → **Sign in**. Then the link becomes the status line, which opens the same screen. The two big Home buttons don't move. Nothing is added to the logging screen or Review. | |
-| 8 | **The words she sees.** The UX rules (`simple-ux` rule 4) say no tech words. "Back up" and "online" are fairly everyday, but please check. | Home link: "Back up trips". Status: "✓ Trips saved online" or "Trips will save online when there's signal". If sign-in stops working (for example after a password change): "Trips aren't saving online. Tap to sign in again." | |
-| 9 | **Are GPS locations saved online too?** | **Yes.** They are part of each sighting. The Backup screen says so in one line. | |
-| 10 | **Deleted trips** | A delete is copied online too, so a deleted trip doesn't come back after a restore. The online copy keeps the trip marked as deleted, so it could still be rescued from the Firebase website. **Undo** works as today. | |
-| 11 | **Signing out** | **Sign out** on the Backup screen takes a second tap ("Tap again to sign out"). If some changes aren't online yet, the second-tap label says so: "3 changes aren't online yet. Tap again to sign out". Trips stay on the phone after signing out. | |
-| 12 | **PR previews** | A preview saves to its own test area in the same Firebase database, under the same accounts. You can test backup and restore on your phone without touching real trips. | |
-| 13 | **No new library (D-002).** Google offers a Firebase code library for websites. | **Don't use it.** The app talks to Firebase with plain web requests, in about 300 lines of our own code. That keeps the app free of outside code and keeps it small. *Alternative (not chosen):* copy Google's library into the app. Less of our own code, but about 300 KB more to download, and it needs a D-002 decision. | |
-| 14 | **Test tools** | **No new tools.** Automated tests use a pretend Firebase inside the tests. Google's Firebase emulator would need Java and another install, so it isn't used. The one thing the tests can't check, that one account can't read another's trips, you check once in the Firebase website's **Rules Playground**. The steps go in DEV_SETUP. | |
-| 15 | **Spec number** | Keep **003**, replacing the old draft, because D-003 and REQUIREMENTS.md already point to "spec 003" for this. | |
+| 1 | **What is it for?** A backup in case a phone is lost or reset, or also keeping two devices of the same person in step? | **Both.** The main goal is backup and restore. The same code also brings in changes made on the account's other device each time the app opens (for example your phone and an iPad). |  Approved as proposed (2026-12-19). |
+| 2 | **Which cloud service?** See the options table below. | **A: Firebase (Google Cloud).** |  Approved as proposed (2026-12-19). |
+| 3 | **Do we need to leave GitHub Pages?** | **No.** GitHub Pages only hands out the app's files. Trips go straight from the phone to Firebase, so the website never sees them. Moving would mean rebuilding the PR preview setup for no gain. |  Approved as proposed (2026-12-19). |
+| 4 | **Who has an account?** | **One account per person, created by you** on the Firebase website. Sign-ups are turned off, and the database only accepts the accounts you list. *Alternative (not chosen):* one shared account for both of you. Then starting a trip on one phone could end a trip still going on the other, because only one trip is ever in progress (D-004). |  Approved as proposed (2026-12-19). |
+| 5 | **How does she sign in?** | **Email and password**, typed once per phone. *Not chosen:* a link sent by email, because on iPhone it opens in Safari, which keeps its storage apart from the Home Screen app, so the app would stay signed out. *Not chosen:* "Sign in with Google", because its pop-up is unreliable inside Home Screen apps. |  Approved as proposed (2026-12-19). |
+| 6 | **Must she sign in to use the app?** | **No.** The app works fully while signed out, as it does today. The first sign-in on a phone also copies online the trips already on it. |  **Owner, 2026-12-19: yes, signing in is optional.** |
+| 7 | **Where is sign-in, and how many taps?** | Home → **Back up trips** (a small link under **Review**) → the **Backup** screen → type email and password → **Sign in**. Then the link becomes the status line, which opens the same screen. The two big Home buttons don't move. Nothing is added to the logging screen or Review. |  Approved as proposed (2026-12-19). |
+| 8 | **The words she sees.** The UX rules (`simple-ux` rule 4) say no tech words. "Back up" and "online" are fairly everyday, but please check. | Home link: "Back up trips". Status: "✓ Trips saved online" or "Trips will save online when there's signal". If sign-in stops working (for example after a password change): "Trips aren't saving online. Tap to sign in again." |  Approved as proposed (2026-12-19). |
+| 9 | **Are GPS locations saved online too?** | **Yes.** They are part of each sighting. The Backup screen says so in one line. |  **Owner, 2026-12-19: yes, GPS locations are saved online too.** |
+| 10 | **Deleted trips** | A delete is copied online too, so a deleted trip doesn't come back after a restore. The online copy keeps the trip marked as deleted, so it could still be rescued from the Firebase website. **Undo** works as today. |  Approved as proposed (2026-12-19). |
+| 11 | **Signing out** | **Sign out** on the Backup screen takes a second tap ("Tap again to sign out"). If some changes aren't online yet, the second-tap label says so: "3 changes aren't online yet. Tap again to sign out". Trips stay on the phone after signing out. |  Approved as proposed (2026-12-19). |
+| 12 | **PR previews** | A preview saves to its own test area in the same Firebase database, under the same accounts. You can test backup and restore on your phone without touching real trips. |  Approved as proposed (2026-12-19). |
+| 13 | **No new library (D-002).** Google offers a Firebase code library for websites. | **Don't use it.** The app talks to Firebase with plain web requests, in about 300 lines of our own code. That keeps the app free of outside code and keeps it small. *Alternative (not chosen):* copy Google's library into the app. Less of our own code, but about 300 KB more to download, and it needs a D-002 decision. |  Approved as proposed (2026-12-19). |
+| 14 | **Test tools** | **No new tools.** Automated tests use a pretend Firebase inside the tests. Google's Firebase emulator would need Java and another install, so it isn't used. The one thing the tests can't check, that one account can't read another's trips, you check once in the Firebase website's **Rules Playground**. The steps go in DEV_SETUP. |  Approved as proposed (2026-12-19). |
+| 15 | **Spec number** | Keep **003**, replacing the old draft, because D-003 and REQUIREMENTS.md already point to "spec 003" for this. |  Approved as proposed (2026-12-19). |
 
 **Overlaps:** `OPEN_QUESTIONS.md` is empty. D-003 settled OQ-10 (Safari clearing storage) with the **Add to Home Screen** banner and a request for persistent storage. Both stay. Backup adds a way to recover. Changes made while offline can still be lost if the phone is wiped before it gets signal.
 
@@ -159,4 +159,4 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 
 ## 5. Approval
 
-- Owner approval: ☐
+- Owner approval: ☑ (2026-12-19, "This all sounds good")
