@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Approved |
+| **Status** | In Progress |
 | **Type** | Feature |
 | **Branch** | `003-remote-sync-claude` |
 | **Requirements touched** | FR-25 (also saved online), NFR-1, NFR-2, NFR-4 (unchanged, must still hold), NFR-6 (amended), overview "Out of scope" (accounts); new FR-30 – FR-33; REQUIREMENTS.md §4 data model |
@@ -145,7 +145,7 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 
 ## 4. Task list
 
-- [ ] Write the Firebase setup steps in `DEV_SETUP.md` and `firebase/firestore.rules`
+- [x] Write the Firebase setup steps in `DEV_SETUP.md` and `firebase/firestore.rules`
 - [ ] Owner: set up Firebase and send the project ID, web API key and account UIDs
 - [ ] Database version 2: `outbox` and `meta` stores; every write queues in the same transaction (FR-31, NFR-4) + unit tests
 - [ ] Firebase sign-in, token refresh and Firestore requests over plain `fetch` + unit tests

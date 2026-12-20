@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Who may read and write saved trips (spec 003, FR-30, NFR-6). Paste this
+// file into Firebase → Firestore Database → Rules → Publish (DEV_SETUP §5).
+//
+// A signed-in person reaches only their own trips and sightings, and only if
+// their account is listed below (spec 003 Q4): an account someone else made
+// can't store anything, even if sign-ups were left on.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isListedOwner(uid) {
+      return request.auth != null && request.auth.uid == uid && uid in [
+        // One line per account: Firebase → Authentication → Users → User UID.
+        "REPLACE_WITH_USER_UID",
+      ];
+    }
+
+    // The live app.
+    match /users/{uid}/{kind}/{id} {
+      allow read, write: if isListedOwner(uid) && kind in ["trips", "events"];
+    }
+
+    // PR previews and localhost, kept apart from real trips (spec 003 Q12).
+    match /previews/{area}/users/{uid}/{kind}/{id} {
+      allow read, write: if isListedOwner(uid) && kind in ["trips", "events"];
+    }
+  }
+}

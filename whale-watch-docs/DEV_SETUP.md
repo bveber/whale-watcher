@@ -149,7 +149,7 @@ Everything is served from the **`gh-pages` branch**, which the workflows maintai
 Notes:
 - The live app's root shows a 404 until `main` has been deployed once with the current workflow.
 - GitHub Pages on a **private** repo requires a paid GitHub plan.
-- The URLs are public, but they only serve app code. Trip data stays on each phone (NFR-6).
+- The URLs are public, but they only serve app code. Trip data stays on each phone, plus a signed-in person's copy in Firebase (§5, NFR-6).
 
 ### 4.2 Installing on a tester's phone
 
@@ -166,7 +166,40 @@ Merge to `main`. Installed copies fetch the update in the background and show it
 
 On the iPhone, turn on Settings → Safari → Advanced → **Web Inspector**. Connect it to the Mac by cable, then open desktop Safari → **Develop → [your iPhone] → [the page]**.
 
-## 5. Troubleshooting
+## 5. Cloud backup (Firebase)
+
+Signed-in trips are copied to a Firestore database in a Firebase project (spec 003). The app talks to it directly with plain web requests: GitHub Pages still serves only the app's files.
+
+### 5.1 One-time setup (about 15 minutes, on the Firebase website)
+
+1. Go to <https://console.firebase.google.com>, sign in with a Google account, and **Create a project** (for example "whale-watch-log"). Google Analytics isn't needed: turn it off. The project starts on the free **Spark** plan, with no card needed.
+2. **Add a web app:** on the project's home page, click the **Web** icon (`</>`), give it a nickname and **Register app**. Skip "Firebase Hosting". The page then shows a `firebaseConfig` block: note its `apiKey` and `projectId`. They can be found again later under ⚙ **Project settings → General → Your apps**.
+3. **Sign-in:** **Build → Authentication → Get started**, then choose **Email/Password**, switch on the first option (not "Email link") and **Save**.
+4. **Turn off sign-ups:** **Authentication → Settings → User actions**, untick **Enable create (sign-up)** and **Save**. If this setting isn't offered, skip it: the database rules (step 7) still block any account you didn't list.
+5. **Add the people:** **Authentication → Users → Add user**, with each person's email and a password. Then copy each person's **User UID** from the list.
+6. **Database:** **Build → Firestore Database → Create database**. Choose the **Standard** edition, a US location (for example `us-west1`), and **Start in production mode**.
+7. **Rules:** in **Firestore Database → Rules**, replace everything with the contents of [`firebase/firestore.rules`](../firebase/firestore.rules), put each User UID in the list (one quoted line each, separated by commas) and click **Publish**. Keep the repo's copy the same.
+8. **Limit the web key to the app's address:** open <https://console.cloud.google.com/apis/credentials>, pick the project, and open **Browser key (auto created by Firebase)**. Under **Application restrictions** choose **Websites** and add `https://<github-user>.github.io/*` and `http://localhost:*/*`, then **Save**.
+9. Put the `apiKey` and `projectId` in `web/js/config/cloud.js` (or send them to Claude). Neither is a secret: the rules and the passwords protect the trips.
+
+Free-plan limits: 20,000 saves and 50,000 reads a day, and 1 GiB of storage. A 30-sighting trip is about 31 saves. If a limit were ever reached, saving would simply wait until the next day.
+
+### 5.2 Check that one account can't see another's trips (once)
+
+1. In **Firestore Database → Rules**, open the **Rules Playground**.
+2. Simulation type **get**, location `users/<UID of person A>/trips/test`.
+3. Turn on **Authenticated**, provider **password**, and enter person B's UID (or any made-up UID if there is only one person). **Run**: it must say **Denied**.
+4. Enter person A's UID instead and **Run** again: it must say **Allowed**.
+
+### 5.3 Where saved trips are
+
+In **Firestore Database → Data**:
+- `users → <User UID> → trips` and `events`: the live app's trips.
+- `previews → pr-<N>` (a PR preview) or `previews → localhost` (your Mac) `→ users → …`: test trips, kept apart from real ones.
+
+A deleted trip stays there with `deletedAt` filled in, so it could be rescued if ever needed. Editing records by hand on this page doesn't reach the phones, so ask Claude for help with that.
+
+## 6. Troubleshooting
 
 | Symptom | Likely cause / fix |
 |---|---|
