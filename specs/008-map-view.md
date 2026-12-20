@@ -1,0 +1,134 @@
+# Spec 008 — Map of sightings, and GPS locations for Happywhale
+
+| | |
+|---|---|
+| **Status** | Awaiting Approval |
+| **Type** | Feature |
+| **Branch** | `008-map-view-claude` |
+| **Requirements touched** | FR-21 (**Show on map** on the trip list), FR-23, FR-24 (locations and **Show on map** on trip detail), FR-36 (new: map of the trips in Review), FR-37 (new: pins grouped by trip, time and place), FR-38 (new: a sighting's location on trip detail), NFR-1 (map pictures need signal), NFR-6 (map pictures come from OpenStreetMap), REQUIREMENTS.md overview ("no map view"); revisits D-004 (no coordinates shown); D-002 (a new library) |
+| **Owner request (verbatim)** | "I would like to implement the map view. I think it should be an option in the Review page. Each pin on the map should be grouped by trip, and some combination of time and location (with the goal of reducing pins in the event the boat is relatively stationary when a number of behaviors are recorded). Also, while reviewing past trips it would be great to see the GPS coordinates of each event. They don't need to be easily editable, but they will be useful to log in a 3rd-party site happywhale.com and they require pictures of whale tails and in addition to the images they expect the date, time, tour operator (this is silently assumed because only one operator is expected), the boat, optional description and the lat + long. Save this in a new spec file. We won't work on it yet, but most likely will in the next feature branch" · 2026-12-20: "I want to start working on this spec now. Please create a new branch and ensure this spec is still accurate" |
+
+*History:* first drafted on 2026-12-19 as spec 007 (branch `007-map-view-claude`, never pushed). Renumbered to 008 on 2026-12-20, because spec 007 became trip notes and the star (PR #6). It was checked against the app after specs 003 and 007 merged: the shared logbook, **Starred only**, and the **Done** button on trip detail.
+
+## 1. Interpretation
+
+After this ships:
+
+- **A map in Review.** The **Trips** list gets a **Show on map** button, under **☆ Starred only**. It opens a map of all the sightings from the trips the list is showing: the year being viewed (say 2026), and only starred trips when **★ Starred only** is on (Q9). Home → **Review** → **Show on map** is 2 taps.
+- **Fewer pins.** A pin stands for a group of sightings, not just one. Sightings go in the same group when they are from the **same trip**, **close together** (within 250 m of the group's first sighting) and **close in time** (at most 20 minutes after the group's last sighting). So when the boat sits still while whales breach, slap and spyhop, you get one pin, not ten. A group never mixes two trips.
+- **What a pin looks like.** A round pin with the number of sightings in it, such as **5**. All the pins of one trip share a color, so you can tell trips apart at a glance. Color is only a hint: tapping a pin names the trip.
+- **Tapping a pin** opens a panel from the bottom of the screen:
+  - **Kai · 9:50 AM** (the trip)
+  - Sat, Dec 19 · 10:12 – 10:31 AM
+  - Breach ×2, Spyhop, Tail slap, Calf
+  - an **Open trip** button, which opens that trip's detail screen. **‹ Back** from there returns to the map.
+- **A map for one trip.** Trip detail gets a **Show on map** button too, showing only that trip's pins. It's an outlined button under the sightings, so **Done** stays the one big button (Q3).
+- **Locations on trip detail, ready for Happywhale.** Each sighting on trip detail shows where it was logged, in small text under the behavior:
+
+  > 10:12:34 AM · **Breach**
+  > Lat 20.79123, Long -156.51234
+
+  A sighting logged without a location shows nothing extra, as today. The location can't be changed (D-004, FR-27).
+- **Everything Happywhale asks for is then on trip detail:** the date (top of the screen), the boat (title), each sighting's time, the sighting's note (your description), and the location. The tour operator is the same for every trip, so the app doesn't show it.
+- **Shared logbook.** On a phone signed in to the logbook (spec 003), the map shows every phone's trips, the same trips the list shows.
+
+### Out of scope
+- Changing or adding a location after the fact (D-004, FR-27).
+- Sending anything to Happywhale, or exporting a file for it. You copy the details across yourself.
+- Photos. Happywhale needs tail photos, but those stay in your phone's camera roll.
+- Showing locations in the sighting edit sheet. You said no to that in spec 005 (Q7). Locations go on the trip detail rows instead (Q6).
+- Trip notes or the star on the map's pin panel. They're one tap away on **Open trip**.
+- A map on the logging screen or the **Trip ended** panel, the boat's route, or lines joining pins.
+- Joining pins from different trips that are in the same spot.
+- Maps that work without signal (Q2).
+- Filtering the map by boat or month.
+
+## 2. Open questions / assumptions
+
+| # | Question | Proposed assumption if unanswered | Owner answer / decision |
+|---|----------|-----------------------------------|--------------|
+| 1 | **Where do the map pictures come from?** A map needs pictures of the coast and sea (called "tiles"), downloaded from a map service. It also needs code to pan and zoom them. That would be the app's first outside code (D-002 says no new libraries without a decision). | **Leaflet** (a free, widely used map library, one file plus a style sheet) copied into the app, so there's still no build step. Map pictures from **OpenStreetMap**: free, no account, with a small "© OpenStreetMap" credit in the corner as their rules require. This becomes D-010. *Alternatives (not chosen):* writing our own pan-and-zoom code (more work, and pinch-zoom on iPhone is hard to get right); Google or Apple Maps (need an account and a key). | |
+| 2 | **No signal.** The app works offline (NFR-1), but map pictures have to be downloaded. | The map screen still opens offline, and the pins still show, over a plain background. One line says "The map needs signal. Your pins are still here." Map pictures you've already looked at may still show, because the browser keeps them for a while. *Not chosen:* saving map pictures in advance (OpenStreetMap's rules don't allow bulk downloads). | |
+| 3 | **Which map?** You said "an option in the Review page". | Both: **Show on map** on the **Trips** list and on trip detail (that trip only). They're the same screen. On trip detail it's an outlined button under the sightings and above **Done**, so **Done** stays the one main button (spec 007). The button only shows when at least one sighting has a location, so the map is never empty. *Alternative:* only the map on the **Trips** list, which keeps trip detail as it is. | |
+| 4 | **How close is "together"?** | Same trip, within **250 m** of the group's first sighting, and no more than **20 minutes** after the group's last sighting. The pin sits at the group's first sighting. Both numbers live in one place in the code, so they're easy to change after the real-phone test. | |
+| 5 | **Telling trips apart on the map.** | Each trip's pins share one of 6 colors, taken in date order and starting again after the 6th trip. The pin's number is the count of sightings in it. *Not chosen:* lines joining a trip's pins in time order. They show the route clearly but make the map busier. | |
+| 6 | **Where do the locations show?** In spec 005 (Q7) you chose not to show coordinates in the sighting edit sheet. | On each trip detail row, in small text under the behavior and note, replacing the 📍 marker. Read-only, with nothing to tap. Not on the logging screen. *Alternative:* a **Copy** button per sighting, for pasting into Happywhale on the phone. It adds a button to every row, so it's left out unless you want it. | |
+| 7 | **How should a location look?** Happywhale works in decimal degrees, the format the phone already saves. | "Lat 20.79123, Long -156.51234": 5 decimal places (about 1 m; phone GPS is good to about 5–10 m), minus for west and south. Labelled Lat and Long so each goes in the right Happywhale box. | |
+| 8 | **Privacy (NFR-6).** Map pictures are downloaded for the area on screen, so OpenStreetMap can tell roughly which part of the sea you're looking at. Your sightings, notes and trips are never sent to them. | Accept this, and say so in NFR-6. It only happens while the map is open. | |
+| 9 | **New since the first draft: Starred only.** The trip list now has a **☆ Starred only** button (spec 007). | The map shows the same trips as the list: with **★ Starred only** on, only starred trips. **Show on map** sits under **Starred only**, outlined like it. *Alternative:* the map always shows the whole year, ignoring the filter. | |
+
+No item in `OPEN_QUESTIONS.md` is touched (there are none open).
+
+## 3. Technical details
+
+### UI / navigation
+
+| Route | Screen |
+|---|---|
+| `#/review/2026`, `#/review/2026/starred` | Trip list: new **Show on map** button (`.btn btn--secondary`) under the **Starred only** toggle, hidden when the trips shown have no located sightings |
+| `#/review/2026/map`, `#/review/2026/starred/map` | **New** map of the list's trips (Q9). Header: **‹ Back**, title "Map · 2026" |
+| `#/trips/<id>` | Trip detail: location line on each row; **Show on map** (`.btn--secondary`) between the sightings and the **Done** / **Continue trip** / **Delete trip** group, hidden when no sighting has a location (Q3) |
+| `#/trips/<id>/map` | **New** map of one trip. Header: **‹ Back**, title "Kai · 9:50 AM" |
+
+- New screen `web/js/screens/map.js`: `renderMap(root, ctx, { year, starred })` or `renderMap(root, ctx, { tripId })`. The header uses `screenHeader` from `ui.js`.
+- The new routes go in `app.js` before the catch-all for bad `review`/`trips` links, which stays last.
+- The map fills the screen under the header. The view fits all pins on open (one pin: zoom about 14). The **+** and **−** zoom buttons are enlarged to at least 44 px, so zooming never needs a pinch (simple-ux rule 16). Pinch and drag still work.
+- Pins are Leaflet `divIcon`s (a CSS circle with the count, white text, a dark outline for contrast on blue sea), so no marker images. At least 44 px to tap.
+- Tapping a pin opens the existing bottom sheet (`openSheet`, `sheetHeader`) with the trip title, date and time range, the behaviors with counts (`behaviorLabel`, so retired behaviors keep their old names), and **Open trip** → `#/trips/<id>`.
+- **Back:** **‹ Back** and the phone's Back gesture on the map return to where it was opened. **Open trip** pushes trip detail with a history state, like `FROM_LIST` today, so trip detail's **‹ Back** returns to the map. Trip detail's **Done** still goes Home (spec 007).
+- Trip detail rows: the 📍 span becomes a line `Lat 20.79123, Long -156.51234` (`.sighting__where`), smaller and lighter than the note, still readable at 125% text size. The logging screen's 📍 doesn't change.
+- Offline note: shown when tiles fail to load (Leaflet's `tileerror`) or `navigator.onLine` is false, and hidden once a tile loads.
+
+### Data model
+- **No changes.** Events already have `latitude` and `longitude` (FR-27). No `DB_VERSION` change and no new `Store` methods: the map uses `listTrips()`, `listAllEvents()` and `listEvents(tripId)`, and the existing `tripsForYear` and `starredOnly` helpers.
+
+### New pure helpers (`web/js/trips.js` or a new `web/js/map-groups.js`, unit-tested)
+- `distanceMeters(a, b)`: the great-circle (haversine) distance between two `{ latitude, longitude }`.
+- `groupSightings(events, { radiusM = 250, gapMs = 20 * 60_000 })`: one trip's visible, located events, oldest first, in groups (Q4). Each group is `{ latitude, longitude, first, last, events }`.
+- `mapPins(trips, events)`: pins for the given trips: skips deleted trips and sightings and those without a location; never groups across trips; gives each trip a color index in date order (Q5).
+- `behaviorSummary(events)`: "Breach ×2, Spyhop, Calf", in the order first seen.
+- `formatCoords(event)`: "Lat 20.79123, Long -156.51234", or `""` when there's no location (Q7).
+- `hasLocatedSightings(events)`: whether to show **Show on map** (Q3).
+
+### Library and config (D-010, Q1)
+- Leaflet's current stable release, copied as-is into `web/vendor/leaflet/` (the JS, its CSS and its license file). The version goes in D-010. No npm runtime dependency and no build step.
+- It's loaded only when a map screen opens, so the rest of the app doesn't get slower to start.
+- New `web/js/config/map.js`: the tile address (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`), the credit text, the 6 trip colors, and the 250 m / 20 min grouping numbers (Q4).
+
+### Logic & edge cases
+- **Offline (NFR-1):** `map.js`, `config/map.js` and the Leaflet files go in `PRECACHE_URLS`, and `CACHE_VERSION` is bumped (`v6` → `v7`). Map tiles come from another site, so the service worker doesn't cache them (it only handles the app's own files). Without signal the pins draw over a plain background (Q2).
+- **Data safety (NFR-4):** the map and the location lines only read data. Nothing new is written. Locations stay unchangeable (D-004).
+- **Sightings without a location** don't appear on the map. The pin panels don't mention them. Trip detail still lists every sighting.
+- **In-progress trips**, this phone's or another phone's (D-008), appear like any other. The map doesn't update while open. It's read once when it opens.
+- **A deleted trip** or sighting never shows. An Undo on the trip list puts it back on the map next time it opens.
+- **A sighting at the edge of a group:** it's measured from the group's first sighting, not the last, so a slowly drifting boat starts a new pin every 250 m instead of stretching one pin forever.
+- **Cloud backup (spec 003):** nothing new to sync. Sightings from another phone show on the map once they've downloaded.
+- **iOS Safari:** test pinch-zoom, the enlarged zoom buttons, and that the map doesn't scroll the page behind it. The phone's own text size doesn't change map labels, but pin numbers are set large to start with.
+
+### Testing approach
+- **Unit (`npm test`):** `distanceMeters` against a known distance; `groupSightings` for one spot (1 pin), a spot left and come back to 30 minutes later (2 pins), a slow drift past 250 m (2 pins), a gap of exactly 20 minutes, sightings without a location skipped; `mapPins` never mixes trips, skips deleted ones, colors start again after 6 trips; `behaviorSummary` with repeats and a retired behavior; `formatCoords` rounding, negative numbers and a missing location.
+- **E2E (`npm run test:e2e`):** tile requests are blocked in tests, so nothing goes to OpenStreetMap and the "needs signal" line is tested. The flows:
+  - log sightings with a fake GPS position, end the trip (**Done** on the **Trip ended** panel); trip detail shows "Lat …, Long …" on each row;
+  - **Show on map** from the trip list: the right number of pins; tap a pin, the panel names the trip; **Open trip** opens it; **‹ Back** returns to the map, and **‹ Back** again to the list;
+  - with **★ Starred only** on, the map shows only the starred trip's pins;
+  - **Show on map** on trip detail shows only that trip's pins;
+  - a year with no located sightings has no **Show on map** button;
+  - a sighting with no location shows no location line.
+- **Screens:** the map, the pin panel and trip detail in light and dark mode, Safari-tab and Home Screen sizes, and at 125% text (`simple-ux`).
+- **Real phone (PR preview), by the owner:** the map with real trips, in sun; whether 250 m and 20 minutes give a sensible number of pins; the zoom buttons; the "needs signal" line in airplane mode; entering one sighting into Happywhale from trip detail.
+
+## 4. Task list
+
+- [ ] Grouping and formatting helpers (`distanceMeters`, `groupSightings`, `mapPins`, `behaviorSummary`, `formatCoords`, `hasLocatedSightings`) + unit tests (FR-37, FR-38)
+- [ ] Locations on trip detail rows (FR-23, FR-38)
+- [ ] Copy in Leaflet and its license, `config/map.js`, precache list and cache version bump (D-010, NFR-1)
+- [ ] Map screen: routes, pins, pin panel, zoom buttons, credit, "needs signal" line (FR-36, FR-37)
+- [ ] **Show on map** on the trip list (following **Starred only**) and on trip detail (FR-21, FR-24, FR-36, Q3, Q9)
+- [ ] E2E flows and screenshots (see Testing approach), with tile requests blocked
+- [ ] Docs: `DECISIONS.md` (D-010: Leaflet, OpenStreetMap, grouping numbers, locations on trip detail, which revisits D-004's "no coordinates"); `REQUIREMENTS.md` (overview's "no map view", FR-21, FR-23, FR-24, new FR-36 – FR-38, NFR-1 note on map pictures, NFR-6); `DEV_SETUP.md` (where Leaflet lives and how to update it, e2e list, phone checklist); `OPEN_QUESTIONS.md` (nothing open expected)
+- [ ] Manual real-phone check on the PR preview (owner)
+- [ ] Raise PR referencing this spec and its FR IDs
+
+## 5. Approval
+
+- Owner approval: ☐
