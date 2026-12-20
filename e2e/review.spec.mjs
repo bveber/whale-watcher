@@ -50,13 +50,13 @@ test("Review lists the year's trips newest first, switches year, and Back keeps 
     boat: "Kai",
     slot: "9:50 AM",
     startAt: "2025-06-01T08:00:00",
-    taps: [["Blow", "2025-06-01T09:40:00"]],
+    taps: [["Escort", "2025-06-01T09:40:00"]],
   });
   await logTrip(page, {
     boat: "Aloha",
     slot: "7:00 AM",
     startAt: "2026-12-19T06:00:00",
-    taps: [["Breach", "2026-12-19T07:10:00"], ["Blow", "2026-12-19T07:20:00"]],
+    taps: [["Breach", "2026-12-19T07:10:00"], ["Escort", "2026-12-19T07:20:00"]],
   });
   await logTrip(page, {
     boat: "Kai",
@@ -117,14 +117,14 @@ test("trip detail lists sightings oldest first, and edits from it save automatic
     boat: "Kai",
     slot: "9:50 AM",
     startAt: "2026-12-19T09:00:00",
-    taps: [["Blow", "2026-12-19T09:40:00"], ["Breach", "2026-12-19T09:41:00"], ["Spyhop", "2026-12-19T09:42:00"]],
+    taps: [["Escort", "2026-12-19T09:40:00"], ["Breach", "2026-12-19T09:41:00"], ["Spyhop", "2026-12-19T09:42:00"]],
   });
 
   await openReview(page);
   await cards(page).first().click();
   // The trip ended right after its last tap.
   await expect(page.locator(".trip-detail__meta")).toHaveText("Sat, Dec 19 · Ended 9:42 AM");
-  await expect(sightingLabels(page)).toHaveText(["Blow", "Breach", "Spyhop"]);
+  await expect(sightingLabels(page)).toHaveText(["Escort", "Breach", "Spyhop"]);
   await expect(sightings(page).first().locator(".sighting__time")).toHaveText("9:40:00 AM");
   await expect(page.getByRole("button", { name: "Continue trip" })).toBeVisible();
 
@@ -138,7 +138,7 @@ test("trip detail lists sightings oldest first, and edits from it save automatic
   await expect(sightings(page).nth(1).locator(".sighting__note")).toHaveText("mother and calf");
 
   await page.reload();
-  await expect(sightingLabels(page)).toHaveText(["Blow", "Tail slap", "Spyhop"]);
+  await expect(sightingLabels(page)).toHaveText(["Escort", "Tail slap", "Spyhop"]);
   await expect(sightings(page).nth(1).locator(".sighting__note")).toHaveText("mother and calf");
 
   // Deleting a sighting from detail.
@@ -156,7 +156,7 @@ test("a saved location shows only as 📍: no coordinates, and nothing to edit (
   await page.getByRole("button", { name: "Kai", exact: true }).click();
   await page.getByRole("button", { name: "9:50 AM" }).click();
   await expect(page.getByText("📍 GPS on")).toBeVisible();
-  await grid(page).getByRole("button", { name: "Blow", exact: true }).click();
+  await grid(page).getByRole("button", { name: "Escort", exact: true }).click();
   await expect(page.locator(".event").getByLabel("location saved")).toHaveCount(1);
   await page.getByRole("button", { name: "End trip" }).click();
   await page.getByRole("button", { name: "Tap again to end" }).click();
@@ -179,7 +179,7 @@ test("Continue trip asks before ending another trip, then reopens it for logging
     boat: "Kai",
     slot: "9:50 AM",
     startAt: "2026-12-19T09:00:00",
-    taps: [["Blow", "2026-12-19T09:40:00"]],
+    taps: [["Escort", "2026-12-19T09:40:00"]],
   });
   await logTrip(page, {
     boat: "Aloha",
@@ -227,7 +227,7 @@ test("Delete trip takes two taps, and Undo brings it back until another screen o
     boat: "Kai",
     slot: "9:50 AM",
     startAt: "2026-12-19T09:00:00",
-    taps: [["Blow", "2026-12-19T09:40:00"], ["Breach", "2026-12-19T09:41:00"]],
+    taps: [["Escort", "2026-12-19T09:40:00"], ["Breach", "2026-12-19T09:41:00"]],
   });
   await logTrip(page, {
     boat: "Aloha",

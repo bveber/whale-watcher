@@ -4,7 +4,7 @@
 // time and GPS location are never edited (OQ-8, spec 005).
 
 import { h } from "./dom.js";
-import { BEHAVIORS } from "./config/behaviors.js";
+import { BEHAVIORS, behaviorLabel } from "./config/behaviors.js";
 import { formatClockSeconds } from "./trips.js";
 import { field, openSheet, sheetHeader, twoTapConfirm } from "./ui.js";
 
@@ -21,8 +21,10 @@ export function openEventEditor({ store, event, onChange, onDelete }) {
     "select",
     { id: "edit-behavior" },
     BEHAVIORS.map((b) => h("option", { value: b.key, selected: b.key === event.behaviorType }, b.label)),
-    // Keep an old key selectable if it was removed from the config.
-    BEHAVIORS.some((b) => b.key === event.behaviorType) ? null : h("option", { value: event.behaviorType, selected: true }, event.behaviorType),
+    // A retired behavior stays selectable on its old sightings only (spec 006 Q8).
+    BEHAVIORS.some((b) => b.key === event.behaviorType)
+      ? null
+      : h("option", { value: event.behaviorType, selected: true }, behaviorLabel(event.behaviorType)),
   );
   const note = h("textarea", { id: "edit-note", rows: 3, maxlength: "500", placeholder: "Optional note" });
   note.value = event.note ?? "";

@@ -119,7 +119,7 @@ Changes from user feedback. After this ships:
 ## 4. Task list
 
 - [x] Real Kai and Aloha time slots (FR-4, FR-5) + config tests
-- [ ] Behaviors: new names, order and tones; retired keys keep their labels (FR-10, FR-11) + unit tests
+- [x] Behaviors: new names, order and tones; retired keys keep their labels (FR-10, FR-11) + unit tests
 - [ ] Behavior colors and bigger logging screen (NFR-3)
 - [ ] Crew config, `buildTrip` crew fields, `crewLine`, `Store.updateTripCrew` + unit tests
 - [ ] Crew step after picking a time, and crew fields on the Other boat form (FR-6, FR-9, FR-29)

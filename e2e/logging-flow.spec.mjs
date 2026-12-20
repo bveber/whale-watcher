@@ -40,12 +40,14 @@ test("log, edit, delete, survive a reload, resume, and end a trip", async ({ pag
   await startKaiTrip(page);
   await expect(page.getByText("📍 GPS on")).toBeVisible();
   await expect(grid(page).getByRole("button")).toHaveCount(12);
+  await expect(grid(page).getByRole("button").nth(0)).toHaveText("Breach"); // spec 006
+  await expect(grid(page).getByRole("button").nth(1)).toHaveText("Spyhop");
 
   // FR-12/FR-14: one tap per event, newest first, with location (FR-27).
-  await tap(page, "Blow");
+  await tap(page, "Escort");
   await tap(page, "Breach");
   await tap(page, "Spyhop");
-  await expect(rowLabels(page)).toHaveText(["Spyhop", "Breach", "Blow"]);
+  await expect(rowLabels(page)).toHaveText(["Spyhop", "Breach", "Escort"]);
   await expect(rows(page).getByLabel("location saved")).toHaveCount(3);
   await expect(page.getByText("3 logged")).toBeVisible();
 
@@ -54,7 +56,7 @@ test("log, edit, delete, survive a reload, resume, and end a trip", async ({ pag
   const sheet = page.getByRole("dialog", { name: "Edit sighting" });
   await expect(sheet.getByRole("button", { name: "Save" })).toHaveCount(0); // auto-save, no Save button
   await sheet.getByLabel("Behavior", { exact: true }).selectOption({ label: "Tail slap" });
-  await expect(rowLabels(page)).toHaveText(["Tail slap", "Breach", "Blow"]); // saved while still open
+  await expect(rowLabels(page)).toHaveText(["Tail slap", "Breach", "Escort"]); // saved while still open
   await sheet.getByLabel("Note").fill("near the bow");
   await sheet.getByRole("button", { name: "‹ Back" }).click();
   await expect(sheet).toBeHidden();
@@ -64,18 +66,18 @@ test("log, edit, delete, survive a reload, resume, and end a trip", async ({ pag
   await rows(page).nth(1).click();
   await page.getByRole("button", { name: "Delete sighting" }).click();
   await page.getByRole("button", { name: "Tap again to delete" }).click();
-  await expect(rowLabels(page)).toHaveText(["Tail slap", "Blow"]);
+  await expect(rowLabels(page)).toHaveText(["Tail slap", "Escort"]);
   await sheetHistorySettled(page);
 
   // FR-25/FR-26: a reload (or crash) loses nothing.
   await page.reload();
-  await expect(rowLabels(page)).toHaveText(["Tail slap", "Blow"]);
+  await expect(rowLabels(page)).toHaveText(["Tail slap", "Escort"]);
 
   // FR-2: Resume from home.
   await page.getByRole("button", { name: "‹ Home" }).click();
   await expect(homeActions(page)).toHaveText(["Resume tripKai · 9:50 AM", "Log a trip", "Review"]);
   await page.getByRole("button", { name: /Resume trip/ }).click();
-  await expect(rowLabels(page)).toHaveText(["Tail slap", "Blow"]);
+  await expect(rowLabels(page)).toHaveText(["Tail slap", "Escort"]);
 
   // FR-17/FR-18: End trip takes exactly one extra tap.
   await page.getByRole("button", { name: "End trip" }).click();
@@ -86,11 +88,11 @@ test("log, edit, delete, survive a reload, resume, and end a trip", async ({ pag
 
 test("rapid repeat taps each log an event (FR-12)", async ({ page }) => {
   await startKaiTrip(page);
-  const blow = grid(page).getByRole("button", { name: "Blow", exact: true });
-  await blow.click();
-  await blow.click();
-  await blow.click();
-  await expect(rowLabels(page)).toHaveText(["Blow", "Blow", "Blow"]);
+  const escort = grid(page).getByRole("button", { name: "Escort", exact: true });
+  await escort.click();
+  await escort.click();
+  await escort.click();
+  await expect(rowLabels(page)).toHaveText(["Escort", "Escort", "Escort"]);
 });
 
 test("Other boat needs a name and uses the chosen time (FR-6)", async ({ page }) => {
@@ -164,7 +166,7 @@ test.describe("on a plain-HTTP page, like the dev server's Wi-Fi URL", () => {
 
 test("sighting edits save automatically and survive a reload", async ({ page }) => {
   await startKaiTrip(page);
-  await tap(page, "Blow");
+  await tap(page, "Escort");
   await rows(page).first().click();
   const sheet = page.getByRole("dialog", { name: "Edit sighting" });
 
@@ -182,7 +184,7 @@ test("sighting edits save automatically and survive a reload", async ({ page }) 
 
 test("the edit sheet closes with Back, the phone's back gesture, or a backdrop tap", async ({ page }) => {
   await startKaiTrip(page);
-  await tap(page, "Blow");
+  await tap(page, "Escort");
   const sheet = page.getByRole("dialog", { name: "Edit sighting" });
   const heading = page.getByRole("heading", { level: 1 });
 

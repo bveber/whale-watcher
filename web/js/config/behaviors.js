@@ -11,24 +11,35 @@
 // `key` is what gets saved on each event: never change a key once trips
 // have been logged with it (rename the `label` instead). Keys must be unique.
 //
-// PLACEHOLDER LIST (OQ-1): replace with the owner's real behaviors and order.
+// `tone` colors the button: "red", "green", "orange" or "crew" (the shared
+// mother/calf/escort color); leave it out for the default dark blue.
+//
+// The owner's list and order (spec 006, D-006).
 
 export const BEHAVIORS = [
-  { key: "blow", label: "Blow" },
-  { key: "breach", label: "Breach" },
+  { key: "breach", label: "Breach", tone: "red" },
+  { key: "spyhop", label: "Spyhop", tone: "green" },
   { key: "pec_slap", label: "Pec slap" },
   { key: "tail_slap", label: "Tail slap" },
-  { key: "fluke_up_dive", label: "Fluke-up dive" },
-  { key: "spyhop", label: "Spyhop" },
-  { key: "head_lunge", label: "Head lunge" },
+  { key: "head_lunge", label: "Chin slap" },
   { key: "peduncle_throw", label: "Peduncle throw" },
-  { key: "logging", label: "Logging (resting)" },
-  { key: "competition_pod", label: "Competition pod" },
-  { key: "mother_calf", label: "Mother & calf" },
+  { key: "fluke_up_dive", label: "Fluke-up dive" },
+  { key: "competition_pod", label: "Comp pod", tone: "orange" },
+  { key: "mother", label: "Mother", tone: "crew" },
+  { key: "calf", label: "Calf", tone: "crew" },
+  { key: "escort", label: "Escort", tone: "crew" },
   { key: "other", label: "Other" },
 ];
 
-const LABELS = new Map(BEHAVIORS.map((b) => [b.key, b.label]));
+// Behaviors that no longer have a button. Past sightings keep their old
+// name, because Escort, Calf and Mother are different behaviors (spec 006 Q8).
+export const RETIRED_BEHAVIORS = [
+  { key: "blow", label: "Blow" },
+  { key: "logging", label: "Logging (resting)" },
+  { key: "mother_calf", label: "Mother & calf" },
+];
+
+const LABELS = new Map([...RETIRED_BEHAVIORS, ...BEHAVIORS].map((b) => [b.key, b.label]));
 
 /** Display label for a saved behavior key (falls back to the key itself). */
 export function behaviorLabel(key) {
