@@ -148,11 +148,11 @@ export function twoTapConfirm(button, { armedLabel, onConfirm, ms = 3000 }) {
  * `later(write)` waits for a pause in typing. Writes run in order, and one
  * still waiting is saved before another starts, or when the app is hidden.
  * Show `status` next to "Changes save automatically." and call `stop()` when
- * the screen or sheet closes.
+ * the screen or sheet closes. `flush()` resolves to whether the last save worked.
  */
 export function autoSaver({ delayMs = 300 } = {}) {
   const status = h("span", { class: "sheet__status", role: "status" });
-  let saving = Promise.resolve();
+  let saving = Promise.resolve(true);
   let pending = null;
   let timer = null;
 
@@ -163,11 +163,13 @@ export function autoSaver({ delayMs = 300 } = {}) {
       () => {
         status.textContent = "Saved ✓";
         status.dataset.state = "saved";
+        return true;
       },
       (err) => {
         console.error(err);
         status.textContent = "Couldn't save";
         status.dataset.state = "error";
+        return false;
       },
     );
     return saving;

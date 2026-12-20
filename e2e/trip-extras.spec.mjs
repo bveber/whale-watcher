@@ -180,3 +180,24 @@ test("an empty year shows no Starred only button, just Log a trip", async ({ pag
   await expect(page.getByText(/^No trips in \d{4}$/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Starred only/ })).toHaveCount(0);
 });
+
+test("trip detail's Done saves and goes Home; Continue trip is no longer the main button (revision 2, Q9 – Q12)", async ({ page }) => {
+  await startTrip(page, "Kai", "9:50 AM");
+  await endTrip(page);
+  await panel(page).getByRole("button", { name: "Done" }).click();
+  await openReview(page);
+  await cards(page).first().click();
+
+  const actions = page.locator(".trip-detail__actions").getByRole("button");
+  await expect(actions).toHaveText(["DoneBack to Home", "Continue trip", "Delete trip"]);
+  await expect(actions.first()).toHaveClass(/btn--primary/);
+  await expect(page.getByRole("button", { name: "Continue trip" })).toHaveClass(/btn--secondary/);
+
+  // Notes typed just before Done are saved; the phone's Back from Home returns to the trip list.
+  await page.getByLabel("Trip notes (optional)").fill("Whale song on the hydrophone");
+  await page.getByRole("button", { name: /^Done/ }).click();
+  await expect(heading(page)).toHaveText("Whale Watch Log");
+  await page.goBack();
+  await expect(heading(page)).toHaveText("Trips");
+  await expect(cards(page).first().locator(".trip-card__notes")).toHaveText("Whale song on the hydrophone");
+});

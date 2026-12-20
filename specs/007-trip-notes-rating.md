@@ -131,7 +131,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] Precache list and cache version bump
 - [x] E2E flows and screenshots (see Testing approach)
 - [x] Docs: `DECISIONS.md` (D-009); `REQUIREMENTS.md` (FR-17, FR-21 – FR-24, new FR-34 and FR-35, §4 data model); `DEV_SETUP.md` (file table, e2e list, phone checklist)
-- [ ] *Revision 2:* **Done** button on trip detail; **Continue trip** / **Resume logging** outlined (FR-24, Q9 – Q12) + e2e test
+- [x] *Revision 2:* **Done** button on trip detail; **Continue trip** / **Resume logging** outlined (FR-24, Q9 – Q12) + e2e test
 - [ ] *Revision 2:* docs: `REQUIREMENTS.md` FR-24, `DECISIONS.md` D-009, `DEV_SETUP.md` e2e list and phone checklist
 - [ ] Manual real-phone check on the PR preview (owner)
 - [x] Raise PR referencing this spec and its FR IDs

@@ -258,6 +258,13 @@ export async function renderTripDetail(root, { store }, tripId) {
   const status = inProgress ? "In progress" : trip.endedAt ? `Ended ${formatClock(trip.endedAt)}` : "Ended";
   const info = tripInfoSection(store, trip);
 
+  // The one obvious way out after editing (spec 007 revision 2). Replace, so the
+  // phone's Back from Home returns to the trip list (Q12).
+  async function done() {
+    if (await info.flush()) navigate("/", { replace: true });
+    else showError("Couldn't save your changes. Please try again.");
+  }
+
   renderList();
   root.replaceChildren(
     h(
@@ -281,9 +288,19 @@ export async function renderTripDetail(root, { store }, tripId) {
       h(
         "div",
         { class: "trip-detail__actions" },
+        h(
+          "button",
+          { type: "button", class: "btn btn--primary", onclick: done },
+          "Done",
+          h("span", { class: "btn__sub" }, "Back to Home"),
+        ),
         loggingHere
-          ? h("button", { type: "button", class: "btn btn--primary", onclick: () => navigate(`/trip/${trip.id}`) }, "Resume logging")
-          : h("button", { type: "button", class: "btn btn--primary", onclick: continueTrip }, "Continue trip"),
+          ? h(
+              "button",
+              { type: "button", class: "btn btn--secondary", onclick: () => navigate(`/trip/${trip.id}`) },
+              "Resume logging",
+            )
+          : h("button", { type: "button", class: "btn btn--secondary", onclick: continueTrip }, "Continue trip"),
         deleteButton,
       ),
     ),
@@ -314,6 +331,7 @@ function tripInfoSection(store, trip) {
       extras.el,
       h("p", { class: "trip-crew__hint" }, "Changes save automatically. ", saver.status),
     ),
+    flush: () => saver.flush(),
     cleanup: () => saver.stop(),
   };
 }
