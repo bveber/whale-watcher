@@ -11,7 +11,11 @@ import {
   crewLine,
   defaultStartTime,
   eventsOldestFirst,
+  extraInProgress,
+  formatSavedAt,
   newId,
+  onThisPhone,
+  remoteWins,
   sightingCount,
   tripYear,
   tripsForYear,
@@ -179,4 +183,51 @@ test("eventsOldestFirst reads as a timeline and hides deleted events (Q3)", () =
     { id: "d", timestamp: "2026-12-19T18:01:30.000Z", deletedAt: null },
   ];
   assert.deepEqual(eventsOldestFirst(events).map((e) => e.id), ["a", "d", "b"]);
+});
+
+// ---------- Cloud backup (spec 003) ----------
+
+test("remoteWins: only a later change replaces the phone's copy (FR-32)", () => {
+  const local = { id: "a", updatedAt: "2026-12-19T10:00:00.000Z" };
+  assert.equal(remoteWins({ ...local, updatedAt: "2026-12-19T10:00:01.000Z" }, local), true);
+  assert.equal(remoteWins({ ...local }, local), false, "the same version is left alone");
+  assert.equal(remoteWins({ ...local, updatedAt: "2026-12-19T09:00:00.000Z" }, local), false);
+  assert.equal(remoteWins(local, undefined), true, "a record new to this phone is added");
+});
+
+test("extraInProgress keeps the trip started or continued last (D-004)", () => {
+  const t = (id, status, updatedAt, deletedAt = null) => ({ id, status, updatedAt, createdAt: updatedAt, deletedAt });
+  const trips = [
+    t("old", "inProgress", "2026-12-19T08:00:00.000Z"),
+    t("new", "inProgress", "2026-12-19T09:00:00.000Z"),
+    t("done", "ended", "2026-12-19T10:00:00.000Z"),
+    t("gone", "inProgress", "2026-12-19T11:00:00.000Z", "2026-12-19T11:00:00.000Z"),
+  ];
+  assert.deepEqual(extraInProgress(trips).map((x) => x.id), ["old"]);
+  assert.deepEqual(extraInProgress(trips.slice(1)), []);
+});
+
+test("onThisPhone: a trip belongs to the phone that started or continued it; older trips to any (Q16)", () => {
+  assert.equal(onThisPhone({ phoneId: "p1" }, "p1"), true);
+  assert.equal(onThisPhone({ phoneId: "p2" }, "p1"), false);
+  assert.equal(onThisPhone({}, "p1"), true);
+  assert.equal(onThisPhone({ phoneId: null }, "p1"), true);
+});
+
+test("extraInProgress leaves other phones' trips in progress alone (Q16)", () => {
+  const t = (id, phoneId, updatedAt) => ({ id, phoneId, status: "inProgress", updatedAt, createdAt: updatedAt, deletedAt: null });
+  const trips = [
+    t("mine-old", "p1", "2026-12-19T08:00:00.000Z"),
+    t("theirs", "p2", "2026-12-19T09:00:00.000Z"),
+    t("mine-new", "p1", "2026-12-19T10:00:00.000Z"),
+    t("theirs-newest", "p2", "2026-12-19T11:00:00.000Z"),
+  ];
+  assert.deepEqual(extraInProgress(trips, "p1").map((x) => x.id), ["mine-old"]);
+  assert.deepEqual(extraInProgress(trips, "p2").map((x) => x.id), ["theirs"]);
+});
+
+test("formatSavedAt shows just the time today, and the date on other days", () => {
+  const now = new Date(2026, 11, 19, 15, 0);
+  assert.equal(formatSavedAt(new Date(2026, 11, 19, 9, 52).toISOString(), now, "en-US"), "9:52 AM");
+  assert.equal(formatSavedAt(new Date(2026, 11, 18, 9, 52).toISOString(), now, "en-US"), "Dec 18, 9:52 AM");
 });

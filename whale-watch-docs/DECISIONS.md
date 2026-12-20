@@ -14,6 +14,36 @@ Format:
 
 ---
 
+## D-008 — One shared logbook, one password, one trip in progress per phone (spec 003 revision 2) (2026-12-20)
+**Resolves:** — (owner request during Firebase setup; amends D-004 and D-007)
+**Decision:**
+- **One shared logbook.** Every signed-in phone sees and can edit or delete every trip. Edits to the same record: the newer one wins, as before.
+- **One shared password** (option B). The app signs in as one Firebase account, `logbook@whale-watch-log.firebaseapp.com`, and the Backup screen asks only for its password. *Not chosen:* A, no password, because the app's address and code are public, so anyone could read, change or delete trips. *Not chosen:* C, a username for each person: the same protection with more to set up and type.
+- **One trip in progress on each phone** (Q16), so two people can log at the same time. A trip records the phone that started or last continued it (`phoneId`). Trips from before have none and count as every phone's.
+- **Another phone's trip in progress** shows in Review with **Continue trip**, which moves it to this phone (Q17). This also rescues a trip left running on a lost phone.
+- **No "logged by" label** (Q18): Captain and Mate already show on each trip.
+**Rationale:** Owner, 2026-12-20: "What if I want users to be able to see and edit each others trips?", then "Let's do option B", then "Q16: correct. Q17 correct. Q18: correct".
+**Affects:** FR-2, FR-30, FR-32, NFR-4, NFR-6, REQUIREMENTS.md overview and §4, DEV_SETUP §5, CLAUDE.md rule 6, `web/js/config/cloud.js`, `web/js/db.js`, `web/js/trips.js`, `web/js/screens/backup.js`, `web/js/screens/review.js`, `firebase/firestore.rules`, specs/003-remote-sync.md
+
+---
+
+## D-007 — Cloud backup with Firebase (spec 003) (2026-12-19)
+**Resolves:** — (owner request; replaces the unapproved Supabase draft of spec 003)
+**Decision:**
+- Trips are backed up to **Firebase** (Google Cloud): Firestore for the data, Firebase Authentication for sign-in, on the free Spark plan. *Not chosen:* AWS (more pieces, a card, a server program to keep up) and Supabase (free projects pause after a week unused).
+- The app **stays on GitHub Pages**. Trips go straight from the phone to Firebase.
+- **Signing in is optional** (owner). The app works fully without it, as before.
+- One account per person, **created by the owner**. Sign-ups are off, and the database rules accept only listed accounts. Sign-in is email + password, once per phone. *Amended by D-008: one shared logbook account, password only.*
+- **GPS locations are saved online too** (owner).
+- Home gets one small line under its buttons, and nothing else changes on her screens. The words: "Back up trips", "✓ Trips saved online", "Trips will save online when there's signal".
+- Deletes go online as deletes. Signing out takes a second tap that says how many changes aren't online yet, and trips stay on the phone.
+- PR previews and dev copies save to separate test areas.
+- **No Firebase library** (D-002 still holds): plain `fetch` calls to the REST APIs. No new test tools: a pretend Firebase in `tests/helpers/`. The owner checks the access rules once in the Rules Playground.
+**Rationale:** Owner, 2026-12-19: "This all sounds good", plus answers to spec 003 Q6 (sign-in optional) and Q9 (save GPS online). Firebase matches the owner's Google Cloud preference, never pauses, needs no card or server, and costs nothing at 1–2 users.
+**Affects:** FR-25, FR-30 – FR-33 (new), NFR-6, REQUIREMENTS.md overview and §4, DEV_SETUP §5, `web/js/cloud/`, `web/js/config/cloud.js`, `web/js/screens/backup.js`, `firebase/firestore.rules`, specs/003-remote-sync.md
+
+---
+
 ## D-006 — Real time slots, captain and mate, behavior grid (spec 006) (2026-12-19)
 **Resolves:** OQ-1, OQ-2
 **Decision:**
@@ -44,7 +74,7 @@ Format:
 - OQ-7 (trips): a trip can be deleted from trip detail with a confirming second tap, including an in-progress one. It is a soft delete of the trip and its sightings. **Owner: deletes can be undone.** An Undo bar on the trip list, with no timer, restores the trip and the sightings deleted with it, until another screen opens. There is no "Recently deleted" list in v1.
 - Trip detail lists sightings oldest first, as full-width rows (time, behavior, note, 📍 marker).
 - **Owner: no coordinates are shown when editing a sighting, and GPS locations can't be edited.** Locations are left to a later map-view feature.
-- Continuing a trip while another is in progress asks "End & continue" or Cancel. Only one trip is ever in progress.
+- Continuing a trip while another is in progress asks "End & continue" or Cancel. Only one trip is ever in progress. *Amended by D-008: one trip in progress on each phone.*
 **Rationale:** Owner answers on spec 005 (undo, no coordinates or GPS edits); the remaining proposals were approved as written.
 **Affects:** FR-19 – FR-24, FR-28 (new), FR-27, REQUIREMENTS.md §4, specs/005-review-trips.md
 
@@ -65,7 +95,7 @@ Format:
 - Testing: a two-stage UX protocol. Stage 1 is `npm run check`: unit tests plus Playwright flows, run locally in Chrome with iPhone emulation and in CI in WebKit + Chromium. Stage 2 is a real-phone test on a per-PR GitHub Pages preview (`rossjrw/pr-preview-action`). The live site moves to the `gh-pages` branch root.
 - Previews get their own IndexedDB database and scoped service-worker caches.
 **Rationale:** Owner approved spec 004 with its default answers and asked for a fast validation loop plus a real-device test without merging. Soft deletes and UUIDs keep spec 003 (sync) free of migrations.
-**Affects:** FR-2, FR-3 – FR-18, FR-25 – FR-27, NFR-1 – NFR-4, REQUIREMENTS.md §4, DEV_SETUP.md, specs/004-trip-setup-live-logging.md, specs/003-remote-sync.md
+**Affects:** FR-2, FR-3 – FR-18, FR-25 – FR-27, NFR-1 – NFR-4, REQUIREMENTS.md §4, DEV_SETUP.md, specs/004-trip-setup-live-logging.md, specs/003-remote-sync.md (later rewritten, D-007)
 
 ## D-002 — Switch platform from native iOS to mobile web app (2026-12-19)
 **Resolves:** — (owner direction; supersedes D-001)
