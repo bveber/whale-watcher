@@ -1,0 +1,161 @@
+// Pure trip/event logic: no DOM, no storage. Unit-tested in tests/trips.test.mjs.
+
+/**
+ * New random (v4) UUID. crypto.randomUUID() only exists on HTTPS/localhost
+ * pages, but the app is also opened over plain HTTP on a LAN address during
+ * development (DEV_SETUP §3.4), so fall back to crypto.getRandomValues(),
+ * which works everywhere.
+ */
+export function newId(cryptoImpl = globalThis.crypto) {
+  if (typeof cryptoImpl.randomUUID === "function") return cryptoImpl.randomUUID();
+  const bytes = cryptoImpl.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** A GPS fix older than this is not "current" and is not stored (FR-27). */
+export const MAX_FIX_AGE_MS = 30_000;
+
+/** A crew name as stored: trimmed, or null when blank (FR-29). */
+export function crewName(name) {
+  const trimmed = String(name ?? "").trim();
+  return trimmed || null;
+}
+
+/**
+ * Build a new in-progress trip. The date is always today's (FR-7); `time` is
+ * the scheduled "HH:MM" start, not the moment the button was tapped.
+ */
+export function buildTrip({ boatName, time, captain, mate, now = new Date(), id = newId() }) {
+  const name = String(boatName ?? "").trim();
+  if (!name) throw new Error("Boat name is required");
+  const match = /^(\d{2}):(\d{2})$/.exec(time ?? "");
+  if (!match) throw new Error(`Invalid start time: ${time}`);
+
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(match[1]), Number(match[2]));
+  const stamp = now.toISOString();
+  return {
+    id,
+    boatName: name,
+    captain: crewName(captain),
+    mate: crewName(mate),
+    startTime: start.toISOString(),
+    createdAt: stamp,
+    endedAt: null,
+    status: "inProgress",
+    updatedAt: stamp,
+    deletedAt: null,
+  };
+}
+
+/** Coordinates from the latest GPS fix, or nulls if there is none or it is stale. */
+export function coordsFromFix(fix, now = Date.now(), maxAgeMs = MAX_FIX_AGE_MS) {
+  if (!fix || now - fix.timestamp > maxAgeMs) {
+    return { latitude: null, longitude: null };
+  }
+  return { latitude: fix.latitude, longitude: fix.longitude };
+}
+
+/** Build a new event for a one-tap behavior log (FR-12, FR-13, FR-27). */
+export function buildEvent({ tripId, behaviorType, coords, now = new Date(), id = newId() }) {
+  const stamp = now.toISOString();
+  return {
+    id,
+    tripId,
+    behaviorType,
+    timestamp: stamp,
+    latitude: coords?.latitude ?? null,
+    longitude: coords?.longitude ?? null,
+    note: null,
+    createdAt: stamp,
+    updatedAt: stamp,
+    deletedAt: null,
+  };
+}
+
+/** Visible events, most recent first (FR-14). */
+export function visibleEventsNewestFirst(events) {
+  return events
+    .filter((event) => !event.deletedAt)
+    .sort((a, b) => (a.timestamp < b.timestamp ? 1 : a.timestamp > b.timestamp ? -1 : 0));
+}
+
+/** Current local time rounded down to 5 minutes, as "HH:MM" (default for "Other"). */
+export function defaultStartTime(now = new Date()) {
+  const minutes = Math.floor(now.getMinutes() / 5) * 5;
+  return `${String(now.getHours()).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+/** "HH:MM" -> locale display, e.g. "9:30 AM". */
+export function formatSlot(time, locale) {
+  const [h, m] = time.split(":").map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+}
+
+export function formatClock(iso, locale) {
+  return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+}
+
+export function formatClockSeconds(iso, locale) {
+  return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", second: "2-digit" });
+}
+
+export function tripTitle(trip, locale) {
+  return `${trip.boatName} · ${formatClock(trip.startTime, locale)}`;
+}
+
+/** "Capt. Clint · Mate Bree", only the parts that are set, or "" (FR-29). Older trips have no crew fields. */
+export function crewLine(trip) {
+  return [trip.captain && `Capt. ${trip.captain}`, trip.mate && `Mate ${trip.mate}`].filter(Boolean).join(" · ");
+}
+
+// ---------- Review (spec 005) ----------
+
+/** The local year a trip belongs to: that of its start time. */
+export function tripYear(trip) {
+  return new Date(trip.startTime).getFullYear();
+}
+
+/**
+ * Years for the Review dropdown (OQ-9): the current year plus every year with
+ * trips, newest first. `alsoInclude` keeps the year being viewed listed even
+ * once its last trip is deleted.
+ */
+export function yearOptions(trips, now = new Date(), alsoInclude) {
+  const years = new Set([now.getFullYear(), ...trips.map(tripYear)]);
+  if (Number.isInteger(alsoInclude)) years.add(alsoInclude);
+  return [...years].sort((a, b) => b - a);
+}
+
+const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const newestFirst = (a, b) => compare(b.startTime, a.startTime) || compare(b.createdAt, a.createdAt);
+
+/** One year's trips, newest first by start time, then by creation time. */
+export function tripsForYear(trips, year) {
+  return trips.filter((trip) => tripYear(trip) === year).sort(newestFirst);
+}
+
+/** Map of trip id -> number of sightings that aren't deleted. */
+export function countVisibleEvents(events) {
+  const counts = new Map();
+  for (const event of events) {
+    if (!event.deletedAt) counts.set(event.tripId, (counts.get(event.tripId) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** Visible events, oldest first: trip detail reads as a timeline (Q3). */
+export function eventsOldestFirst(events) {
+  return visibleEventsNewestFirst(events).reverse();
+}
+
+/** "Sat, Dec 19" */
+export function formatTripDate(iso, locale) {
+  return new Date(iso).toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
+}
+
+export function sightingCount(n) {
+  return `${n} ${n === 1 ? "sighting" : "sightings"}`;
+}
