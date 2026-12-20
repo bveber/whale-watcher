@@ -14,7 +14,8 @@
 // `tone` colors the button: "red", "green", "orange" or "crew" (the shared
 // mother/calf/escort color); leave it out for the default dark blue.
 //
-// The owner's list and order (spec 006, D-006).
+// The owner's list and order (spec 006, D-006). Tail throw and Fluke were
+// Peduncle throw and Fluke-up dive until spec 009.
 
 export const BEHAVIORS = [
   { key: "breach", label: "Breach", tone: "red" },
@@ -22,8 +23,8 @@ export const BEHAVIORS = [
   { key: "pec_slap", label: "Pec slap" },
   { key: "tail_slap", label: "Tail slap" },
   { key: "head_lunge", label: "Chin slap" },
-  { key: "peduncle_throw", label: "Peduncle throw" },
-  { key: "fluke_up_dive", label: "Fluke-up dive" },
+  { key: "peduncle_throw", label: "Tail throw" },
+  { key: "fluke_up_dive", label: "Fluke" },
   { key: "competition_pod", label: "Comp pod", tone: "orange" },
   { key: "mother", label: "Mother", tone: "crew" },
   { key: "calf", label: "Calf", tone: "crew" },

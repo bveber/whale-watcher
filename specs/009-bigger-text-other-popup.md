@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Approved |
+| **Status** | In Progress |
 | **Type** | Feature |
 | **Branch** | `009-bigger-text-other-popup-claude` |
 | **Requirements touched** | NFR-3 (bigger text, buttons the same size), FR-10 and FR-11 (two behaviors renamed), FR-12 (still one tap for **Other**: the pop-up comes after the sighting is saved), FR-14 (an **Other** sighting shows its note in the list), FR-15 (a quick note for **Other**), FR-39 (new: the **Other** pop-up); revisits D-006 (behavior names) |
@@ -119,7 +119,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 
 ## 4. Task list
 
-- [ ] Rename **Tail throw** and **Fluke**, plus the config test (FR-10, FR-11, Q3)
+- [x] Rename **Tail throw** and **Fluke**, plus the config test (FR-10, FR-11, Q3)
 - [ ] Named text sizes and bigger text on every screen, buttons the same size (NFR-3, Q1)
 - [ ] `largestFit` + unit tests, and each behavior label sized to its button (NFR-3, Q2)
 - [ ] `withGoProNote` + unit tests (Q4)
