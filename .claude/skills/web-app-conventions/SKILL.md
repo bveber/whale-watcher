@@ -24,7 +24,7 @@ Screens live in `web/js/screens/`: home, setup, logging and review. A screen's c
 
 ## Data rules
 - **Soft deletes only.** Set `deletedAt` and `updatedAt`, and filter deleted records out of every list.
-- **One trip in progress at most.** `startTrip` and `continueTrip` end the others in the same transaction.
+- **One trip in progress per phone** (D-008). `startTrip` and `continueTrip` stamp `store.phoneId` and end this phone's other trip in the same transaction. Other phones' trips (`onThisPhone` is false) are never ended.
 - A sighting's `timestamp`, `latitude` and `longitude` are set once, at the tap, and never edited (OQ-8, D-004).
 - Store behavior **keys**, not labels.
 

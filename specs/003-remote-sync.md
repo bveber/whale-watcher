@@ -154,6 +154,9 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 - **Downloads overlap by one minute.** Each download starts a minute before the newest save already seen, so two phones saving at almost the same moment can't miss each other. Re-reading a record changes nothing.
 - **The pretend Firebase** is in `tests/helpers/fake-firebase.mjs`, shared by the unit and e2e tests. The e2e tests feed the app a test config by intercepting `cloud.js`. The app has no test hooks.
 - **Offline cache:** `config/cloud.js`, `cloud/auth.js`, `cloud/firestore.js`, `cloud/http.js`, `cloud/sync.js` and `screens/backup.js` are precached under one bump, `v4` → `v5`.
+- *Revision 2:* **the logbook account's address lives in `config/cloud.js`** (`account`), next to the project ID and key. Backup counts as set up only when all three are filled in. The saved sign-in keeps just the account's `uid` and refresh token.
+- *Revision 2:* **the phone's ID is made when the database opens**, in one transaction, so two tabs opened at the same moment agree on it. It's kept as `store.phoneId`. `onThisPhone(trip, phoneId)` in `trips.js` is the one rule every "in progress" check uses.
+- *Revision 2:* the Q17 e2e flow puts another phone's trip in progress straight into the pretend Firebase, then signs in. Two real phones are only tested by hand (real-phone check).
 
 ### Testing approach
 - **Unit (`npm test`, uses `fake-indexeddb` as today):**
@@ -185,9 +188,9 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 - [x] Precache list and cache version bump (`v4` → `v5`)
 - [x] E2E flows (see Testing approach)
 - [x] Docs: `DECISIONS.md` (D-007), `REQUIREMENTS.md` (NFR-6, overview, FR-25, FR-30 – FR-33, §4 data model), `DEV_SETUP.md` (rules check), `OPEN_QUESTIONS.md` if anything stays open
-- [ ] *Revision 2:* password-only sign-in to the logbook account (Q4, Q5, FR-30) + unit and e2e tests
-- [ ] *Revision 2:* one trip in progress per phone: `phoneId`, the `Store` trip methods, merge, Home and Review (Q16, Q17) + unit and e2e tests
-- [ ] *Revision 2:* fill in the logbook UID in `firebase/firestore.rules`; docs: `DECISIONS.md` (D-008; D-004 and D-007 amended), `REQUIREMENTS.md` (FR-2, FR-30, FR-32, NFR-4, NFR-6, overview, §4), `DEV_SETUP.md` (§5), `CLAUDE.md` rule 6, `implement-spec` skill
+- [x] *Revision 2:* password-only sign-in to the logbook account (Q4, Q5, FR-30) + unit and e2e tests
+- [x] *Revision 2:* one trip in progress per phone: `phoneId`, the `Store` trip methods, merge, Home and Review (Q16, Q17) + unit and e2e tests
+- [x] *Revision 2:* fill in the logbook UID in `firebase/firestore.rules`; docs: `DECISIONS.md` (D-008; D-004 and D-007 amended), `REQUIREMENTS.md` (FR-2, FR-30, FR-32, NFR-4, NFR-6, overview, §4), `DEV_SETUP.md` (§5), `CLAUDE.md` rule 6, `implement-spec` skill
 - [ ] Manual real-phone check on the PR preview (owner)
 - [ ] Raise PR referencing this spec and its FR IDs
 

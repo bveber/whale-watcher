@@ -17,7 +17,7 @@ A phone web app (installable PWA) for logging whale behaviors during whale-watch
 3. **Keep the docs true.** A behavior change ships with its `REQUIREMENTS.md` edit. The spec's tasks and "Implementation notes" match what was built.
 4. **No new dependencies, frameworks or build tools** without a decision in `DECISIONS.md` (D-002). Dev-only test tools are the exception, and still need the owner's OK.
 5. **Offline always works (NFR-1).** Every file under `web/` is listed in `PRECACHE_URLS` in `web/sw.js`, and `CACHE_VERSION` is bumped whenever that list changes.
-6. **Data safety (NFR-4).** Writes commit before the UI shows them. Deletes are soft (`deletedAt` + `updatedAt`). At most one trip is in progress. A sighting's time and GPS location are never edited.
+6. **Data safety (NFR-4).** Writes commit before the UI shows them. Deletes are soft (`deletedAt` + `updatedAt`). At most one trip is in progress on each phone (D-008). A sighting's time and GPS location are never edited.
 7. **`npm run check` passes** before anything is committed as done.
 8. **Git:** work on the spec's branch (`NNN-slug-claude`), never on `main`. Commit and push through the `github-helper` skill. Every push Claude makes is preceded by the `tidy` skill, and a hook in `.claude/settings.json` enforces this. Never merge PRs and never force-push `main`.
 

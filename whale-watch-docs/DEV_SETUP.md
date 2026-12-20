@@ -74,7 +74,7 @@ npm run check      # = npm test + npm run test:e2e
   - the "trip already in progress" sheet;
   - logging with location permission denied;
   - Review (spec 005): trips by year with counts and the In progress badge, an empty year, trip detail oldest first, editing from detail, Continue trip (including the "end the other trip?" sheet), and Delete trip with Undo. These use Playwright's fake clock to log trips "in 2025" and "in 2026".
-  - Cloud backup (spec 003), with Firebase faked: the whole app works signed out and sends nothing; no backup line before setup; sign in, log with no signal, and it saves once signal returns; restore after the storage is wiped; a wrong password; sign out with changes still waiting.
+  - Cloud backup (spec 003), with Firebase faked: the whole app works signed out and sends nothing; no backup line before setup; sign in, log with no signal, and it saves once signal returns; restore after the storage is wiped; a wrong password; sign out with changes still waiting; another phone's trip in progress shows **Continue trip**, which moves it to this phone.
 - Locally, Playwright drives your **installed Google Chrome** with iPhone emulation, because current Playwright doesn't support its own WebKit build on older macOS such as macOS 12. **GitHub CI runs the same tests in real WebKit (Safari's engine) and Chromium** on every PR (`.github/workflows/ci.yml`).
 - If a test fails, `npx playwright show-trace test-results/<test>/trace.zip` replays it step by step with screenshots. In CI, the traces are uploaded as the `playwright-traces` artifact.
 - To watch the flows run: `npx playwright test --headed`, or `npx playwright test --ui`.
@@ -125,9 +125,10 @@ https://<github-user>.github.io/whale-watcher/pr-preview/pr-<N>/
 - [ ] End trip takes exactly one extra tap, then returns Home with no Resume button.
 - [ ] Review: the trip appears for this year with the right number of sightings and the crew. Open it, change the captain, edit a note, then Continue trip and log one more sighting.
 - [ ] Delete a test trip (two taps), then tap **Undo**: it comes back with its sightings.
-- [ ] **Backup** (once Firebase is set up, §5): inside the Home Screen app, tap **Back up trips**, sign in. Home shows "✓ Trips saved online".
+- [ ] **Backup** (once Firebase is set up, §5): inside the Home Screen app, tap **Back up trips**, type the logbook password and tap **Sign in**. Home shows "✓ Trips saved online".
 - [ ] In airplane mode, log a trip: Home says "Trips will save online when there's signal". Turn signal back on and reopen the app: it turns to "✓ Trips saved online", and the trip shows on the Firebase website under `previews → pr-<N>`.
 - [ ] Remove the app from the Home Screen, add it again, and sign in: the trips come back in **Review**.
+- [ ] With a second phone signed in to the same preview: a trip logged on one shows in **Review** on the other after reopening the app. Two trips can be in progress at once, one on each phone.
 
 ### 3.6 Alternative: an HTTPS tunnel to your Mac (no push needed)
 
@@ -175,7 +176,7 @@ On the iPhone, turn on Settings → Safari → Advanced → **Web Inspector**. C
 
 ## 5. Cloud backup (Firebase)
 
-Signed-in trips are copied to a Firestore database in a Firebase project (spec 003). The app talks to it directly with plain web requests: GitHub Pages still serves only the app's files.
+Signed-in phones copy their trips to one shared logbook: a Firestore database in a Firebase project, behind one password (spec 003, D-008). The app talks to it directly with plain web requests: GitHub Pages still serves only the app's files.
 
 ### 5.1 One-time setup (about 15 minutes, on the Firebase website)
 
@@ -183,28 +184,28 @@ The Firebase website's menus change from time to time. If a menu named below isn
 
 1. Go to <https://console.firebase.google.com>, sign in with a Google account, and **Create a project** (for example "whale-watch-log"). Google Analytics isn't needed: turn it off. The project starts on the free **Spark** plan, with no card needed.
 2. **Add a web app:** on the project's home page, click the **Web** icon (`</>`), give it a nickname and **Register app**. Skip "Firebase Hosting". The page then shows a `firebaseConfig` block: note its `apiKey` and `projectId`. They can be found again later under ⚙ **Project settings → General → Your apps**.
-3. **Sign-in:** **Build → Authentication → Get started**, then choose **Email/Password**, switch on the first option (not "Email link") and **Save**.
-4. **Turn off sign-ups:** **Authentication → Settings → User actions**, untick **Enable create (sign-up)** and **Save**. If this setting isn't offered, skip it: the database rules (step 7) still block any account you didn't list.
-5. **Add the people:** **Authentication → Users → Add user**, with each person's email and a password. Then copy each person's **User UID** from the list.
+3. **Sign-in:** open [Authentication](https://console.firebase.google.com/project/whale-watch-log/authentication) → **Get started**, then choose **Email/Password**, switch on the first option (not "Email link") and **Save**.
+4. **Turn off sign-ups:** **Authentication → Settings → User actions**, untick **Enable create (sign-up)** and **Save**. If this setting isn't offered, skip it: the database rules (step 7) still block any other account.
+5. **Add the logbook account:** **Authentication → Users → Add user**, with the email `logbook@whale-watch-log.firebaseapp.com` (the `account` in `web/js/config/cloud.js`) and the password everyone will type. No email is ever sent to that address. Then copy its **User UID** from the list. To change the password later, use the account's **⋮** menu → **Reset password**, then sign in again on each phone.
 6. **Database:** open [Firestore](https://console.firebase.google.com/project/whale-watch-log/firestore) (the **Cloud Firestore** card, not **Storage**: Storage is for files and needs a paid plan) and click **Create database**. Leave the Database ID as **(default)**, choose the **Standard** edition, a US location (for example `us-west1`), and **Start in production mode**. This stays on the free plan; if a screen asks to upgrade, stop.
-7. **Rules:** in **Firestore Database → Rules**, replace everything with the contents of [`firebase/firestore.rules`](../firebase/firestore.rules), put each User UID in the list (one quoted line each, separated by commas) and click **Publish**. Keep the repo's copy the same.
+7. **Rules:** in **Firestore Database → Rules**, replace everything with the contents of [`firebase/firestore.rules`](../firebase/firestore.rules), make sure the User UID in the list is the logbook account's, and click **Publish**. Keep the repo's copy the same.
 8. **Limit the web key to the app's address:** open <https://console.cloud.google.com/apis/credentials>, pick the project, and open **Browser key (auto created by Firebase)**. Under **Application restrictions** choose **Websites** and add `https://<github-user>.github.io/*`, then **Save**. That covers the live app and the PR previews. Cloud backup then doesn't work from a computer's local copy (`localhost`), which the automated tests don't need: they use a pretend Firebase.
-9. Put the `apiKey` and `projectId` in `web/js/config/cloud.js` (or send them to Claude). Neither is a secret: the rules and the passwords protect the trips.
+9. Put the `apiKey` and `projectId` in `web/js/config/cloud.js` (or send them to Claude). Neither is a secret: the rules and the password protect the trips.
 
 Free-plan limits: 20,000 saves and 50,000 reads a day, and 1 GiB of storage. A 30-sighting trip is about 31 saves. If a limit were ever reached, saving would simply wait until the next day.
 
-### 5.2 Check that one account can't see another's trips (once)
+### 5.2 Check that no other account can read the trips (once)
 
 1. In **Firestore Database → Rules**, open the **Rules Playground**.
-2. Simulation type **get**, location `users/<UID of person A>/trips/test`.
-3. Turn on **Authenticated**, provider **password**, and enter person B's UID (or any made-up UID if there is only one person). **Run**: it must say **Denied**.
-4. Enter person A's UID instead and **Run** again: it must say **Allowed**.
+2. Simulation type **get**, location `users/<logbook User UID>/trips/test`.
+3. Turn on **Authenticated**, provider **password**, and enter a made-up UID. **Run**: it must say **Denied**.
+4. Enter the logbook account's UID instead and **Run** again: it must say **Allowed**.
 
 ### 5.3 Where saved trips are
 
 In **Firestore Database → Data**:
-- `users → <User UID> → trips` and `events`: the live app's trips.
-- `previews → pr-<N>` (a PR preview) or `previews → localhost` (your Mac) `→ users → …`: test trips, kept apart from real ones.
+- `users → <logbook User UID> → trips` and `events`: the live app's trips, from every phone.
+- `previews → pr-<N>` (a PR preview) or `previews → dev` (a local copy) `→ users → …`: test trips, kept apart from real ones.
 
 A deleted trip stays there with `deletedAt` filled in, so it could be rescued if ever needed. Editing records by hand on this page doesn't reach the phones, so ask Claude for help with that.
 

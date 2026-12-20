@@ -23,7 +23,7 @@ For each unchecked task, in order:
 - **Data shape:** IndexedDB is at `DB_VERSION` 2 (spec 003 added `outbox` and `meta`). Any new store or index needs a version bump and an upgrade path. Prefer no schema change.
 - **Cloud backup:** every trip or event write must queue the record in the `outbox` in the same transaction (`queue()` in `db.js`), or the change never goes online.
 - **Deletes are soft** (`deletedAt` + `updatedAt`). Every "list" path filters out deleted records.
-- **Only one trip is ever in progress:** any path that starts, continues or restores a trip must keep that true.
+- **Only one trip is in progress on each phone** (D-008): any path that starts, continues or restores a trip must keep that true, and must leave other phones' trips (`onThisPhone`) alone.
 - **A sighting's time and GPS location are never edited** (D-003, D-004).
 - **Home's FR-1 e2e test** asserts the exact buttons. Update it when Home changes.
 
