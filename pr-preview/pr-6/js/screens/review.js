@@ -171,7 +171,7 @@ export async function renderTripDetail(root, { store }, tripId) {
 
   const error = h("p", { class: "error", role: "alert", hidden: true });
   const showError = (message, err) => {
-    console.error(err);
+    if (err) console.error(err);
     error.textContent = message;
     error.hidden = false;
   };
@@ -258,6 +258,13 @@ export async function renderTripDetail(root, { store }, tripId) {
   const status = inProgress ? "In progress" : trip.endedAt ? `Ended ${formatClock(trip.endedAt)}` : "Ended";
   const info = tripInfoSection(store, trip);
 
+  // The main way out after editing (spec 007 Q9 – Q12). Replace, so the phone's
+  // Back from Home returns to the trip list. autoSaver has already logged a failure.
+  async function done() {
+    if (await info.flush()) navigate("/", { replace: true });
+    else showError("Couldn't save your changes. Please try again.");
+  }
+
   renderList();
   root.replaceChildren(
     h(
@@ -281,9 +288,19 @@ export async function renderTripDetail(root, { store }, tripId) {
       h(
         "div",
         { class: "trip-detail__actions" },
+        h(
+          "button",
+          { type: "button", class: "btn btn--primary", onclick: done },
+          "Done",
+          h("span", { class: "btn__sub" }, "Back to Home"),
+        ),
         loggingHere
-          ? h("button", { type: "button", class: "btn btn--primary", onclick: () => navigate(`/trip/${trip.id}`) }, "Resume logging")
-          : h("button", { type: "button", class: "btn btn--primary", onclick: continueTrip }, "Continue trip"),
+          ? h(
+              "button",
+              { type: "button", class: "btn btn--secondary", onclick: () => navigate(`/trip/${trip.id}`) },
+              "Resume logging",
+            )
+          : h("button", { type: "button", class: "btn btn--secondary", onclick: continueTrip }, "Continue trip"),
         deleteButton,
       ),
     ),
@@ -314,6 +331,7 @@ function tripInfoSection(store, trip) {
       extras.el,
       h("p", { class: "trip-crew__hint" }, "Changes save automatically. ", saver.status),
     ),
+    flush: () => saver.flush(),
     cleanup: () => saver.stop(),
   };
 }
