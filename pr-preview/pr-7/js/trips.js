@@ -208,6 +208,11 @@ export function hasLocatedSightings(events) {
   return events.some((event) => !event.deletedAt && hasLocation(event));
 }
 
+/** Ids of the trips with a visible, located sighting: the cards that get Show on map (spec 008 Q10). */
+export function locatedTripIds(events) {
+  return new Set(events.filter((event) => !event.deletedAt && hasLocation(event)).map((event) => event.tripId));
+}
+
 /**
  * One trip's visible, located sightings in pin groups (FR-37, spec 008 Q4). A
  * sighting joins the current group if it is within `radiusM` of the group's
@@ -224,7 +229,7 @@ export function groupSightings(events, { radiusM, gapMs }) {
       group.last = event.timestamp;
     } else {
       const { latitude, longitude, timestamp } = event;
-      group = { latitude, longitude, first: timestamp, last: timestamp, events: [event] };
+      group = { latitude, longitude, last: timestamp, events: [event] };
       groups.push(group);
     }
   }
@@ -255,13 +260,6 @@ export function mapPins(trips, events, { radiusM, gapMs, colorCount }) {
     for (const group of groups) pins.push({ ...group, trip, color });
   }
   return pins;
-}
-
-/** "Breach ×2, Spyhop, Calf": behaviors in the order first seen (pin panel). */
-export function behaviorSummary(events, labelFor) {
-  const counts = new Map();
-  for (const event of events) counts.set(event.behaviorType, (counts.get(event.behaviorType) ?? 0) + 1);
-  return [...counts].map(([key, n]) => (n > 1 ? `${labelFor(key)} ×${n}` : labelFor(key))).join(", ");
 }
 
 /** "Lat 20.79123, Long -156.51234" for Happywhale (FR-38, spec 008 Q7), or "" with no location. */

@@ -1,14 +1,13 @@
 // Map of sightings in Review (spec 008, FR-36, FR-37): the trips on the trip
 // list (a year, or its starred trips), or one trip. Sightings are grouped into
-// pins by trip, time and place; tapping a pin names the trip and opens it.
+// pins by trip, time and place; tapping a pin lists its sightings and opens the trip.
 
 import { h } from "../dom.js";
 import { navigate } from "../router.js";
 import { behaviorLabel } from "../config/behaviors.js";
 import { GROUPING, TILES, TRIP_COLORS } from "../config/map.js";
 import {
-  behaviorSummary,
-  formatClock,
+  formatClockSeconds,
   formatTripDate,
   mapPins,
   sightingCount,
@@ -145,11 +144,18 @@ export async function renderMap(root, { store }, { year, starred = false, tripId
   return cleanup;
 }
 
-/** The pin panel: which trip, when, what was seen, and Open trip. */
+/** The pin panel: which trip, each sighting with its time (spec 008 Q12), and Open trip. */
 function openPin(pin) {
   const { trip } = pin;
-  const [from, to] = [formatClock(pin.first), formatClock(pin.last)];
-  const time = from === to ? from : `${from} – ${to}`;
+  // groupSightings already keeps a pin's sightings oldest first.
+  const rows = pin.events.map((event) =>
+    h(
+      "li",
+      { class: "pin-sighting" },
+      h("time", { class: "sighting__time", datetime: event.timestamp }, formatClockSeconds(event.timestamp)),
+      h("span", { class: "sighting__behavior" }, behaviorLabel(event.behaviorType)),
+    ),
+  );
 
   async function openTrip() {
     sheet.dialog.close();
@@ -160,8 +166,8 @@ function openPin(pin) {
   const sheet = openSheet(
     [
       sheetHeader(tripTitle(trip), () => sheet.dialog.close()),
-      h("p", { class: "sheet__message" }, `${formatTripDate(trip.startTime)} · ${time}`),
-      h("p", { class: "map-sheet__seen" }, behaviorSummary(pin.events, behaviorLabel)),
+      h("p", { class: "sheet__message" }, `${formatTripDate(trip.startTime)} · ${sightingCount(pin.events.length)}`),
+      h("ol", { class: "pin-sightings", "aria-label": "Sightings" }, rows),
       h(
         "div",
         { class: "sheet__actions" },

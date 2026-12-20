@@ -16,6 +16,7 @@ import {
   formatCoords,
   formatTripDate,
   hasLocatedSightings,
+  locatedTripIds,
   notesPreview,
   onThisPhone,
   sightingCount,
@@ -71,8 +72,8 @@ export async function renderReview(root, { store }, yearParam, { starred = false
       : null;
 
   // The map shows the same trips as the list (FR-36, spec 008 Q9), and only appears when it would have pins (Q3).
-  const shownIds = new Set(shown.map((trip) => trip.id));
-  const showMap = hasLocatedSightings(events.filter((event) => shownIds.has(event.tripId)))
+  const located = locatedTripIds(events);
+  const showMap = shown.some((trip) => located.has(trip.id))
     ? h(
         "button",
         {
@@ -88,7 +89,14 @@ export async function renderReview(root, { store }, yearParam, { starred = false
     ? h(
         "ol",
         { class: "trip-list", "aria-label": `Trips in ${year}` },
-        shown.map((trip) => h("li", {}, tripCard(trip, counts.get(trip.id) ?? 0))),
+        shown.map((trip) =>
+          h(
+            "li",
+            { class: "trip-list__item" },
+            tripCard(trip, counts.get(trip.id) ?? 0, located.has(trip.id)),
+            located.has(trip.id) ? cardMapButton(trip) : null,
+          ),
+        ),
       )
     : starred
       ? h(
@@ -128,13 +136,17 @@ export async function renderReview(root, { store }, yearParam, { starred = false
   };
 }
 
-function tripCard(trip, count) {
+function tripCard(trip, count, withMap) {
   const inProgress = trip.status === "inProgress";
   const crew = crewLine(trip);
   const notes = notesPreview(trip.notes);
   return h(
     "button",
-    { type: "button", class: "trip-card", onclick: () => navigate(`/trips/${trip.id}`, { state: FROM_REVIEW }) },
+    {
+      type: "button",
+      class: withMap ? "trip-card trip-card--with-map" : "trip-card",
+      onclick: () => navigate(`/trips/${trip.id}`, { state: FROM_REVIEW }),
+    },
     h(
       "span",
       { class: "trip-card__boat" },
@@ -146,6 +158,23 @@ function tripCard(trip, count) {
     crew ? h("span", { class: "trip-card__crew" }, crew) : null,
     notes ? h("span", { class: "trip-card__notes" }, notes) : null,
     h("span", { class: "trip-card__count" }, sightingCount(count)),
+  );
+}
+
+/**
+ * A trip's own map, straight from its card (spec 008 Q10, Q11). A sibling of
+ * the card, since buttons can't nest; CSS places it in the card's corner.
+ */
+function cardMapButton(trip) {
+  return h(
+    "button",
+    {
+      type: "button",
+      class: "btn btn--secondary trip-card__map",
+      "aria-label": `Show on map, ${tripTitle(trip)}`,
+      onclick: () => navigate(`/trips/${trip.id}/map`, { state: FROM_REVIEW }),
+    },
+    "Show on map",
   );
 }
 
