@@ -75,7 +75,7 @@ npm run check      # = npm test + npm run test:e2e
   - the "trip already in progress" sheet;
   - logging with location permission denied;
   - Review (spec 005): trips by year with counts and the In progress badge, an empty year, trip detail oldest first, editing from detail, Continue trip (including the "end the other trip?" sheet), and Delete trip with Undo. These use Playwright's fake clock to log trips "in 2025" and "in 2026".
-  - Trip notes and the star (spec 007): the **Trip ended** panel after End trip (star, notes, **Done**, the phone's Back, not shown again after a reload, not shown after **End & start new**); the ★ and notes line on cards; star and notes on trip detail, kept after a reload; **Starred only** across years and Back, with **Show all trips**.
+  - Trip notes and the star (spec 007): the **Trip ended** panel after End trip (star, notes, **Done**, the phone's Back, not shown again after a reload, not shown after **End & start new**); the ★ and notes line on cards; star and notes on trip detail, kept after a reload; **Starred only** across years and Back, with **Show all trips**; trip detail's **Done** saves and goes Home, with **Continue trip** outlined under it.
   - Cloud backup (spec 003), with Firebase faked: the whole app works signed out and sends nothing; no backup line before setup; sign in, log with no signal, and it saves once signal returns; restore after the storage is wiped; a wrong password; sign out with changes still waiting; another phone's trip in progress shows **Continue trip**, which moves it to this phone.
 - Locally, Playwright drives your **installed Google Chrome** with iPhone emulation, because current Playwright doesn't support its own WebKit build on older macOS such as macOS 12. **GitHub CI runs the same tests in real WebKit (Safari's engine) and Chromium** on every PR (`.github/workflows/ci.yml`).
 - If a test fails, `npx playwright show-trace test-results/<test>/trace.zip` replays it step by step with screenshots. In CI, the traces are uploaded as the `playwright-traces` artifact.
@@ -126,6 +126,7 @@ https://<github-user>.github.io/whale-watcher/pr-preview/pr-<N>/
 - [ ] Log a trip → Other: type a boat name, check the time wheel, start the trip.
 - [ ] End trip takes exactly one extra tap. The **Trip ended** panel opens over Home: tap **☆ Star this trip**, type a trip note with the phone keyboard (the keyboard mustn't hide **Done**), then tap **Done**. Home has no Resume button.
 - [ ] Review: the trip appears for this year with the right number of sightings and the crew. Open it, change the captain, edit a note, then Continue trip and log one more sighting.
+- [ ] Open a trip in Review, change its note, then tap **Done** (the big button at the bottom): Home opens. Back in Review, the note is there.
 - [ ] Review: the starred trip shows ★ and the first line of its notes. Tap **☆ Starred only**: only starred trips show. Open one and go back: the filter is still on.
 - [ ] Delete a test trip (two taps), then tap **Undo**: it comes back with its sightings.
 - [ ] **Backup** (once Firebase is set up, §5): inside the Home Screen app, tap **Back up trips**, type the logbook password and tap **Sign in**. Home shows "✓ Trips saved online".

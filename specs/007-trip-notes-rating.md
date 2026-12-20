@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Progress (revision 2) |
+| **Status** | In Review (revision 2) |
 | **Type** | Feature |
 | **Branch** | `007-trip-notes-rating-claude` |
 | **Requirements touched** | FR-17, FR-18 (a short "Trip ended" step after ending), FR-21 (**Starred only** filter), FR-22 (star and notes on the trip card), FR-23, FR-24 (star and notes on trip detail; revision 2: a **Done** button); new FR-34 (trip notes), FR-35 (star); REQUIREMENTS.md §4 data model |
@@ -98,6 +98,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - **Trip detail is longer:** with the star and the notes box under the crew, the sightings list starts below the first screen on an iPhone in a Safari tab, so it needs a scroll. Nothing was removed to make room.
 - **An empty year** shows no **Starred only** button, so its only button stays **Log a trip**.
 - **The ★ on a card** is a darker gold in light mode, so it is readable on the light card; the gold button keeps dark text in both modes.
+- **Revision 2, a failed save:** if a change can't be saved when **Done** is tapped, trip detail stays open and says "Couldn't save your changes. Please try again." rather than leaving. To know, `autoSaver`'s `flush()` now resolves to whether the last save worked.
 - **Offline cache:** `trip-extras.js` is precached, `v5` → `v6`.
 - **Checked against `simple-ux`:** screenshots of the panel, the trip list (filter off and on) and trip detail, in light and dark mode, as a Safari tab (390×664) and the Home Screen app (390×800), and at 125% text. Nothing is cut off; every new button is a full-width 56 px button with a text label.
 
@@ -132,7 +133,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] E2E flows and screenshots (see Testing approach)
 - [x] Docs: `DECISIONS.md` (D-009); `REQUIREMENTS.md` (FR-17, FR-21 – FR-24, new FR-34 and FR-35, §4 data model); `DEV_SETUP.md` (file table, e2e list, phone checklist)
 - [x] *Revision 2:* **Done** button on trip detail; **Continue trip** / **Resume logging** outlined (FR-24, Q9 – Q12) + e2e test
-- [ ] *Revision 2:* docs: `REQUIREMENTS.md` FR-24, `DECISIONS.md` D-009, `DEV_SETUP.md` e2e list and phone checklist
+- [x] *Revision 2:* docs: `REQUIREMENTS.md` FR-24, `DECISIONS.md` D-009, `DEV_SETUP.md` e2e list and phone checklist
 - [ ] Manual real-phone check on the PR preview (owner)
 - [x] Raise PR referencing this spec and its FR IDs
 
