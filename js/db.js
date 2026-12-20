@@ -9,7 +9,7 @@
 // `meta`. Trips gained an optional `phoneId` (spec 003 Q16), which needs no
 // schema change.
 
-import { crewName, extraInProgress, newId, onThisPhone, remoteWins } from "./trips.js";
+import { crewName, extraInProgress, newId, onThisPhone, remoteWins, tripNotes } from "./trips.js";
 
 export const DB_VERSION = 2;
 const BASE_NAME = "whale-watch-log";
@@ -160,6 +160,15 @@ export class Store {
     return this.#updateRecord("trips", id, () => ({
       captain: crewName(captain),
       mate: crewName(mate),
+      updatedAt: now.toISOString(),
+    }));
+  }
+
+  /** Star or unstar a trip and/or change its notes (FR-34, FR-35). A field left out is kept. */
+  updateTripExtras(id, { starred, notes }, now = new Date()) {
+    return this.#updateRecord("trips", id, (current) => ({
+      starred: starred === undefined ? Boolean(current.starred) : Boolean(starred),
+      notes: notes === undefined ? (current.notes ?? null) : tripNotes(notes),
       updatedAt: now.toISOString(),
     }));
   }

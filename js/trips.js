@@ -24,6 +24,15 @@ export function crewName(name) {
   return trimmed || null;
 }
 
+/** Trip notes are capped at this many characters (spec 007 Q6). */
+export const TRIP_NOTES_MAX = 1000;
+
+/** Trip notes as stored: trimmed and capped, or null when blank (FR-34). */
+export function tripNotes(text) {
+  const trimmed = String(text ?? "").trim().slice(0, TRIP_NOTES_MAX).trim();
+  return trimmed || null;
+}
+
 /**
  * Build a new in-progress trip. The date is always today's (FR-7); `time` is
  * the scheduled "HH:MM" start, not the moment the button was tapped.
@@ -41,6 +50,8 @@ export function buildTrip({ boatName, time, captain, mate, now = new Date(), id 
     boatName: name,
     captain: crewName(captain),
     mate: crewName(mate),
+    starred: false,
+    notes: null,
     startTime: start.toISOString(),
     createdAt: stamp,
     endedAt: null,
@@ -118,6 +129,11 @@ export function crewLine(trip) {
   return [trip.captain && `Capt. ${trip.captain}`, trip.mate && `Mate ${trip.mate}`].filter(Boolean).join(" · ");
 }
 
+/** The first line of a trip's notes, for its card (spec 007 Q3); "" when there are none. */
+export function notesPreview(notes) {
+  return String(notes ?? "").trim().split("\n")[0].trim();
+}
+
 // ---------- Review (spec 005) ----------
 
 /** The local year a trip belongs to: that of its start time. */
@@ -142,6 +158,11 @@ const newestFirst = (a, b) => compare(b.startTime, a.startTime) || compare(b.cre
 /** One year's trips, newest first by start time, then by creation time. */
 export function tripsForYear(trips, year) {
   return trips.filter((trip) => tripYear(trip) === year).sort(newestFirst);
+}
+
+/** Only the starred trips, for Starred only (FR-21, spec 007 Q8). Older trips have no star. */
+export function starredOnly(trips) {
+  return trips.filter((trip) => trip.starred === true);
 }
 
 /** Map of trip id -> number of sightings that aren't deleted. */
