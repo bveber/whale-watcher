@@ -504,6 +504,7 @@ button {
 }
 
 .trip-card__when,
+.trip-card__crew,
 .trip-card__count {
   grid-column: 1 / -1;
 }
@@ -580,6 +581,12 @@ button {
   margin: -0.5rem 0 0;
   color: var(--color-muted);
   font-weight: 600;
+}
+
+.trip-crew__hint {
+  margin: 0.5rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
 }
 
 .sighting-list-wrap {

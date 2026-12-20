@@ -49,3 +49,41 @@ test("the Other boat form has the crew fields too", async ({ page }) => {
   await page.getByRole("button", { name: "Start trip" }).click();
   await expect(heading(page)).toHaveText("Ocean Spirit · 10:15 AM");
 });
+
+test("the crew shows on the trip card and can be changed on trip detail (FR-22, FR-23)", async ({ page }) => {
+  // A trip with crew, then one without.
+  await openKaiCrewStep(page);
+  await page.getByLabel("Captain (optional)").selectOption("Clint");
+  await page.getByLabel("Mate (optional)").selectOption({ label: "Other…" });
+  await page.getByLabel("Mate's name").fill("Sam");
+  await page.getByRole("button", { name: "Start trip" }).click();
+  await page.getByRole("button", { name: "End trip" }).click();
+  await page.getByRole("button", { name: "Tap again to end" }).click();
+
+  await page.getByRole("button", { name: "Log a trip" }).click();
+  await page.getByRole("button", { name: "Aloha", exact: true }).click();
+  await page.getByRole("button", { name: "7:00 AM" }).click();
+  await page.getByRole("button", { name: "Start trip" }).click();
+  await page.getByRole("button", { name: "‹ Home" }).click();
+
+  await page.getByRole("button", { name: "Review", exact: true }).click();
+  const kai = page.locator(".trip-card").filter({ hasText: "Kai" });
+  const aloha = page.locator(".trip-card").filter({ hasText: "Aloha" });
+  await expect(kai.locator(".trip-card__crew")).toHaveText("Capt. Clint · Mate Sam");
+  await expect(aloha.locator(".trip-card__crew")).toHaveCount(0);
+
+  // Detail starts from the saved crew; "Sam" isn't listed, so it shows as Other.
+  await kai.click();
+  await expect(page.getByLabel("Captain (optional)")).toHaveValue("Clint");
+  await expect(page.getByLabel("Mate's name")).toHaveValue("Sam");
+  await page.getByLabel("Captain (optional)").selectOption("Mark");
+  await page.getByLabel("Mate (optional)").selectOption("Bree");
+  await expect(page.getByLabel("Mate's name")).toBeHidden();
+  await expect(page.getByRole("region", { name: "Crew" }).getByRole("status")).toHaveText("Saved ✓");
+
+  await page.reload();
+  await expect(page.getByLabel("Captain (optional)")).toHaveValue("Mark");
+  await expect(page.getByLabel("Mate (optional)")).toHaveValue("Bree");
+  await page.getByRole("button", { name: "‹ Back" }).click();
+  await expect(kai.locator(".trip-card__crew")).toHaveText("Capt. Mark · Mate Bree");
+});
