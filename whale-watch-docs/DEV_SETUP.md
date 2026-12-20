@@ -37,13 +37,16 @@ Use `PORT=3000 npm run dev` to change the port. Both commands also print a **Net
 | `web/js/config/behaviors.js` | **The 12 behavior buttons, their grid order and colors** (FR-11). Edit labels, order and `tone` here. |
 | `web/js/config/boats.js` | **Kai and Aloha start-time slots** (FR-4, FR-5). |
 | `web/js/config/crew.js` | **Captain and mate names** (FR-29), the same for every boat. |
-| `web/js/screens/` | Home, trip setup, logging and Review (trip list, trip detail) screens |
+| `web/js/screens/` | Home, trip setup, logging, Review (trip list, trip detail) and Backup screens |
 | `web/js/event-editor.js` | The sighting edit sheet, shared by logging and trip detail |
 | `web/js/crew-fields.js` | The Captain and Mate dropdowns, shared by trip setup and trip detail |
+| `web/js/config/cloud.js` | **The Firebase project's web API key and project ID** (§5.1), and which area each copy of the app saves to |
+| `web/js/cloud/` | Cloud backup: sign-in, Firestore requests, and the backup engine (spec 003) |
+| `firebase/firestore.rules` | Who may read and write saved trips; pasted into Firebase (§5.1) |
 | `web/js/db.js` | On-device storage (IndexedDB) |
 | `web/js/trips.js` | Pure trip/event logic (unit-tested) |
 | `web/sw.js` | Service worker: offline app shell (NFR-1) |
-| `tests/` | Unit tests (`npm test`) |
+| `tests/` | Unit tests (`npm test`); `tests/helpers/fake-firebase.mjs` is a pretend Firebase for unit and e2e tests |
 | `e2e/`, `playwright.config.mjs` | End-to-end UX flows (`npm run test:e2e`) |
 
 **Editing the config files:** the order in `behaviors.js` is the grid order, left to right and top to bottom. Never change a behavior's `key` once trips have been logged with it; change its `label` instead. To drop a behavior, move it to `RETIRED_BEHAVIORS`, so old sightings keep its name. `npm test` fails if there aren't exactly 12 behaviors, or if a key or time slot is invalid.
@@ -60,7 +63,7 @@ There are two stages. Run Stage 1 on every change, and Stage 2 on a real phone b
 npm run check      # = npm test + npm run test:e2e
 ```
 
-- **`npm test`** (seconds): unit tests for trip/event logic, config validity and on-device storage, including "trips survive a restart". They run against an in-memory IndexedDB.
+- **`npm test`** (seconds): unit tests for trip/event logic, config validity and on-device storage, including "trips survive a restart" and the version 1 → 2 upgrade. They run against an in-memory IndexedDB. Cloud backup is tested against a pretend Firebase: sign-in, saving with and without signal, restore, retries and access rules.
 - **`npm run test:e2e`** (about 10 s): Playwright opens the app at **iPhone size with a faked GPS position** and clicks through the core flows:
   - home shows exactly two actions;
   - start a Kai trip → log 3 behaviors → edit one, delete one → reload mid-trip → Resume → End trip (two taps);
@@ -71,6 +74,7 @@ npm run check      # = npm test + npm run test:e2e
   - the "trip already in progress" sheet;
   - logging with location permission denied;
   - Review (spec 005): trips by year with counts and the In progress badge, an empty year, trip detail oldest first, editing from detail, Continue trip (including the "end the other trip?" sheet), and Delete trip with Undo. These use Playwright's fake clock to log trips "in 2025" and "in 2026".
+  - Cloud backup (spec 003), with Firebase faked: the whole app works signed out and sends nothing; no backup line before setup; sign in, log with no signal, and it saves once signal returns; restore after the storage is wiped; a wrong password; sign out with changes still waiting.
 - Locally, Playwright drives your **installed Google Chrome** with iPhone emulation, because current Playwright doesn't support its own WebKit build on older macOS such as macOS 12. **GitHub CI runs the same tests in real WebKit (Safari's engine) and Chromium** on every PR (`.github/workflows/ci.yml`).
 - If a test fails, `npx playwright show-trace test-results/<test>/trace.zip` replays it step by step with screenshots. In CI, the traces are uploaded as the `playwright-traces` artifact.
 - To watch the flows run: `npx playwright test --headed`, or `npx playwright test --ui`.
@@ -121,6 +125,9 @@ https://<github-user>.github.io/whale-watcher/pr-preview/pr-<N>/
 - [ ] End trip takes exactly one extra tap, then returns Home with no Resume button.
 - [ ] Review: the trip appears for this year with the right number of sightings and the crew. Open it, change the captain, edit a note, then Continue trip and log one more sighting.
 - [ ] Delete a test trip (two taps), then tap **Undo**: it comes back with its sightings.
+- [ ] **Backup** (once Firebase is set up, §5): inside the Home Screen app, tap **Back up trips**, sign in. Home shows "✓ Trips saved online".
+- [ ] In airplane mode, log a trip: Home says "Trips will save online when there's signal". Turn signal back on and reopen the app: it turns to "✓ Trips saved online", and the trip shows on the Firebase website under `previews → pr-<N>`.
+- [ ] Remove the app from the Home Screen, add it again, and sign in: the trips come back in **Review**.
 
 ### 3.6 Alternative: an HTTPS tunnel to your Mac (no push needed)
 

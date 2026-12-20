@@ -2,7 +2,7 @@
 
 Status: v0.2 (platform changed to mobile web app, D-002)
 Owner: Project owner (human)
-Last updated: 2026-12-19 (spec 006)
+Last updated: 2026-12-19 (spec 003)
 
 Requirement IDs are stable. Do not renumber; deprecate with a strikethrough note and add new IDs at the end of each section.
 
@@ -18,7 +18,7 @@ Primary usage context: outdoors, on a moving boat, bright sunlight, potentially 
 - **Logger (primary):** a frequent whale watcher who wants a fast, low-friction way to record sightings as they happen.
 
 ### Out of scope (v1)
-- Multi-user accounts, sharing, or social features
+- Sharing or social features. Accounts exist only so each person can back up their own trips (spec 003, D-007).
 - Photo/video capture
 - Export (CSV/share) — candidate for v2
 - Tablet / desktop-optimized layouts, Apple Watch, and native app-store builds (the native iOS scaffold was dropped, see D-002 and D-005)
@@ -76,8 +76,15 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 
 ### 2.6 Data lifecycle
 
-- **FR-25** — All trip and event data persists locally on device (browser storage, e.g. IndexedDB) and survives closing the app/tab, browser termination, and device restart. (Storage-eviction risk on iOS: see OQ-10.)
+- **FR-25** — All trip and event data persists locally on device (browser storage, e.g. IndexedDB) and survives closing the app/tab, browser termination, and device restart. (Storage-eviction risk on iOS: see D-003.) For a signed-in user, the data is also copied online (FR-31).
 - **FR-26** — If the app is killed, the tab is closed, or the page crashes or reloads mid-trip, the trip and all previously logged events must be intact on next launch, and the trip is treated as in-progress (FR-2).
+
+### 2.7 Cloud backup (spec 003, D-007)
+
+- **FR-30** — A user can sign in with an email and password on the **Backup** screen, and sign out. The owner creates the accounts in Firebase; there is no sign-up. Signing in is optional: every other feature works the same without it.
+- **FR-31** — While signed in, every change is saved on the device first, then copied online (Firebase Firestore) automatically whenever the app is open and has signal. This never blocks or slows logging (NFR-1, NFR-2). Sighting locations are copied too.
+- **FR-32** — Signing in on a device brings back all of that account's trips, deleted ones staying deleted. Trips already on the device are added to the account. While signed in, each launch (and each save) also brings in changes from the account's other devices: the later change wins, and a change still waiting on this device is never overwritten.
+- **FR-33** — Once backup is set up, Home shows one small line under its buttons that opens the **Backup** screen: "Back up trips" when signed out, then "✓ Trips saved online", "Trips will save online when there's signal", or "Trips aren't saving online. Tap to sign in again." Signing out takes a second tap, which first says how many changes aren't online yet.
 
 ---
 
@@ -88,7 +95,7 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 - **NFR-3 (Outdoor usability)** — Behavior buttons must be large touch targets (≥ 44 CSS px, ideally larger) and legible in bright sunlight; respect the user's browser/OS text size where feasible. The logging screen uses larger buttons and text than the rest of the app (D-006).
 - **NFR-4 (Data safety)** — Writes are committed immediately on each event; no batching that could lose events on crash.
 - **NFR-5 (Platform)** — Mobile web app (PWA) for phone browsers: iOS Safari 16.4+ and current Android Chrome, portrait-oriented layout for v1, installable to the Home Screen, served over HTTPS. Plain HTML/CSS/JavaScript with no build step unless a decision in DECISIONS.md says otherwise (see D-002, which supersedes D-001).
-- **NFR-6 (Privacy)** — No analytics, tracking, or data leaves the device in v1. The host serves only static app files; no trip/event data is ever sent to it.
+- **NFR-6 (Privacy)** — No analytics or tracking. Trip and event data, including coordinates, leaves the device only for a signed-in user, only to the project's Firebase database over HTTPS, and is readable only by that user (and the owner as the Firebase project's administrator). The host (GitHub Pages) serves only static app files; no trip/event data is ever sent to it. PR previews and development copies save to separate test areas (spec 003).
 
 ---
 
@@ -98,7 +105,9 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 - **Event**: id (device-generated UUID), tripId, behaviorType (stable key, e.g. `breach`, not the display label), timestamp (device time at tap, per FR-13), latitude (nullable), longitude (nullable), note (nullable), createdAt, updatedAt, deletedAt (nullable; soft delete, D-003)
 - **BehaviorType**: 12 entries of { key, label, tone } in `web/js/config/behaviors.js`; list order = grid position, tone = button color (FR-11). Retired keys (`blow`, `logging`, `mother_calf`) have no button, but old sightings keep showing their labels (D-006).
 
-Stored on-device in IndexedDB (spec 004). At most one Trip is `inProgress` at a time: starting or continuing a trip ends any other in-progress trip (D-003, D-004). Deletes are soft (deletedAt set, record kept) so a later cloud sync (spec 003) can propagate them. Deleting a trip stamps the trip and its not-yet-deleted events with the same deletedAt; undo clears exactly that group (D-004).
+Stored on-device in IndexedDB (spec 004), database version 2 (spec 003). Two more stores support backup: `outbox` (one entry per trip or event waiting to go online, written in the same transaction as the change, NFR-4) and `meta` (the signed-in account, the download checkpoint and the last-saved time).
+
+Online copy (spec 003): Firestore documents at `users/{uid}/trips/{id}` and `users/{uid}/events/{id}` (PR previews and dev copies under `previews/{area}/users/…`), with the same fields plus `savedAt`, set by Firestore's clock and used as the download checkpoint. Access rules: `firebase/firestore.rules`. At most one Trip is `inProgress` at a time: starting or continuing a trip ends any other in-progress trip (D-003, D-004). Deletes are soft (deletedAt set, record kept) so cloud backup (spec 003) propagates them. Deleting a trip stamps the trip and its not-yet-deleted events with the same deletedAt; undo clears exactly that group (D-004).
 
 Event.latitude/Event.longitude are populated from the device's location services at the moment of capture (FR-27): the latest fix from a GPS watch running during logging, if it is at most 30 seconds old (D-003); both are nullable and left null together when no fresh fix is available. Event.timestamp is always the device clock at tap time — it does not depend on location availability.
 

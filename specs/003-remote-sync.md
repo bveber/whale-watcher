@@ -89,7 +89,7 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 | Route | Screen |
 |---|---|
 | `#/` | Home: unchanged, plus one link-style line under the buttons (FR-33), at least 44 px tall |
-| `#/backup` | **New Backup screen**, `screenHeader` with **‹ Home** |
+| `#/backup` | **New Backup screen**, `screenHeader` with **‹ Back** (to Home) |
 
 - **Backup, signed out:** title "Back up trips", one sentence ("Save your trips online, so they're safe if this phone is lost or reset. Sighting locations are saved too."), **Email** and **Password** fields (`autocomplete="username"` / `"current-password"` so iCloud Keychain can fill them; 16 px or more so iOS doesn't zoom), and a big **Sign in** button.
   - Wrong details: "That email or password didn't work. Please check them and try again."
@@ -101,16 +101,17 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 - **`DB_VERSION` 1 → 2.** The upgrade adds two stores and leaves trips and events untouched:
   - `outbox`: one entry per record waiting to go online, keyed `trips:<id>` or `events:<id>`, so repeated edits to one sighting collapse into one entry;
   - `meta`: small key/value items: the account (`uid`, `email`, refresh token), the download checkpoint, and the last-saved time. It's kept in IndexedDB rather than `localStorage`, because IndexedDB is what we ask the browser to keep (D-003).
-- **Every `Store` write adds its outbox entries in the same transaction** (`#write` gains the `outbox` store), so a crash can't save a change without queuing it (NFR-4). Writes queue whether or not anyone is signed in, so the first sign-in has nothing to rebuild. Signing in for the first time queues every record, deleted ones included.
+- **Every `Store` write adds its outbox entries in the same transaction** (`#write` gains the `outbox` store), so a crash can't save a change without queuing it (NFR-4). Writes queue whether or not anyone is signed in. Every sign-in queues every record, deleted ones included (`queueAll`), so trips logged before the upgrade or while signed out go up too.
 - **Trip and Event fields don't change.** Online, they live at `users/{uid}/trips/{id}` and `users/{uid}/events/{id}`. A preview uses `previews/{pr}/users/{uid}/…` (Q12), picked from the page address like `dbNameFor()`.
 - **Online only:** `savedAt`, set by Firestore's own clock, which is the download checkpoint, because phone clocks can be wrong.
-- **New `Store` methods:** `listOutbox()`, `clearOutbox(entries)` (removes an entry only if its record's `updatedAt` hasn't changed since it was read), `applyRemote(trips, events)` (one transaction, adds no outbox entries), `getMeta(key)` / `setMeta(key, value)`.
+- **New `Store` methods:** `pendingChanges(limit)` (queued entries with their records as they are now), `countPending()`, `clearOutbox(entries)` (removes an entry only if its `rev` hasn't moved on, meaning the record wasn't changed again), `queueAll()`, `applyRemote({ trips, events })` (one transaction, adds no outbox entries), `getMeta` / `setMeta` / `deleteMeta`, and an `onChange` hook that backup listens to.
 
 ### New files
-- `web/js/config/cloud.js`: Firebase project ID and web API key, and `cloudRootFor(pathname)` (live or preview area).
+- `web/js/config/cloud.js`: Firebase project ID and web API key, `cloudConfigured()`, and `cloudAreaFor(location)` (the live area, a preview's area, or a shared `dev` area).
+- `web/js/cloud/http.js`: one POST with a timeout, turning failures into a `CloudError`.
 - `web/js/cloud/auth.js`: sign-in and token refresh over Firebase Auth's REST endpoints (`accounts:signInWithPassword`, `securetoken.googleapis.com/v1/token`).
 - `web/js/cloud/firestore.js`: pure encode/decode between our records and Firestore's REST value format; `commit` (batched writes with a `savedAt` server-time transform) and `runQuery` (records with `savedAt` after the checkpoint).
-- `web/js/cloud/sync.js`: the backup engine (below), plus pure helpers for merging and retry timing.
+- `web/js/cloud/sync.js`: the backup engine (below), plus pure helpers for the Home line and retry timing. The merge rules (`remoteWins`, `extraInProgress`) are in `trips.js`.
 - `web/js/screens/backup.js`: the Backup screen.
 - `firebase/firestore.rules`: a signed-in user may read and write only under their own `uid`, and only if that `uid` is in the listed accounts. Outside `web/`, so it isn't precached.
 
@@ -126,13 +127,24 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 - **iOS Safari:** a Home Screen app keeps its storage apart from Safari, so she signs in inside the Home Screen app, and signing in inside Safari doesn't carry over. The Backup screen doesn't need to explain this. You set it up from the Home Screen app.
 - **Upgrade safety:** opening the app after this ships upgrades the database to version 2 with every trip in place. A tab still running the old version gets a `versionchange` event and reloads, so the upgrade isn't blocked.
 
+### Implementation notes (found while building)
+- **Built before the Firebase setup (task 2).** Everything except the real-phone check runs against a pretend Firebase, so the code didn't wait for it. `web/js/config/cloud.js` is still empty. Until it's filled in, the app behaves exactly as before, and Home shows no backup line.
+- **Home's line is hidden until Firebase is set up**, so the live app never offers a sign-in that can't work.
+- **Dev copies save to their own area.** `localhost` and Wi-Fi addresses (DEV_SETUP §3.4) save under `previews/dev/`, not with real trips. Only the GitHub Pages address saves real trips. A custom domain would need one line in `cloudAreaFor`.
+- **After Sign in**, the screen waits up to 15 seconds for the first save and restore, so **Review** already shows the restored trips. Then it goes Home.
+- **A setup problem stays on the Backup screen.** If the account works but its User UID isn't in the database rules, the Backup screen says so (a message meant for you while setting up, citing DEV_SETUP §5.1).
+- **"Trips will save online when there's signal" shows for a few seconds after each change, even with signal.** Changes are gathered for 3 seconds, so a burst of taps goes up in one request. The line then turns to "✓ Trips saved online".
+- **Downloads overlap by one minute.** Each download starts a minute before the newest save already seen, so two phones saving at almost the same moment can't miss each other. Re-reading a record changes nothing.
+- **The pretend Firebase** is in `tests/helpers/fake-firebase.mjs`, shared by the unit and e2e tests. The e2e tests feed the app a test config by intercepting `cloud.js`. The app has no test hooks.
+- **Offline cache:** `config/cloud.js`, `cloud/auth.js`, `cloud/firestore.js`, `cloud/http.js`, `cloud/sync.js` and `screens/backup.js` are precached under one bump, `v4` → `v5`.
+
 ### Testing approach
 - **Unit (`npm test`, uses `fake-indexeddb` as today):**
   - the v1 → v2 upgrade keeps existing trips and events;
   - every `Store` write queues an outbox entry in the same transaction; repeated edits collapse; `clearOutbox` keeps an entry whose record changed in the meantime;
   - Firestore value encoding round-trips every field, including `null` coordinates and notes;
   - merge rules: newer wins, a queued local change is never overwritten, deletes come through, and two in-progress trips become one;
-  - `cloudRootFor()` gives the live area or the right preview area;
+  - `cloudAreaFor()` gives the live area, the right preview area, or the dev area;
   - the upload and download runs against a fake `fetch`, including a failure part-way and the retry timing.
 - **E2E (`npm run test:e2e`)**, with Firebase faked by Playwright's `page.route`:
   - signed out, Home looks as before plus the **Back up trips** link;
@@ -153,7 +165,7 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 - [x] Backup screen and the Home status line (FR-30, FR-33)
 - [x] Precache list and cache version bump (`v4` → `v5`)
 - [x] E2E flows (see Testing approach)
-- [ ] Docs: `DECISIONS.md` (D-007), `REQUIREMENTS.md` (NFR-6, overview, FR-25, FR-30 – FR-33, §4 data model), `DEV_SETUP.md` (rules check), `OPEN_QUESTIONS.md` if anything stays open
+- [x] Docs: `DECISIONS.md` (D-007), `REQUIREMENTS.md` (NFR-6, overview, FR-25, FR-30 – FR-33, §4 data model), `DEV_SETUP.md` (rules check), `OPEN_QUESTIONS.md` if anything stays open
 - [ ] Manual real-phone check on the PR preview (owner)
 - [ ] Raise PR referencing this spec and its FR IDs
 

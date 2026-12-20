@@ -12,11 +12,12 @@ The app is a static PWA in `web/`, with **no framework, no build step and no run
 |---|---|---|
 | DOM | `dom.js` → `h(tag, props, ...children)` | All UI is built with `h`. Text always goes through text nodes, never `innerHTML`, so user notes can't inject markup. |
 | Routing | `router.js` | Hash routes (`#/trips/:id`), listed in `app.js`. A screen is `render(root, ctx, ...params)`; it may return a cleanup function. `navigate(path, { replace, state })`. |
-| Storage | `db.js` → `Store` | IndexedDB. Each write is one transaction that resolves only once it has **committed** (NFR-4). Records carry UUIDs, `updatedAt` and `deletedAt` for future sync (spec 003). |
+| Storage | `db.js` → `Store` | IndexedDB. Each write is one transaction that resolves only once it has **committed** (NFR-4). Records carry UUIDs, `updatedAt` and `deletedAt`. Each write also queues its records in the `outbox` for cloud backup. |
 | Pure logic | `trips.js` | Building records, sorting, counting, formatting. No DOM or storage, so it can be unit-tested. |
 | Shared UI | `ui.js` | `screenHeader`, `openSheet` (a bottom-sheet `<dialog>`; it pushes a history entry so phone Back closes it), `choiceSheet`, `twoTapConfirm`, `flash`. |
 | Sighting editor | `event-editor.js` | One shared edit sheet. It saves automatically and has no Save button. It changes the behavior and the note only. |
 | Config | `config/behaviors.js`, `config/boats.js`, `config/crew.js` | Never change a behavior `key` after trips exist; change its `label` instead, or move it to `RETIRED_BEHAVIORS` so old sightings keep its name. |
+| Cloud backup | `cloud/sync.js`, `cloud/firestore.js`, `cloud/auth.js` | Plain `fetch` to Firebase (spec 003). Never awaited by a screen that logs or edits. Tests use `tests/helpers/fake-firebase.mjs`. |
 | Offline | `sw.js` | Every file under `web/` must be in `PRECACHE_URLS`. Bump `CACHE_VERSION` whenever that list changes. |
 
 Screens live in `web/js/screens/`: home, setup, logging and review. A screen's cleanup must undo what it started: GPS, wake lock, open sheets (`closeSheets()`) and armed two-tap buttons.
