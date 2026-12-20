@@ -534,6 +534,30 @@ button {
   color: var(--color-muted);
 }
 
+/* ---------- Map button on a trip card (spec 008 Q10) ---------- */
+
+.trip-list__item {
+  position: relative;
+}
+
+/* The count line is as tall as the map button, which sits over the card's bottom-right corner. */
+.trip-card--with-map .trip-card__count {
+  min-height: var(--tap-min);
+  padding-right: 9rem;
+  line-height: var(--tap-min);
+}
+
+.trip-card__map {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  width: auto;
+  min-height: var(--tap-min);
+  padding: 0 0.875rem;
+  background: var(--color-bg);
+  font-size: 1rem;
+}
+
 /* The first line of the trip notes, cut to one line (spec 007 Q3). */
 .trip-card__notes {
   min-width: 0;

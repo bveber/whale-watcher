@@ -160,7 +160,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] **Show on map** on the trip list (following **Starred only**) and on trip detail (FR-21, FR-24, FR-36, Q3, Q9)
 - [x] E2E flows and screenshots (see Testing approach), with tile requests blocked
 - [x] Docs: `DECISIONS.md` (D-010: Leaflet, OpenStreetMap, grouping numbers, 30 trip colors, locations on trip detail, which revisits D-004's "no coordinates"); `REQUIREMENTS.md` (overview's "no map view", FR-21, FR-23, FR-24, new FR-36 – FR-38, NFR-1 note on map pictures, NFR-6); `DEV_SETUP.md` (where Leaflet lives and how to update it, e2e list, phone checklist); `OPEN_QUESTIONS.md` (nothing open expected)
-- [ ] *Revision 2:* **Show on map** on each trip card (FR-22, FR-36, Q10, Q11)
+- [x] *Revision 2:* **Show on map** on each trip card (FR-22, FR-36, Q10, Q11)
 - [ ] *Revision 2:* pin panel lists each sighting with its time; `behaviorSummary` removed (FR-37, Q12, Q13)
 - [ ] *Revision 2:* e2e flows and screenshots (light, dark, both sizes, 125% text)
 - [ ] *Revision 2:* docs: `REQUIREMENTS.md` (FR-22, FR-36, FR-37), `DECISIONS.md` D-010, `DEV_SETUP.md` (e2e list, phone checklist), the PR description

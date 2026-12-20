@@ -18,6 +18,7 @@ import {
   formatSavedAt,
   groupSightings,
   hasLocatedSightings,
+  locatedTripIds,
   mapPins,
   newId,
   notesPreview,
@@ -364,6 +365,15 @@ test("behaviorSummary counts repeats in the order first seen", () => {
 test("formatCoords: 5 decimal places, minus for west, and nothing without a location (FR-38, Q7)", () => {
   assert.equal(formatCoords({ latitude: 20.791234567, longitude: -156.512345678 }), "Lat 20.79123, Long -156.51235");
   assert.equal(formatCoords({ latitude: null, longitude: null }), "");
+});
+
+test("locatedTripIds lists trips with a visible, located sighting (Q10)", () => {
+  const events = [
+    sighting("a", 0, 0, { tripId: "here" }),
+    sighting("b", 0, 0, { tripId: "nowhere", latitude: null, longitude: null }),
+    sighting("c", 0, 0, { tripId: "gone", deletedAt: "x" }),
+  ];
+  assert.deepEqual([...locatedTripIds(events)], ["here"]);
 });
 
 test("hasLocatedSightings ignores deleted sightings and ones without a location (Q3)", () => {

@@ -11,7 +11,8 @@ test.use({ geolocation: MAALAEA, permissions: ["geolocation"] });
 const heading = (page) => page.getByRole("heading", { level: 1 });
 const grid = (page) => page.getByRole("group", { name: "Log a behavior" });
 const pins = (page) => page.locator(".map-pin");
-const showOnMap = (page) => page.getByRole("button", { name: "Show on map" });
+const showOnMap = (page) => page.getByRole("button", { name: "Show on map", exact: true });
+const cardMapButtons = (page) => page.getByRole("button", { name: /^Show on map, / });
 
 test.beforeEach(async ({ page }) => {
   await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
@@ -68,6 +69,28 @@ test("Show on map: one pin per trip and place, a panel naming the trip, and Back
   await expect(pins(page)).toHaveCount(2);
   await page.getByRole("button", { name: "‹ Back" }).click();
   await expect(heading(page)).toHaveText("Trips");
+});
+
+test("each trip card has its own Show on map; the rest of the card still opens the trip (spec 008 Q10, Q11)", async ({
+  page,
+  context,
+}) => {
+  await page.goto("./");
+  await logTrip(page, { boat: "Kai", slot: "9:50 AM", taps: ["Breach", "Spyhop"] });
+  await context.setGeolocation(LAHAINA);
+  await logTrip(page, { boat: "Aloha", slot: "7:00 AM", taps: ["Calf"] });
+
+  await openReview(page);
+  await expect(cardMapButtons(page)).toHaveCount(2);
+  await page.getByRole("button", { name: "Show on map, Kai · 9:50 AM" }).click();
+  await expect(heading(page)).toHaveText("Kai · 9:50 AM");
+  await expect(pins(page)).toHaveCount(1);
+  await page.getByRole("button", { name: "‹ Back" }).click();
+  await expect(heading(page)).toHaveText("Trips");
+
+  await page.locator(".trip-card").filter({ hasText: "Kai" }).click();
+  await expect(heading(page)).toHaveText("Kai · 9:50 AM");
+  await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
 });
 
 test("with Starred only on, the map shows only starred trips (spec 008 Q9)", async ({ page, context }) => {
@@ -128,6 +151,7 @@ test.describe("with location permission denied", () => {
     await openReview(page);
     await expect(page.locator(".trip-card")).toHaveCount(1);
     await expect(showOnMap(page)).toHaveCount(0);
+    await expect(cardMapButtons(page)).toHaveCount(0);
     await page.locator(".trip-card").click();
     await expect(page.locator(".sighting__behavior")).toHaveText(["Breach"]);
     await expect(page.locator(".sighting__where")).toHaveCount(0);

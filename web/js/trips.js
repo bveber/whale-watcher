@@ -208,6 +208,11 @@ export function hasLocatedSightings(events) {
   return events.some((event) => !event.deletedAt && hasLocation(event));
 }
 
+/** Ids of the trips with a visible, located sighting: the cards that get Show on map (spec 008 Q10). */
+export function locatedTripIds(events) {
+  return new Set(events.filter((event) => !event.deletedAt && hasLocation(event)).map((event) => event.tripId));
+}
+
 /**
  * One trip's visible, located sightings in pin groups (FR-37, spec 008 Q4). A
  * sighting joins the current group if it is within `radiusM` of the group's
