@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Progress (revision 2) |
+| **Status** | In Review (revision 2) |
 | **Type** | Feature |
 | **Branch** | `008-map-view-claude` |
 | **Requirements touched** | FR-21 (**Show on map** on the trip list), FR-22 (revision 2: **Show on map** on each trip card), FR-23, FR-24 (locations and **Show on map** on trip detail), FR-36 (new: map of the trips in Review), FR-37 (new: pins grouped by trip, time and place; revision 2: the pin panel lists each sighting with its time), FR-38 (new: a sighting's location on trip detail), NFR-1 (map pictures need signal), NFR-6 (map pictures come from OpenStreetMap), REQUIREMENTS.md overview ("no map view"); revisits D-004 (no coordinates shown); D-002 (a new library) |
@@ -135,6 +135,9 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - **Back:** the history marker that lets trip detail's **‹ Back** return to the list now also covers the map (`FROM_REVIEW`).
 - **Tests:** a smoke test now checks that every file under `web/vendor/` is precached. The `web-app-conventions` skill was wrong about the fake clock: a fake date in the past still saves a location. It now says so, and the "no location" test turns location permission off instead. CLAUDE.md and that skill now mention Leaflet.
 - **Offline cache:** `config/map.js`, `screens/map.js` and the 3 Leaflet files are precached under one bump, `v6` → `v7`.
+- **Revision 2, trip card button:** a `trip-card--with-map` class keeps the count line as tall as the button and leaves room for it, so the two never overlap. Its screen-reader name is "Show on map, Kai · 9:50 AM". A new `locatedTripIds` helper picks the cards that get one, and also decides the list's own **Show on map**.
+- **Revision 2, pin panel:** rows reuse trip detail's time and behavior styles. A pin's sightings are already oldest first from the grouping. With 16 sightings on a 600 px tall screen, the panel scrolls and **Open trip** works at the end. In Chrome's screenshots, text from rows scrolled off the top showed just above the panel's rounded edge. A hard clip didn't remove it, so it looks like a screenshot quirk. It's on the phone checklist to confirm.
+- **Revision 2, tests:** the e2e helper for the list's **Show on map** now matches the name exactly, since each card's button is named "Show on map, <trip>".
 - **Checked against `simple-ux`:** screenshots of the trip list, trip detail, both maps and the pin panel, in light and dark mode, as a Safari tab (390×664) and the Home Screen app (390×800), and at 125% text. Map screenshots used real OpenStreetMap pictures of the test area off Maui. The e2e tests block them.
 
 ### Testing approach
@@ -163,7 +166,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] *Revision 2:* **Show on map** on each trip card (FR-22, FR-36, Q10, Q11)
 - [x] *Revision 2:* pin panel lists each sighting with its time; `behaviorSummary` removed (FR-37, Q12, Q13)
 - [x] *Revision 2:* e2e flows and screenshots (light, dark, both sizes, 125% text)
-- [ ] *Revision 2:* docs: `REQUIREMENTS.md` (FR-22, FR-36, FR-37), `DECISIONS.md` D-010, `DEV_SETUP.md` (e2e list, phone checklist), the PR description
+- [x] *Revision 2:* docs: `REQUIREMENTS.md` (FR-22, FR-36, FR-37), `DECISIONS.md` D-010, `DEV_SETUP.md` (e2e list, phone checklist), the PR description
 - [ ] Manual real-phone check on the PR preview (owner)
 - [x] Raise PR referencing this spec and its FR IDs
 
