@@ -1,7 +1,8 @@
 // Review (spec 005, FR-19 – FR-24): trip list by year, trip detail, editing a
 // sighting, Continue / Resume, and Delete trip with Undo. Spec 006 adds the
 // captain and mate (FR-29), spec 007 the star and trip notes (FR-34, FR-35)
-// and Starred only (FR-21).
+// and Starred only (FR-21), spec 008 sighting locations and Show on map
+// (FR-36, FR-38).
 
 import { h } from "../dom.js";
 import { navigate } from "../router.js";
@@ -12,7 +13,10 @@ import {
   eventsOldestFirst,
   formatClock,
   formatClockSeconds,
+  formatCoords,
   formatTripDate,
+  hasLocatedSightings,
+  locatedTripIds,
   notesPreview,
   onThisPhone,
   sightingCount,
@@ -36,13 +40,13 @@ const REVIEW_ROUTE = /^#\/review(\/|$)/;
  */
 let pendingUndo = null;
 
-/** History state on a trip detail entry opened from the list, so Back returns to it. */
-const FROM_LIST = { fromReviewList: true };
+/** History state on a screen opened from the trip list or the map, so its Back returns there. */
+export const FROM_REVIEW = { fromReview: true };
 
 // ---------- Trip list ----------
 
 /** The trip list's address. Starred only is part of it, so Back from a trip keeps the filter (Q8). */
-const listPath = (year, starred) => `/review/${year}${starred ? "/starred" : ""}`;
+export const listPath = (year, starred) => `/review/${year}${starred ? "/starred" : ""}`;
 
 export async function renderReview(root, { store }, yearParam, { starred = false } = {}) {
   const now = new Date();
@@ -67,11 +71,32 @@ export async function renderReview(root, { store }, yearParam, { starred = false
       ? starToggle({ on: starred, offLabel: "☆ Starred only", onLabel: "★ Starred only", onToggle: showList })
       : null;
 
+  // The map shows the same trips as the list (FR-36, spec 008 Q9), and only appears when it would have pins (Q3).
+  const located = locatedTripIds(events);
+  const showMap = shown.some((trip) => located.has(trip.id))
+    ? h(
+        "button",
+        {
+          type: "button",
+          class: "btn btn--secondary",
+          onclick: () => navigate(`${listPath(year, starred)}/map`, { state: FROM_REVIEW }),
+        },
+        "Show on map",
+      )
+    : null;
+
   const list = shown.length
     ? h(
         "ol",
         { class: "trip-list", "aria-label": `Trips in ${year}` },
-        shown.map((trip) => h("li", {}, tripCard(trip, counts.get(trip.id) ?? 0))),
+        shown.map((trip) =>
+          h(
+            "li",
+            { class: "trip-list__item" },
+            tripCard(trip, counts.get(trip.id) ?? 0, located.has(trip.id)),
+            located.has(trip.id) ? cardMapButton(trip) : null,
+          ),
+        ),
       )
     : starred
       ? h(
@@ -99,6 +124,7 @@ export async function renderReview(root, { store }, yearParam, { starred = false
         yearSelect,
       ),
       filter,
+      showMap,
       list,
       pendingUndo ? undoBar(store) : null,
     ),
@@ -110,13 +136,17 @@ export async function renderReview(root, { store }, yearParam, { starred = false
   };
 }
 
-function tripCard(trip, count) {
+function tripCard(trip, count, withMap) {
   const inProgress = trip.status === "inProgress";
   const crew = crewLine(trip);
   const notes = notesPreview(trip.notes);
   return h(
     "button",
-    { type: "button", class: "trip-card", onclick: () => navigate(`/trips/${trip.id}`, { state: FROM_LIST }) },
+    {
+      type: "button",
+      class: withMap ? "trip-card trip-card--with-map" : "trip-card",
+      onclick: () => navigate(`/trips/${trip.id}`, { state: FROM_REVIEW }),
+    },
     h(
       "span",
       { class: "trip-card__boat" },
@@ -128,6 +158,23 @@ function tripCard(trip, count) {
     crew ? h("span", { class: "trip-card__crew" }, crew) : null,
     notes ? h("span", { class: "trip-card__notes" }, notes) : null,
     h("span", { class: "trip-card__count" }, sightingCount(count)),
+  );
+}
+
+/**
+ * A trip's own map, straight from its card (spec 008 Q10, Q11). A sibling of
+ * the card, since buttons can't nest; CSS places it in the card's corner.
+ */
+function cardMapButton(trip) {
+  return h(
+    "button",
+    {
+      type: "button",
+      class: "btn btn--secondary trip-card__map",
+      "aria-label": `Show on map, ${tripTitle(trip)}`,
+      onclick: () => navigate(`/trips/${trip.id}/map`, { state: FROM_REVIEW }),
+    },
+    "Show on map",
   );
 }
 
@@ -152,6 +199,12 @@ function undoBar(store) {
 
 // ---------- Trip detail ----------
 
+/** "Lat …" and "Long …" each kept on one line, so large text wraps only after the comma. */
+function coordParts(where) {
+  const [lat, long] = where.split(", ");
+  return [h("span", { class: "nowrap" }, lat), ", ", h("span", { class: "nowrap" }, long)];
+}
+
 export async function renderTripDetail(root, { store }, tripId) {
   const trip = await store.getTrip(tripId);
   if (!trip) {
@@ -163,9 +216,9 @@ export async function renderTripDetail(root, { store }, tripId) {
   // Another phone's trip in progress offers Continue trip, which moves it here (spec 003 Q17).
   const loggingHere = inProgress && onThisPhone(trip, store.phoneId);
 
-  /** Back to the list: the entry we came from if there is one, else that year's list. */
+  /** Back to the list or map we came from if there is one, else that year's list. */
   function backToList() {
-    if (history.state?.fromReviewList) history.back();
+    if (history.state?.fromReview) history.back();
     else navigate(`/review/${tripYear(trip)}`, { replace: true });
   }
 
@@ -178,14 +231,26 @@ export async function renderTripDetail(root, { store }, tripId) {
 
   const list = h("ol", { class: "sighting-list", "aria-label": "Sightings" });
   const empty = h("p", { class: "event-list__empty" }, "No sightings were logged on this trip.");
+  // Outlined and under the sightings, so Done stays the one main button (spec 008 Q3).
+  const showMap = h(
+    "button",
+    {
+      type: "button",
+      class: "btn btn--secondary",
+      onclick: () => navigate(`/trips/${trip.id}/map`, { state: FROM_REVIEW }),
+    },
+    "Show on map",
+  );
 
   function renderList() {
     list.replaceChildren(...events.map(sightingRow));
     list.hidden = events.length === 0;
     empty.hidden = events.length > 0;
+    showMap.hidden = !hasLocatedSightings(events);
   }
 
   function sightingRow(event) {
+    const where = formatCoords(event);
     return h(
       "li",
       {},
@@ -198,10 +263,9 @@ export async function renderTripDetail(root, { store }, tripId) {
           { class: "sighting__main" },
           h("span", { class: "sighting__behavior" }, behaviorLabel(event.behaviorType)),
           event.note ? h("span", { class: "sighting__note" }, event.note) : null,
+          // Read-only, for entering the sighting on Happywhale (FR-38, spec 008 Q6).
+          where ? h("span", { class: "sighting__where" }, coordParts(where)) : null,
         ),
-        event.latitude !== null
-          ? h("span", { class: "event__icon", title: "Location saved", "aria-label": "location saved" }, "📍")
-          : null,
       ),
     );
   }
@@ -285,6 +349,7 @@ export async function renderTripDetail(root, { store }, tripId) {
       info.el,
       error,
       h("section", { class: "sighting-list-wrap" }, empty, list),
+      showMap,
       h(
         "div",
         { class: "trip-detail__actions" },

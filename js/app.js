@@ -14,6 +14,7 @@ import { renderBackup } from "./screens/backup.js";
 import { renderHome } from "./screens/home.js";
 import { renderBoatPicker, renderCrew, renderOther, renderSlots } from "./screens/setup.js";
 import { renderLogging } from "./screens/logging.js";
+import { renderMap } from "./screens/map.js";
 import { renderReview, renderTripDetail } from "./screens/review.js";
 
 // `npm run dev` sets window.__WWL_DEV__ so edits are never served from cache.
@@ -53,7 +54,12 @@ try {
       { pattern: /^\/review$/, render: (r) => renderReview(r, ctx, null) },
       { pattern: /^\/review\/(\d{4})$/, render: (r, year) => renderReview(r, ctx, year) },
       { pattern: /^\/review\/(\d{4})\/starred$/, render: (r, year) => renderReview(r, ctx, year, { starred: true }) },
+      {
+        pattern: /^\/review\/(\d{4})(\/starred)?\/map$/,
+        render: (r, year, starred) => renderMap(r, ctx, { year, starred: Boolean(starred) }),
+      },
       { pattern: /^\/trips\/([0-9a-f-]+)$/, render: (r, tripId) => renderTripDetail(r, ctx, tripId) },
+      { pattern: /^\/trips\/([0-9a-f-]+)\/map$/, render: (r, tripId) => renderMap(r, ctx, { tripId }) },
       { pattern: /^\/backup$/, render: (r) => renderBackup(r, ctx) },
       // A bad year or trip link lands on this year's trips rather than Home.
       { pattern: /^\/(review|trips)\//, render: () => navigate("/review", { replace: true }) },
