@@ -1,5 +1,6 @@
 // Live logging (FR-10 – FR-18, FR-27): 6×2 behavior grid, one tap per event,
-// newest-first event list, edit sheet, End trip with a one-extra-tap confirm.
+// newest-first event list, edit sheet, End trip with a one-extra-tap confirm,
+// then the Trip ended sheet on Home (spec 007).
 
 import { h } from "../dom.js";
 import { navigate } from "../router.js";
@@ -9,6 +10,7 @@ import { currentCoords, locationStatus, onLocationStatus, startLocation, stopLoc
 import { allowScreenOff, keepScreenOn } from "../wakelock.js";
 import { flash, twoTapConfirm } from "../ui.js";
 import { closeSheets, openEventEditor } from "../event-editor.js";
+import { showTripEndedOnHome } from "./home.js";
 
 const GPS_TEXT = {
   off: "",
@@ -103,6 +105,7 @@ export async function renderLogging(root, { store }, tripId) {
     armedLabel: "Tap again to end",
     onConfirm: async () => {
       await store.endTrip(tripId);
+      showTripEndedOnHome(tripId);
       navigate("/", { replace: true });
     },
   });

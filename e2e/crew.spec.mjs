@@ -59,6 +59,7 @@ test("the crew shows on the trip card and can be changed on trip detail (FR-22, 
   await page.getByRole("button", { name: "Start trip" }).click();
   await page.getByRole("button", { name: "End trip" }).click();
   await page.getByRole("button", { name: "Tap again to end" }).click();
+  await page.getByRole("button", { name: "Done" }).click(); // the Trip ended panel (spec 007)
 
   await page.getByRole("button", { name: "Log a trip" }).click();
   await page.getByRole("button", { name: "Aloha", exact: true }).click();

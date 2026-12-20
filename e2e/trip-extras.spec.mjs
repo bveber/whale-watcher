@@ -50,3 +50,69 @@ test("the star and trip notes on trip detail save automatically and survive a re
   await page.reload();
   await expect(page.getByRole("button", { name: "☆ Star this trip" })).toBeVisible();
 });
+
+/** On the logging screen: End trip, then Tap again to end. */
+async function endTrip(page) {
+  await page.getByRole("button", { name: "End trip" }).click();
+  await page.getByRole("button", { name: "Tap again to end" }).click();
+}
+
+const panel = (page) => page.getByRole("dialog", { name: "Trip ended" });
+
+test("after End trip, the Trip ended panel takes a star and notes, then Done goes Home (FR-17, Q2)", async ({ page }) => {
+  await startTrip(page, "Kai", "9:50 AM");
+  await page.getByRole("group", { name: "Log a behavior" }).getByRole("button", { name: "Breach" }).click();
+  await expect(page.getByText("1 logged")).toBeVisible();
+  await endTrip(page);
+
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page)).toContainText("Kai · 9:50 AM · 1 sighting");
+  await panel(page).getByRole("button", { name: "☆ Star this trip" }).click();
+  await panel(page).getByLabel("Trip notes (optional)").fill("Calm sea, lots of breaches");
+  await expect(panel(page).getByRole("status")).toHaveText("Saved ✓");
+  await panel(page).getByRole("button", { name: "Done" }).click();
+  await expect(panel(page)).toBeHidden();
+  await expect(page.locator(".home__actions").getByRole("button")).toHaveText(["Log a trip", "Review"]);
+
+  // Reloading Home doesn't show the panel again.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Review", exact: true })).toBeVisible();
+  await expect(panel(page)).toHaveCount(0);
+
+  await openReview(page);
+  await cards(page).first().click();
+  await expect(page.getByRole("button", { name: "★ Starred" })).toBeVisible();
+  await expect(page.getByLabel("Trip notes (optional)")).toHaveValue("Calm sea, lots of breaches");
+});
+
+test("Done straight away, or the phone's Back, leaves the trip as it was (Q2)", async ({ page }) => {
+  await startTrip(page, "Kai", "9:50 AM");
+  await endTrip(page);
+  await panel(page).getByRole("button", { name: "Done" }).click();
+
+  await startTrip(page, "Aloha", "7:00 AM");
+  await endTrip(page);
+  await expect(panel(page)).toBeVisible();
+  // Notes typed just before Back are still saved.
+  await panel(page).getByLabel("Trip notes (optional)").fill("Windy");
+  await page.goBack();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(heading(page)).toHaveText("Whale Watch Log");
+
+  await openReview(page);
+  await cards(page).filter({ hasText: "Kai" }).click();
+  await expect(page.getByRole("button", { name: "☆ Star this trip" })).toBeVisible();
+  await expect(page.getByLabel("Trip notes (optional)")).toHaveValue("");
+  await page.getByRole("button", { name: "‹ Back" }).click();
+  await cards(page).filter({ hasText: "Aloha" }).click();
+  await expect(page.getByLabel("Trip notes (optional)")).toHaveValue("Windy");
+});
+
+test("ending a trip with End & start new shows no panel (Q5)", async ({ page }) => {
+  await startTrip(page, "Kai", "9:50 AM");
+  await page.getByRole("button", { name: "‹ Home" }).click();
+  await page.getByRole("button", { name: "Log a trip" }).click();
+  await page.getByRole("button", { name: "End & start new" }).click();
+  await expect(heading(page)).toHaveText("Which boat?");
+  await expect(panel(page)).toHaveCount(0);
+});

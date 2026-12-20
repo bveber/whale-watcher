@@ -85,6 +85,7 @@ test("log, edit, delete, survive a reload, resume, and end a trip", async ({ pag
   await page.getByRole("button", { name: "End trip" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:50 AM"); // still logging
   await page.getByRole("button", { name: "Tap again to end" }).click();
+  await page.getByRole("button", { name: "Done" }).click(); // the Trip ended panel (spec 007)
   await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]);
 });
 

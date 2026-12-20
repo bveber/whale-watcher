@@ -110,7 +110,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] `buildTrip` fields, `tripNotes`, `notesPreview`, `Store.updateTripExtras` + unit tests (FR-34, FR-35)
 - [x] Shared `autoSaver` helper in `ui.js`; crew section on trip detail moved onto it (no visible change)
 - [x] `trip-extras.js`: star button and notes box; on trip detail (FR-23, FR-24)
-- [ ] **Trip ended** sheet on Home after **End trip** (FR-17, FR-18)
+- [x] **Trip ended** sheet on Home after **End trip** (FR-17, FR-18)
 - [ ] ★ and notes line on trip cards (FR-22)
 - [ ] **Starred only** filter on the trip list, `starredOnly` + unit tests (FR-21, Q8)
 - [x] Precache list and cache version bump
