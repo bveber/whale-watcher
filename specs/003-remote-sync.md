@@ -1,115 +1,161 @@
-# Spec 003 — Save user data remotely (cloud backup + sync)
+# Spec 003 — Save trips online (cloud backup)
 
 | | |
 |---|---|
 | **Status** | Awaiting Approval |
 | **Type** | Feature |
 | **Branch** | `003-remote-sync-claude` |
-| **Requirements touched** | FR-25, FR-26, NFR-1, NFR-2, NFR-4, NFR-6 (amended); new FR-28 – FR-31 |
-| **Owner request (verbatim)** | "I would like to save user data remotely as well" |
+| **Requirements touched** | FR-25 (also saved online), NFR-1, NFR-2, NFR-4 (unchanged, must still hold), NFR-6 (amended), overview "Out of scope" (accounts); new FR-30 – FR-33; REQUIREMENTS.md §4 data model |
+| **Owner request (verbatim)** | "I would like to save user data remotely as well" · 2026-12-19: "The next thing I would like to work on is saving this data in the cloud. That might mean that this should change from a github page. My preferences are for AWS or Google Cloud, but am open to other low cost options because this realistically only needs to support 1-2 users. Github pages might be OK too, but I want to make sure the data is saved somewhere off the browser in the event the browser cache is cleared or something unexpected happens to the phone." |
+
+This replaces the first draft of spec 003, which picked Supabase. That draft was written before the app could store trips at all (specs 004–006 built that since), and it was never approved.
 
 ## 1. Interpretation
 
-Trip and event data will be saved **both** on the phone and to a cloud database. The phone stays the primary copy: logging never waits on the network (NFR-1, NFR-2), and changes upload in the background whenever there's signal. After this ships:
+After this ships:
 
-- A user can **sign in** (optional; see Q5). While signed in, every trip and event they create or edit is queued locally and uploaded the next time the app is open and online.
-- If the phone is lost, or Safari deletes the app's storage (OQ-10), signing in on any device **restores** all of that user's trips.
-- The same person can use the app on two devices; their trips sync between them.
-- The app shows a small **sync status** (for example "All trips backed up" or "3 changes waiting for signal"), so a user knows whether it's safe to delete the app or switch phones.
-- Each user's data is visible only to that user. You (the owner) can also see all data as the database admin.
-
-> **Update 2026-12-19 (spec 004 Q10, D-003):** spec 004 now builds the on-device data layer (IndexedDB trips/events with UUIDs, `updatedAt`, `deletedAt`). When this spec resumes, drop its storage tasks and add only `userId`, the outbox and the `meta` store, through a version-2 database upgrade.
-
-**Dependency:** there is no data model or local storage yet (FR-25 isn't implemented). The local schema has to be designed around sync from day one: client-generated IDs, `updatedAt` timestamps, deletion markers and a queue of changes waiting to upload. So this spec also builds the **local data layer** (Trip/Event storage in IndexedDB) and the sync on top of it. It does **not** build the trip-logging screens. Those come in later specs and will write through this layer.
+- **Trips are copied online by themselves.** Every trip, sighting, note and crew change is saved on the phone first, exactly as today. Then the app copies it to a database run by Google (**Firebase**, part of Google Cloud) whenever the phone has signal.
+- **Nothing on the boat changes.** Logging never waits for the internet (NFR-1, NFR-2). With no signal, changes wait on the phone and go online later.
+- **Trips come back after a disaster.** If Safari's storage is cleared, the app is removed from the Home Screen, or the phone is lost, sign in on the new phone (or the re-added app) and every trip comes back.
+- **Each person has their own account.** You create the 1–2 accounts yourself on the Firebase website. Nobody else can sign up.
+- **Sign in once per phone.** A small **Back up trips** link at the bottom of Home opens a new **Backup** screen with **Email**, **Password** and **Sign in**. You can do this for her. The app then stays signed in.
+- **One small line on Home.** After sign-in, the link becomes a status line: "✓ Trips saved online", or "Trips will save online when there's signal". The two big buttons, and every other screen, stay as they are.
+- **The app stays on GitHub Pages**, at the same address. PR previews keep working. A preview saves to a separate test area, so phone testing never touches real trips.
+- **It costs nothing.** Firebase's free plan needs no credit card. A trip with 30 sightings is about 31 saves, and the free daily limit is 20,000.
+- **You can see every saved trip** on the Firebase website.
 
 ### Out of scope
-- Trip setup, logging and review screens (FR-3 – FR-24): later specs.
-- Sharing trips between different users, public links, team or crew accounts.
-- Export (CSV etc.): still v2, though the owner can query everything in the database dashboard.
-- Background sync while the app is closed. iOS doesn't support it for web apps; uploads happen only while the app is open.
-- An in-app "delete my account" option (see Q8).
+- Sharing trips between people, or seeing someone else's trips in the app.
+- Export (CSV etc.): still a v2 idea.
+- Saving while the app is closed. iPhones don't let web apps do that, so the app saves while it is open and catches up the next time it opens.
+- Deleting an account, or online data, inside the app. You do that on the Firebase website.
+- Moving the app off GitHub Pages (Q3).
+- Showing sightings on a map.
 
 ## 2. Open questions / assumptions
 
 | # | Question | Proposed assumption if unanswered | Owner answer |
 |---|----------|-----------------------------------|--------------|
-| 1 | **What's remote saving for?** Backup/restore only, use on multiple devices, or getting the data out for analysis? | All three for the same person: backup + restore, sync across that person's devices, and the owner can query the data in the database dashboard. No in-app export yet. | |
-| 2 | **Which backend?** See the options table below. | **A: Supabase.** | |
-| 3 | **Who can create an account?** The app URL is public. | **Invite-only.** Public sign-ups are disabled, and you invite testers by email from the dashboard. This prevents strangers from filling your database or using up the free tier. | |
-| 4 | **Sign-in method?** | **6-digit code sent by email**, typed into the app. Not a "magic link": on iPhone a link opens in Safari, and Safari's storage is separate from the Home Screen app's, so the app would stay signed out. No passwords to manage. | |
-| 5 | **Is sign-in required to use the app?** | **Optional.** The app works fully while signed out (local only), with a gentle "Sign in to back up your trips" prompt. When you first sign in on a device, any trips already logged there are attached to your account and uploaded. Signing in needs signal once; you can do it at the dock. | |
-| 6 | **Upload GPS coordinates (FR-27) too?** | **Yes.** They're part of the event. The sign-in screen says so in one line ("Trips, including locations, are backed up to your account"). | |
-| 7 | **Build it now, or after the trip-logging specs?** | **Now**, as the data layer, so later screens get sync for free and nothing needs migrating. Until the logging screens exist, it's verified by automated tests plus a **dev-only** "Create sample trip" button that shows only on `localhost`. | |
-| 8 | **Deleting cloud data / accounts?** (related to OQ-7) | v1: **Sign out** only. Signing out with uploads still pending shows a warning first. Data or account deletion is done by the owner in the dashboard on request. | |
+| 1 | **What is it for?** A backup in case a phone is lost or reset, or also keeping two devices of the same person in step? | **Both.** The main goal is backup and restore. The same code also brings in changes made on the account's other device each time the app opens (for example your phone and an iPad). | |
+| 2 | **Which cloud service?** See the options table below. | **A: Firebase (Google Cloud).** | |
+| 3 | **Do we need to leave GitHub Pages?** | **No.** GitHub Pages only hands out the app's files. Trips go straight from the phone to Firebase, so the website never sees them. Moving would mean rebuilding the PR preview setup for no gain. | |
+| 4 | **Who has an account?** | **One account per person, created by you** on the Firebase website. Sign-ups are turned off, and the database only accepts the accounts you list. *Alternative (not chosen):* one shared account for both of you. Then starting a trip on one phone could end a trip still going on the other, because only one trip is ever in progress (D-004). | |
+| 5 | **How does she sign in?** | **Email and password**, typed once per phone. *Not chosen:* a link sent by email, because on iPhone it opens in Safari, which keeps its storage apart from the Home Screen app, so the app would stay signed out. *Not chosen:* "Sign in with Google", because its pop-up is unreliable inside Home Screen apps. | |
+| 6 | **Must she sign in to use the app?** | **No.** The app works fully while signed out, as it does today. The first sign-in on a phone also copies online the trips already on it. | |
+| 7 | **Where is sign-in, and how many taps?** | Home → **Back up trips** (a small link under **Review**) → the **Backup** screen → type email and password → **Sign in**. Then the link becomes the status line, which opens the same screen. The two big Home buttons don't move. Nothing is added to the logging screen or Review. | |
+| 8 | **The words she sees.** The UX rules (`simple-ux` rule 4) say no tech words. "Back up" and "online" are fairly everyday, but please check. | Home link: "Back up trips". Status: "✓ Trips saved online" or "Trips will save online when there's signal". If sign-in stops working (for example after a password change): "Trips aren't saving online. Tap to sign in again." | |
+| 9 | **Are GPS locations saved online too?** | **Yes.** They are part of each sighting. The Backup screen says so in one line. | |
+| 10 | **Deleted trips** | A delete is copied online too, so a deleted trip doesn't come back after a restore. The online copy keeps the trip marked as deleted, so it could still be rescued from the Firebase website. **Undo** works as today. | |
+| 11 | **Signing out** | **Sign out** on the Backup screen takes a second tap ("Tap again to sign out"). If some changes aren't online yet, the second-tap label says so: "3 changes aren't online yet. Tap again to sign out". Trips stay on the phone after signing out. | |
+| 12 | **PR previews** | A preview saves to its own test area in the same Firebase database, under the same accounts. You can test backup and restore on your phone without touching real trips. | |
+| 13 | **No new library (D-002).** Google offers a Firebase code library for websites. | **Don't use it.** The app talks to Firebase with plain web requests, in about 300 lines of our own code. That keeps the app free of outside code and keeps it small. *Alternative (not chosen):* copy Google's library into the app. Less of our own code, but about 300 KB more to download, and it needs a D-002 decision. | |
+| 14 | **Test tools** | **No new tools.** Automated tests use a pretend Firebase inside the tests. Google's Firebase emulator would need Java and another install, so it isn't used. The one thing the tests can't check, that one account can't read another's trips, you check once in the Firebase website's **Rules Playground**. The steps go in DEV_SETUP. | |
+| 15 | **Spec number** | Keep **003**, replacing the old draft, because D-003 and REQUIREMENTS.md already point to "spec 003" for this. | |
 
-**Overlaps with `OPEN_QUESTIONS.md`:** **OQ-10** (storage eviction). Backup makes eviction recoverable rather than catastrophic, but unsynced changes can still be lost, so I'd keep OQ-10's Home Screen and persistent-storage assumptions. **OQ-7** (deletion) affects how deletes sync; deletion markers are built in either way. OQ-1 to OQ-4 aren't affected: behavior type is stored as a string key, whatever the final list turns out to be.
+**Overlaps:** `OPEN_QUESTIONS.md` is empty. D-003 settled OQ-10 (Safari clearing storage) with the **Add to Home Screen** banner and a request for persistent storage. Both stay. Backup adds a way to recover. Changes made while offline can still be lost if the phone is wiped before it gets signal.
 
-### Backend options (Q2)
+### Cloud options (Q2)
 
-| | A. Supabase (recommended) | B. Firebase / Firestore | C. Own backend (e.g. Cloudflare Workers + D1) |
+| | **A. Firebase (Google Cloud)**, recommended | B. AWS | C. Supabase (the old draft's pick) |
 |---|---|---|---|
-| Database | Postgres (SQL, easy to query and export for analysis) | NoSQL documents | SQLite |
-| Access control | Database row-level security: each row is readable only by its owner | Security rules | Code we write |
-| Sign-in | Email 6-digit code, built in | Email + password (email links and Google pop-ups are unreliable inside installed iPhone web apps) | We build it |
-| Offline + sync | We write a small sync layer (~250 lines), fully under our control | **Built in**: the SDK queues offline writes itself (least code) | We write sync plus the server |
-| Free tier gotcha | **Projects pause after ~1 week with no activity.** In the off-season, uploads wait (nothing is lost, because the phone keeps the queue) until you click "Restore" in the dashboard. The $25/mo Pro plan removes this. | Doesn't pause | Doesn't pause |
-| Lock-in / size | Open source, standard Postgres; ~50 KB client | Google-specific data format; larger client (~300 KB+) | None, but most code and upkeep for you |
+| Cost for 1–2 people | $0 | About $0, within the "always free" limits | $0 |
+| Credit card | Not needed | Needed. New accounts leave the free plan after 6 months and switch to pay-as-you-go. | Not needed |
+| Goes to sleep? | Never | Never | **Yes.** Free projects pause after a week of no use, such as the off-season. Saving waits until you wake it on its website, or pay $25 a month. |
+| Your setup | About 15 minutes of clicking on one website | Several services to set up and connect (sign-in, database, a small server program and its web address), with permissions to get right | About 10 minutes |
+| Code we write | Only in the app, no server | The app plus a small server program to look after | Only in the app |
+| Looking at your trips | Firebase website, trip by trip | AWS console, the least friendly | Spreadsheet-like tables, the best for analysis |
 
-Supabase wins on simple sign-in inside an installed iPhone app, plain SQL for looking at your sighting data, and portability. Its weakness is the pause on the free tier. If that's a deal-breaker, B is the next choice.
+Firebase is Google Cloud, so it matches your preference. It never sleeps, needs no card and no server. AWS works too, but has more pieces and more upkeep for the same result. Cloudflare is also free and never sleeps, but like AWS it needs a server program we would write.
 
 ## 3. Technical details
 
-### Proposed requirement changes (applied to `REQUIREMENTS.md` only once approved)
-- **NFR-6 (amended):** "No analytics or tracking. Trip/event data, including event coordinates, leaves the device only for a signed-in user, only to the project's sync backend over HTTPS, and is readable only by that user (and the project owner as database administrator)."
-- **Overview, out of scope:** "Multi-user accounts, sharing, or social features" becomes "Sharing or social features. Accounts exist only so a person can back up and sync their own data."
-- **FR-28:** A user can sign in with an emailed one-time code, and sign out. Using the app does not require signing in (pending Q5).
-- **FR-29:** While signed in, every trip/event create, edit or delete is saved locally first, then uploaded automatically whenever the app is open and online. Uploading never blocks or slows logging.
-- **FR-30:** Signing in on a device downloads all of that user's trips (restore / second device). Trips already logged on that device while signed out are attached to the account and uploaded.
-- **FR-31:** The app shows sync status: signed out, all backed up, or N changes waiting. It warns before signing out with changes still waiting.
+### Proposed requirement changes (applied to `REQUIREMENTS.md` once approved)
+- **NFR-6 (amended):** "No analytics or tracking. Trip and event data, including coordinates, leaves the device only for a signed-in user, only to the project's Firebase database over HTTPS, and is readable only by that user (and the owner as the Firebase project's administrator). GitHub Pages serves only the app's files."
+- **Overview, Out of scope:** "Multi-user accounts, sharing, or social features" becomes "Sharing or social features. Accounts exist only so each person can back up their own trips (spec 003)."
+- **FR-25:** add "For a signed-in user, the data is also copied online (FR-31)."
+- **FR-30:** A user can sign in with an email and password on the **Backup** screen, and sign out. Accounts are created by the owner; there is no sign-up. Using the app doesn't require signing in.
+- **FR-31:** While signed in, every change is saved on the device first, then copied online automatically whenever the app is open and has signal. This never blocks or slows logging.
+- **FR-32:** Signing in on a device brings back all of that account's trips. Trips already on the device are added to the account. While signed in, each app launch also brings in changes from the account's other devices.
+- **FR-33:** Home shows a one-line backup status that opens the **Backup** screen. Signing out takes a second tap and says first how many changes aren't online yet.
+
+### Firebase setup (owner, one time; steps go in `DEV_SETUP.md`)
+1. Create a Firebase project on the free Spark plan, and add a Web app to get its configuration (project ID and web API key).
+2. **Authentication:** turn on Email/Password sign-in, untick **Enable create (sign-up)** under **Settings → User actions**, and add the 1–2 users.
+3. **Firestore:** create the database (Standard edition, a US region) and paste in the rules from the repo's `firebase/firestore.rules`.
+4. In Google Cloud's **Credentials** page, limit the web API key to the site's address and `localhost`.
+5. Send me the project ID, the web API key and each account's **User UID**. None of these is a secret: the rules and the account passwords protect the data.
 
 ### UI / navigation
-- **Home screen:** the two FR-1 actions are unchanged. A small text link at the bottom shows sync status and opens the Account screen: "Sign in to back up" when signed out, otherwise "✓ Backed up" or "3 waiting for signal". It is deliberately not a third primary button.
-- **Account screen:** email field → "Send code" → 6-digit code field → signed in. When signed in it shows the email, the sync status, the last successful sync time, a "Sync now" button and "Sign out".
-- Navigation uses a simple hash router (`#/`, `#/account`). Later screens will reuse it.
+| Route | Screen |
+|---|---|
+| `#/` | Home: unchanged, plus one link-style line under the buttons (FR-33), at least 44 px tall |
+| `#/backup` | **New Backup screen**, `screenHeader` with **‹ Home** |
+
+- **Backup, signed out:** title "Back up trips", one sentence ("Save your trips online, so they're safe if this phone is lost or reset. Sighting locations are saved too."), **Email** and **Password** fields (`autocomplete="username"` / `"current-password"` so iCloud Keychain can fill them; 16 px or more so iOS doesn't zoom), and a big **Sign in** button.
+  - Wrong details: "That email or password didn't work. Please check them and try again."
+  - No signal: "There's no signal right now. Please try again when you have signal."
+- **Backup, signed in:** "Saving trips for name@example.com", the status ("✓ All trips saved online · last saved 9:52 AM" or "3 changes waiting for signal"), and **Sign out** with `twoTapConfirm` (Q11). No "Save now" button, because saving happens by itself.
+- After **Sign in** succeeds, the app goes back to Home, where the status line shows.
 
 ### Data model
-Stored locally in IndexedDB (no library; a thin wrapper) and mirrored remotely in Postgres:
+- **`DB_VERSION` 1 → 2.** The upgrade adds two stores and leaves trips and events untouched:
+  - `outbox`: one entry per record waiting to go online, keyed `trips:<id>` or `events:<id>`, so repeated edits to one sighting collapse into one entry;
+  - `meta`: small key/value items: the account (`uid`, `email`, refresh token), the download checkpoint, and the last-saved time. It's kept in IndexedDB rather than `localStorage`, because IndexedDB is what we ask the browser to keep (D-003).
+- **Every `Store` write adds its outbox entries in the same transaction** (`#write` gains the `outbox` store), so a crash can't save a change without queuing it (NFR-4). Writes queue whether or not anyone is signed in, so the first sign-in has nothing to rebuild. Signing in for the first time queues every record, deleted ones included.
+- **Trip and Event fields don't change.** Online, they live at `users/{uid}/trips/{id}` and `users/{uid}/events/{id}`. A preview uses `previews/{pr}/users/{uid}/…` (Q12), picked from the page address like `dbNameFor()`.
+- **Online only:** `savedAt`, set by Firestore's own clock, which is the download checkpoint, because phone clocks can be wrong.
+- **New `Store` methods:** `listOutbox()`, `clearOutbox(entries)` (removes an entry only if its record's `updatedAt` hasn't changed since it was read), `applyRemote(trips, events)` (one transaction, adds no outbox entries), `getMeta(key)` / `setMeta(key, value)`.
 
-- **Trip**: `id` (UUID made on the device), `userId` (empty while signed out), `boatName`, `startTime`, `createdAt`, `endedAt`, `status`, **`updatedAt`**, **`deletedAt`** (deletion marker)
-- **Event**: `id`, `tripId`, `userId`, `behaviorType` (string key), `timestamp`, `latitude`, `longitude`, `note`, `createdAt`, **`updatedAt`**, **`deletedAt`**
-- **Local only:** an `outbox` store (changes waiting to upload) and a `meta` store (last download checkpoint, current user).
-- **Remote only:** `server_updated_at`, set by a database trigger and used as the download checkpoint (phone clocks can be wrong).
-- The schema and access rules live in the repo as `supabase/migrations/0001_init.sql`, so the database can be rebuilt from scratch.
+### New files
+- `web/js/config/cloud.js`: Firebase project ID and web API key, and `cloudRootFor(pathname)` (live or preview area).
+- `web/js/cloud/auth.js`: sign-in and token refresh over Firebase Auth's REST endpoints (`accounts:signInWithPassword`, `securetoken.googleapis.com/v1/token`).
+- `web/js/cloud/firestore.js`: pure encode/decode between our records and Firestore's REST value format; `commit` (batched writes with a `savedAt` server-time transform) and `runQuery` (records with `savedAt` after the checkpoint).
+- `web/js/cloud/sync.js`: the backup engine (below), plus pure helpers for merging and retry timing.
+- `web/js/screens/backup.js`: the Backup screen.
+- `firebase/firestore.rules`: a signed-in user may read and write only under their own `uid`, and only if that `uid` is in the listed accounts. Outside `web/`, so it isn't precached.
 
 ### Logic & edge cases
-- **Writes (NFR-2, NFR-4):** each change is written to its record *and* to the outbox in one IndexedDB transaction, so a crash can't save one without the other. The UI updates once that local write commits, in milliseconds. The network is never awaited.
-- **Upload:** drain the outbox in batches, overwriting the server copy by `id`, and remove each entry once the server confirms it. Runs about 2 seconds after a change, when the phone regains signal, when the app comes back to the foreground, and at startup. Retries back off. Failures never surface as errors while logging; they only change the status text.
-- **Download:** fetch rows changed since the last checkpoint. **Conflicts: whichever version was edited last wins** (by `updatedAt`). A record with an upload still waiting is never overwritten by a download. For one person on at most a couple of devices, that's enough.
-- **Deletes:** never removed outright. A deletion marker (`deletedAt`) is set and synced, so another device can't bring the record back.
-- **Sign-in on a device with signed-out trips:** stamp them with the user ID and queue them all for upload.
-- **Sign-out:** if the outbox isn't empty, warn first ("3 changes haven't been backed up yet"). After signing out, local data stays on the device but is no longer synced.
-- **Offline app shell:** the Supabase client is **saved into the repo** (`web/vendor/`, pinned version) instead of loaded from a CDN. That way the service worker can cache it and the app still starts with no signal. Add it to `PRECACHE_URLS`.
-- **Config:** the Supabase project URL and its public ("anon") key go in `web/js/config.js`. The key is designed to be public; row-level security is what protects the data. No secrets go in the repo.
-- **Paused free-tier project:** treated like having no signal. The outbox keeps everything, and the status reads "Waiting to sync."
+- **When it saves:** at app start, about 3 seconds after a change, when signal returns (`online`), and when the app comes back on screen (`visibilitychange`). Only one run at a time. Not while signed out.
+- **Upload:** read the outbox and the current records, send them in batches of up to 200 per `commit`, then `clearOutbox` the ones sent. A record edited while its upload was in flight stays queued and goes next time.
+- **Download:** after each upload run and at start. Fetch trips and events with `savedAt` after the checkpoint, then merge: the newer `updatedAt` wins, and a record with an outbox entry is never overwritten (its local change is newer by definition). A first sign-in has no checkpoint, so it downloads everything: that is the restore (FR-32).
+- **One trip in progress (D-004):** if a download leaves more than one trip in progress (for example, the same person used two devices), the newest stays in progress and the others are ended, through the normal `Store` write so the change goes online too.
+- **The logging screen doesn't redraw for downloads.** Downloaded changes show on the next screen opened. Logging keeps going on the trip as it was.
+- **Failures never interrupt her.** No signal, a slow network, Firebase's daily limit or an expired token all count as "waiting". Retries back off (5 s, 30 s, 2 min, then every 5 min while open). Only a rejected refresh token (password changed, account disabled) changes the status to "Trips aren't saving online. Tap to sign in again."
+- **Sign-out:** clears the account and checkpoint from `meta`. Trips and the outbox stay on the phone. If someone then signs in to a different account on that phone, the trips on it are added to that account. That's rare, and it's the same rule as a first sign-in.
+- **Offline (NFR-1):** every new file under `web/` goes into `PRECACHE_URLS`, and `CACHE_VERSION` goes from `v4` to `v5`. Firebase requests go to Google's addresses, which the service worker already leaves alone (it only handles same-origin GETs).
+- **iOS Safari:** a Home Screen app keeps its storage apart from Safari, so she signs in inside the Home Screen app, and signing in inside Safari doesn't carry over. The Backup screen doesn't need to explain this. You set it up from the Home Screen app.
+- **Upgrade safety:** opening the app after this ships upgrades the database to version 2 with every trip in place. A tab still running the old version gets a `versionchange` event and reloads, so the upgrade isn't blocked.
 
 ### Testing approach
-- **Unit tests** (`node:test`, no new dependencies) for the logic that doesn't touch the browser: who wins a conflict, which outbox entries supersede earlier ones, how downloaded rows merge, and stamping signed-out trips with a user ID.
-- **Database access rules:** a SQL test script run against the Supabase project, checking that user B can't read or write user A's rows.
-- **Manual checklist (owner, on a real phone):** sign in with a code inside the Home Screen app → create sample trips in airplane mode → reopen the app → turn signal back on → the status goes to "Backed up" → rows appear in the dashboard → sign in on a second device or browser → the trips appear → delete the Home Screen app, reinstall, sign in → the trips are restored.
+- **Unit (`npm test`, uses `fake-indexeddb` as today):**
+  - the v1 → v2 upgrade keeps existing trips and events;
+  - every `Store` write queues an outbox entry in the same transaction; repeated edits collapse; `clearOutbox` keeps an entry whose record changed in the meantime;
+  - Firestore value encoding round-trips every field, including `null` coordinates and notes;
+  - merge rules: newer wins, a queued local change is never overwritten, deletes come through, and two in-progress trips become one;
+  - `cloudRootFor()` gives the live area or the right preview area;
+  - the upload and download runs against a fake `fetch`, including a failure part-way and the retry timing.
+- **E2E (`npm run test:e2e`)**, with Firebase faked by Playwright's `page.route`:
+  - signed out, Home looks as before plus the **Back up trips** link;
+  - sign in, log sightings with the network cut, restore it: the status becomes "✓ Trips saved online";
+  - clear the site's storage, sign in again: the trips come back (restore);
+  - a wrong password shows the plain message;
+  - **Sign out** with changes still waiting shows the count on its second tap.
+- **Rules (owner, once):** in the **Rules Playground**, check that account B can't read account A's trips. Steps in DEV_SETUP.
+- **Real phone (PR preview, inside the Home Screen app):** sign in; log a trip in airplane mode; turn signal back on, and the status turns to "✓ Trips saved online"; see the trip in the Firebase website's preview area; remove the app from the Home Screen, add it again, sign in, and the trip comes back.
 
 ## 4. Task list
 
-- [ ] Owner: create a Supabase project, turn off public sign-ups, and share the project URL + anon key (setup steps go in DEV_SETUP)
-- [ ] Add `supabase/migrations/0001_init.sql`: tables, triggers, row-level security; plus the access-rule test script
-- [ ] IndexedDB wrapper: trips, events, outbox and meta stores; one transaction per change (FR-25, NFR-4)
-- [ ] Sync engine: upload, download, conflict merge, retry schedule and triggers (FR-29, FR-30), with unit tests
-- [ ] Auth: email-code sign-in and sign-out, attaching signed-out trips on sign-in (FR-28, FR-30)
-- [ ] Hash router + Account screen + Home sync-status link (FR-31)
-- [ ] Save the Supabase client into `web/vendor/`; update the service worker's precache list and cache version
-- [ ] Dev-only "Create sample trip" button (shown only on localhost)
-- [ ] Update `REQUIREMENTS.md` (NFR-6, overview, FR-28 – FR-31, data model), `DECISIONS.md` (D-003 backend), `OPEN_QUESTIONS.md` (OQ-10 note), `DEV_SETUP.md` (Supabase setup)
-- [ ] Manual real-device checklist (owner)
-- [ ] Raise PR referencing this spec and the FR/NFR IDs
+- [ ] Write the Firebase setup steps in `DEV_SETUP.md` and `firebase/firestore.rules`
+- [ ] Owner: set up Firebase and send the project ID, web API key and account UIDs
+- [ ] Database version 2: `outbox` and `meta` stores; every write queues in the same transaction (FR-31, NFR-4) + unit tests
+- [ ] Firebase sign-in, token refresh and Firestore requests over plain `fetch` + unit tests
+- [ ] Backup engine: upload, download, merge, retry and when it runs (FR-31, FR-32) + unit tests
+- [ ] Backup screen and the Home status line (FR-30, FR-33)
+- [ ] Precache list and cache version bump (`v4` → `v5`)
+- [ ] E2E flows (see Testing approach)
+- [ ] Docs: `DECISIONS.md` (D-007), `REQUIREMENTS.md` (NFR-6, overview, FR-25, FR-30 – FR-33, §4 data model), `DEV_SETUP.md` (rules check), `OPEN_QUESTIONS.md` if anything stays open
+- [ ] Manual real-phone check on the PR preview (owner)
+- [ ] Raise PR referencing this spec and its FR IDs
 
 ## 5. Approval
 
