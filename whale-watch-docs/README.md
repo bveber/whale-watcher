@@ -44,6 +44,6 @@ A hook in `.claude/settings.json` blocks any `git push` that Claude runs until `
 
 ## Code layout
 
-- `web/` — the app (static HTML/CSS/JS PWA; see `DEV_SETUP.md`). Behaviors and boat time slots are configured in `web/js/config/`.
+- `web/` — the app (static HTML/CSS/JS PWA; see `DEV_SETUP.md`). Behaviors, boat time slots and crew names are configured in `web/js/config/`.
 - `tests/` (unit), `e2e/` (Playwright UX flows), `scripts/` (dev server), `package.json`: run `npm run check` (see DEV_SETUP §3).
 - The native SwiftUI scaffold from spec 001 is no longer in the repo; it is in the Git history before D-005 (see D-002, D-005).

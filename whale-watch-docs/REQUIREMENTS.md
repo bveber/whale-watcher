@@ -2,7 +2,7 @@
 
 Status: v0.2 (platform changed to mobile web app, D-002)
 Owner: Project owner (human)
-Last updated: 2026-12-19 (spec 004)
+Last updated: 2026-12-19 (spec 006)
 
 Requirement IDs are stable. Do not renumber; deprecate with a strikethrough note and add new IDs at the end of each section.
 
@@ -37,19 +37,21 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 ### 2.2 Trip setup (boat + time selection)
 
 - **FR-3** — Tapping **Log a trip** navigates to a boat selection screen with three options: **Kai**, **Aloha**, and **Other**.
-- **FR-4** — Selecting **Kai** shows Kai's pre-populated time slots for the user to choose from. (Slot values: see OQ-2.)
-- **FR-5** — Selecting **Aloha** shows Aloha's pre-populated time slots for the user to choose from. (Slot values: see OQ-2.)
+- **FR-4** — Selecting **Kai** shows Kai's time slots for the user to choose from: 7:30 AM, 9:50 AM, 12:20 PM, 2:40 PM and 5:00 PM (D-006).
+- **FR-5** — Selecting **Aloha** shows Aloha's time slots for the user to choose from: 7:00 AM, 9:20 AM, 11:50 AM, 2:10 PM and 4:00 PM (D-006).
 - **FR-6** — Selecting **Other** shows:
   - a free-text field for the boat name, and
-  - a wheel-style time picker (hh:mm) for the trip start time.
+  - a wheel-style time picker (hh:mm) for the trip start time, and
+  - the optional captain and mate fields (FR-29).
 - **FR-7** — For all boats, the trip's date (year, month, day) is inferred from the phone's current date; the user does not enter it during setup.
 - **FR-8** — Duplicate trips are allowed: the app must not block or warn-and-prevent creating a second trip with the same boat + time + day combination. (A non-blocking informational cue is permitted; see OQ-6.)
-- **FR-9** — Confirming boat + time creates the trip record and navigates to the live logging screen.
+- **FR-9** — Confirming boat + time creates the trip record and navigates to the live logging screen. For Kai and Aloha, tapping a time opens a short crew step (FR-29), and its **Start trip** button creates the trip.
+- **FR-29** — After choosing a time, the user can pick an optional **Captain** and **Mate**, each from a fixed list (`web/js/config/crew.js`, the same for every boat), or choose **Other…** and type a name. The trip stores the names. The crew shows on the trip card and trip detail, and can be changed on trip detail (D-006).
 
 ### 2.3 Live logging screen
 
-- **FR-10** — The logging screen presents **12 behavior buttons arranged in a 6×2 grid** (6 rows × 2 columns; see OQ-1 for final orientation and labels).
-- **FR-11** — Behavior labels and their grid positions are defined in a single configuration source (one file/constant) so the owner can reorder buttons to put the most frequent behaviors in the most convenient positions without touching layout code. (Labels and order: see OQ-1.)
+- **FR-10** — The logging screen presents **12 behavior buttons arranged in a 6×2 grid** (6 rows × 2 columns). Breach and Spyhop are on top, and Mother, Calf and Escort sit together (D-006).
+- **FR-11** — Behavior labels, their grid positions and their button colors are defined in a single configuration source (`web/js/config/behaviors.js`) so the owner can reorder buttons to put the most frequent behaviors in the most convenient positions without touching layout code. Breach is red, Spyhop green, Comp pod orange, and Mother, Calf and Escort share one purple; the rest are dark blue (D-006).
 - **FR-12** — Tapping a behavior button immediately creates a new **event** on the current trip. No confirmation step; logging must be one tap.
 - **FR-13** — Each event records at minimum: behavior type and timestamp (device time at tap). Additional fields: see OQ-3.
 - **FR-14** — The logging screen shows the trip's events as they accumulate (most recent first), displaying simple data elements per event (behavior name, time).
@@ -67,7 +69,7 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 ### 2.5 Review
 
 - **FR-21** — The **Review** screen lists all trips as **cards**, filtered by **year**, with a control to change the selected year. Default: current year.
-- **FR-22** — Each trip card shows at minimum: boat name, date, start time, and a summary (e.g., event count). v1 cards show boat, date, start time, sighting count, and an "In progress" badge (D-004).
+- **FR-22** — Each trip card shows at minimum: boat name, date, start time, and a summary (e.g., event count). v1 cards show boat, date, start time, the crew when set ("Capt. Clint · Mate Bree", FR-29), sighting count, and an "In progress" badge (D-004, D-006).
 - **FR-23** — Tapping a card opens a **trip detail** screen with a **table of all recorded behaviors** (events) for that trip, including behavior, time, and note (if any).
 - **FR-24** — From trip detail, the user can invoke **Continue trip** (supports FR-19), and can still edit event notes/behaviors (FR-15, FR-16). An event's time and GPS location are never editable (D-003, D-004).
 - **FR-28** — From trip detail, the user can **delete a trip** (two-tap confirm). The trip and its events are soft-deleted, and the deletion can be **undone** from the trip list until the user opens another screen (D-004).
@@ -83,7 +85,7 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 
 - **NFR-1 (Offline-first)** — Every feature above must work with no network connectivity once the app has been loaded at least once (app shell cached by a service worker). No feature may block on a network call.
 - **NFR-2 (Speed of capture)** — From app-in-foreground on the logging screen, recording a behavior takes exactly one tap and reflects in the event list in under 500 ms.
-- **NFR-3 (Outdoor usability)** — Behavior buttons must be large touch targets (≥ 44 CSS px, ideally larger) and legible in bright sunlight; respect the user's browser/OS text size where feasible.
+- **NFR-3 (Outdoor usability)** — Behavior buttons must be large touch targets (≥ 44 CSS px, ideally larger) and legible in bright sunlight; respect the user's browser/OS text size where feasible. The logging screen uses larger buttons and text than the rest of the app (D-006).
 - **NFR-4 (Data safety)** — Writes are committed immediately on each event; no batching that could lose events on crash.
 - **NFR-5 (Platform)** — Mobile web app (PWA) for phone browsers: iOS Safari 16.4+ and current Android Chrome, portrait-oriented layout for v1, installable to the Home Screen, served over HTTPS. Plain HTML/CSS/JavaScript with no build step unless a decision in DECISIONS.md says otherwise (see D-002, which supersedes D-001).
 - **NFR-6 (Privacy)** — No analytics, tracking, or data leaves the device in v1. The host serves only static app files; no trip/event data is ever sent to it.
@@ -92,9 +94,9 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 
 ## 4. Data model (initial sketch — refine per-spec)
 
-- **Trip**: id (device-generated UUID), boatName, startTime (date+time; today's date + the scheduled slot, FR-7), createdAt, endedAt (nullable), status (inProgress / ended), updatedAt, deletedAt (nullable; soft delete)
+- **Trip**: id (device-generated UUID), boatName, captain (nullable), mate (nullable), startTime (date+time; today's date + the scheduled slot, FR-7), createdAt, endedAt (nullable), status (inProgress / ended), updatedAt, deletedAt (nullable; soft delete)
 - **Event**: id (device-generated UUID), tripId, behaviorType (stable key, e.g. `breach`, not the display label), timestamp (device time at tap, per FR-13), latitude (nullable), longitude (nullable), note (nullable), createdAt, updatedAt, deletedAt (nullable; soft delete, D-003)
-- **BehaviorType**: 12 entries of { key, label } in `web/js/config/behaviors.js`; list order = grid position (FR-11, OQ-1)
+- **BehaviorType**: 12 entries of { key, label, tone } in `web/js/config/behaviors.js`; list order = grid position, tone = button color (FR-11). Retired keys (`blow`, `logging`, `mother_calf`) have no button, but old sightings keep showing their labels (D-006).
 
 Stored on-device in IndexedDB (spec 004). At most one Trip is `inProgress` at a time: starting or continuing a trip ends any other in-progress trip (D-003, D-004). Deletes are soft (deletedAt set, record kept) so a later cloud sync (spec 003) can propagate them. Deleting a trip stamps the trip and its not-yet-deleted events with the same deletedAt; undo clears exactly that group (D-004).
 

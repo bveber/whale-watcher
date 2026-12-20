@@ -14,6 +14,20 @@ Format:
 
 ---
 
+## D-006 — Real time slots, captain and mate, behavior grid (spec 006) (2026-12-19)
+**Resolves:** OQ-1, OQ-2
+**Decision:**
+- OQ-2: Kai leaves at 7:30, 9:50, 12:20, 2:40 and 5:00; Aloha at 7:00, 9:20, 11:50, 2:10 and **4:00** (confirmed). The lists stay hard-coded in `web/js/config/boats.js`.
+- OQ-1: the 12 behaviors, in grid order: Breach, Spyhop / Pec slap, Tail slap / Chin slap, Peduncle throw / Fluke-up dive, Comp pod / Mother, Calf / Escort, Other.
+- Comp pod and Chin slap are renames of the same behaviors, so old sightings show the new names. Escort, Calf and Mother are new behaviors: old Blow, Logging (resting) and Mother & calf sightings keep those names.
+- Colors: Breach red, Spyhop green, Comp pod orange, Mother, Calf and Escort one shared purple, the rest dark blue. Labels stay, so color is never the only cue.
+- The logging screen gets larger buttons and text, accepting that fewer recent sightings fit under the grid.
+- Captain and mate: an optional step after picking a time, with one captain and one mate per trip. All boats share one list of each, and **Other…** takes a typed name. The crew shows on trip cards and trip detail, and can be changed on trip detail but not on the logging screen. Nothing is remembered from the last trip.
+**Rationale:** Owner answers on spec 006: 4:00 PM is right, crew is chosen after the time, all boats share the crew lists. The other proposals were approved as written.
+**Affects:** FR-4 – FR-6, FR-9, FR-10, FR-11, FR-22, FR-29 (new), NFR-3, REQUIREMENTS.md §4, `web/js/config/`, specs/006-times-captain-behaviors.md
+
+---
+
 ## D-005 — Stop tracking the archived iOS scaffold (2026-12-19)
 **Resolves:** — (owner direction)
 **Decision:** `archive/` is in `.gitignore` and no longer tracked. The spec 001 SwiftUI scaffold that D-002 archived there leaves the repo. It stays in the Git history (any commit before this one), and a local `archive/` folder is simply ignored.

@@ -34,17 +34,19 @@ Use `PORT=3000 npm run dev` to change the port. Both commands also print a **Net
 | Path | Purpose |
 |---|---|
 | `web/index.html`, `web/js/app.js` | App shell and entry point (storage + hash router) |
-| `web/js/config/behaviors.js` | **The 12 behavior buttons and their grid order** (FR-11). Edit labels and order here. |
+| `web/js/config/behaviors.js` | **The 12 behavior buttons, their grid order and colors** (FR-11). Edit labels, order and `tone` here. |
 | `web/js/config/boats.js` | **Kai and Aloha start-time slots** (FR-4, FR-5). |
+| `web/js/config/crew.js` | **Captain and mate names** (FR-29), the same for every boat. |
 | `web/js/screens/` | Home, trip setup, logging and Review (trip list, trip detail) screens |
 | `web/js/event-editor.js` | The sighting edit sheet, shared by logging and trip detail |
+| `web/js/crew-fields.js` | The Captain and Mate dropdowns, shared by trip setup and trip detail |
 | `web/js/db.js` | On-device storage (IndexedDB) |
 | `web/js/trips.js` | Pure trip/event logic (unit-tested) |
 | `web/sw.js` | Service worker: offline app shell (NFR-1) |
 | `tests/` | Unit tests (`npm test`) |
 | `e2e/`, `playwright.config.mjs` | End-to-end UX flows (`npm run test:e2e`) |
 
-**Editing the config files:** the order in `behaviors.js` is the grid order, left to right and top to bottom. Never change a behavior's `key` once trips have been logged with it; change its `label` instead. `npm test` fails if there aren't exactly 12 behaviors, or if a key or time slot is invalid.
+**Editing the config files:** the order in `behaviors.js` is the grid order, left to right and top to bottom. Never change a behavior's `key` once trips have been logged with it; change its `label` instead. To drop a behavior, move it to `RETIRED_BEHAVIORS`, so old sightings keep its name. `npm test` fails if there aren't exactly 12 behaviors, or if a key or time slot is invalid.
 
 **Adding a file under `web/`:** add it to `PRECACHE_URLS` in `web/sw.js` and bump `CACHE_VERSION`. `npm test` fails if a JS module is missing from that list.
 
@@ -62,6 +64,8 @@ npm run check      # = npm test + npm run test:e2e
 - **`npm run test:e2e`** (about 10 s): Playwright opens the app at **iPhone size with a faked GPS position** and clicks through the core flows:
   - home shows exactly two actions;
   - start a Kai trip → log 3 behaviors → edit one, delete one → reload mid-trip → Resume → End trip (two taps);
+  - the grid's first buttons are Breach and Spyhop;
+  - the crew step (spec 006): Captain and Mate dropdowns, **Other…** with a typed name, Back, the Other boat form, and the crew on trip cards and trip detail (changed there and kept after a reload);
   - rapid repeat taps;
   - the Other boat form;
   - the "trip already in progress" sheet;
@@ -106,16 +110,16 @@ https://<github-user>.github.io/whale-watcher/pr-preview/pr-<N>/
 
 **Real-phone checklist (about 10 minutes, ideally outdoors once):**
 - [ ] The preview opens. Add it to the Home Screen and launch it from the icon: it opens full screen.
-- [ ] Log a trip → Kai → a time slot. The location permission prompt appears; allow it. "📍 GPS on" shows.
+- [ ] Log a trip → Kai → a time slot. Pick a captain and a mate, then **Start trip**. The location permission prompt appears; allow it. "📍 GPS on" shows.
 - [ ] Tap 5 or so behaviors, including two quick taps on the same one. Every tap appears instantly, newest first, with 📍.
-- [ ] The buttons are easy to hit one-handed and readable in sunlight.
+- [ ] The buttons are easy to hit one-handed and readable in sunlight, and the colors are easy to tell apart. About 3 recent sightings still show under the grid.
 - [ ] Tap an event and change its behavior and note, then tap another event and delete it (two taps).
 - [ ] The screen doesn't dim or lock while you're on the logging screen.
 - [ ] Swipe the app closed and reopen it: Home shows **Resume trip**, and all events are intact.
 - [ ] Turn on airplane mode and reopen the app: it still loads, and logging still works (no 📍 is expected after the GPS fix goes stale).
 - [ ] Log a trip → Other: type a boat name, check the time wheel, start the trip.
 - [ ] End trip takes exactly one extra tap, then returns Home with no Resume button.
-- [ ] Review: the trip appears for this year with the right number of sightings. Open it, edit a note, then Continue trip and log one more sighting.
+- [ ] Review: the trip appears for this year with the right number of sightings and the crew. Open it, change the captain, edit a note, then Continue trip and log one more sighting.
 - [ ] Delete a test trip (two taps), then tap **Undo**: it comes back with its sightings.
 
 ### 3.6 Alternative: an HTTPS tunnel to your Mac (no push needed)

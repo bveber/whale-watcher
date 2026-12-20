@@ -16,7 +16,7 @@ The app is a static PWA in `web/`, with **no framework, no build step and no run
 | Pure logic | `trips.js` | Building records, sorting, counting, formatting. No DOM or storage, so it can be unit-tested. |
 | Shared UI | `ui.js` | `screenHeader`, `openSheet` (a bottom-sheet `<dialog>`; it pushes a history entry so phone Back closes it), `choiceSheet`, `twoTapConfirm`, `flash`. |
 | Sighting editor | `event-editor.js` | One shared edit sheet. It saves automatically and has no Save button. It changes the behavior and the note only. |
-| Config | `config/behaviors.js`, `config/boats.js` | Never change a behavior `key` after trips exist; change its `label` instead. |
+| Config | `config/behaviors.js`, `config/boats.js`, `config/crew.js` | Never change a behavior `key` after trips exist; change its `label` instead, or move it to `RETIRED_BEHAVIORS` so old sightings keep its name. |
 | Offline | `sw.js` | Every file under `web/` must be in `PRECACHE_URLS`. Bump `CACHE_VERSION` whenever that list changes. |
 
 Screens live in `web/js/screens/`: home, setup, logging and review. A screen's cleanup must undo what it started: GPS, wake lock, open sheets (`closeSheets()`) and armed two-tap buttons.
@@ -28,6 +28,7 @@ Screens live in `web/js/screens/`: home, setup, logging and review. A screen's c
 - Store behavior **keys**, not labels.
 
 ## UI rules (outdoor, one-handed, NFR-3)
+The main user finds complicated tech hard: the `simple-ux` skill has the full UX rules and checks. The rules below are the code side.
 - Tap targets are at least 44px (`--tap-min`); main buttons are about 56px. Use the colors in the CSS variables, which cover light and dark mode. Don't rely on color alone.
 - Destructive or final actions use `twoTapConfirm`, with a clear armed label ("Tap again to delete trip"). Never use a browser `confirm()`.
 - Errors are visible inline (`.error`, `role="alert"`). A failed tap must never look like "nothing happened".

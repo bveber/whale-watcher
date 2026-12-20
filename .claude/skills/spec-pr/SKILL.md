@@ -43,6 +43,8 @@ The preview link and QR code appear in a bot comment within about a minute.
 Don't merge: the owner merges.
 
 ## After the owner merges
+Never commit to `main`, and don't open a PR just for this.
 1. Check out `main` and run `git pull`.
-2. In the spec: set Status `Done (merged in PR #N)` and tick the shipped tasks. Leave the owner's phone-check task unticked unless they confirm it.
-3. Commit `Mark spec NNN Done (merged in PR #N)` and push it with `github-helper`.
+2. Remember that the merged spec's Done note is owed. Make it the first commit on the **next** spec's branch:
+   - in the merged spec, set Status `Done (merged in PR #N)` and tick the shipped tasks. Leave the owner's phone-check task unticked unless they confirm it;
+   - commit `Mark spec NNN Done (merged in PR #N)`. It is pushed with the next spec's work, through `github-helper`.

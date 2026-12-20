@@ -9,7 +9,7 @@ import { dbNameFor, openDb } from "./db.js";
 import { h } from "./dom.js";
 import { createRouter, navigate } from "./router.js";
 import { renderHome } from "./screens/home.js";
-import { renderBoatPicker, renderOther, renderSlots } from "./screens/setup.js";
+import { renderBoatPicker, renderCrew, renderOther, renderSlots } from "./screens/setup.js";
 import { renderLogging } from "./screens/logging.js";
 import { renderReview, renderTripDetail } from "./screens/review.js";
 
@@ -35,6 +35,10 @@ try {
       { pattern: /^\/setup$/, render: (r) => renderBoatPicker(r, ctx) },
       { pattern: /^\/setup\/other$/, render: (r) => renderOther(r, ctx) },
       { pattern: /^\/setup\/([a-z0-9_-]+)$/, render: (r, boatId) => renderSlots(r, ctx, boatId) },
+      {
+        pattern: /^\/setup\/([a-z0-9_-]+)\/(\d{2}:\d{2})$/,
+        render: (r, boatId, slot) => renderCrew(r, ctx, boatId, slot),
+      },
       { pattern: /^\/trip\/([0-9a-f-]+)$/, render: (r, tripId) => renderLogging(r, ctx, tripId) },
       { pattern: /^\/review$/, render: (r) => renderReview(r, ctx, null) },
       { pattern: /^\/review\/(\d{4})$/, render: (r, year) => renderReview(r, ctx, year) },

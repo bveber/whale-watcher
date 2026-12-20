@@ -35,13 +35,15 @@ npm run check        # both
 - `web/js/app.js`: storage and routes. `router.js`: hash routes. `dom.js`: `h()` element builder.
 - `web/js/db.js`: `Store` (IndexedDB). `trips.js`: pure, unit-tested logic. `ui.js`: sheets, headers, two-tap confirm.
 - `web/js/screens/`: home, setup, logging, review. `event-editor.js`: the shared sighting edit sheet.
-- `web/js/config/`: the behavior buttons and boat time slots (OQ-1 and OQ-2 are still placeholders).
+- `web/js/config/`: the behavior buttons (labels, order, colors), boat time slots and crew names (D-006). `crew-fields.js`: the shared Captain and Mate dropdowns.
 - `tests/` (unit), `e2e/` (Playwright), `.github/workflows/` (CI, the live site on GitHub Pages, PR previews).
 
 Code conventions, UI rules and testing pitfalls are in the `web-app-conventions` skill. Load it before writing code.
 
 ## Skills (`.claude/skills/`)
-`write-spec` · `implement-spec` · `github-helper` · `tidy` · `spec-pr` · `web-app-conventions`. Their descriptions say when each applies.
+`write-spec` · `implement-spec` · `github-helper` · `tidy` · `spec-pr` · `web-app-conventions` · `simple-ux`. Their descriptions say when each applies.
+
+**The main user is an elderly woman who finds complicated tech hard.** Every screen stays very simple. The current interface passed a UX test with her, so it is the baseline. Load `simple-ux` for any spec or code that touches a screen.
 
 ## Style
 - Code: 2-space indentation, double quotes, semicolons, trailing commas, lines up to about 120 characters (see `.editorconfig`). Comments explain *why* and cite IDs (`FR-12`, `D-003`). Don't narrate *what* the code does.

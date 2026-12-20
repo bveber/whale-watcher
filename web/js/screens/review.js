@@ -1,11 +1,13 @@
 // Review (spec 005, FR-19 – FR-24): trip list by year, trip detail, editing a
-// sighting, Continue / Resume, and Delete trip with Undo.
+// sighting, Continue / Resume, and Delete trip with Undo. Spec 006 adds the
+// captain and mate (FR-29).
 
 import { h } from "../dom.js";
 import { navigate } from "../router.js";
 import { behaviorLabel } from "../config/behaviors.js";
 import {
   countVisibleEvents,
+  crewLine,
   eventsOldestFirst,
   formatClock,
   formatClockSeconds,
@@ -18,6 +20,7 @@ import {
 } from "../trips.js";
 import { choiceSheet, twoTapConfirm } from "../ui.js";
 import { closeSheets, openEventEditor } from "../event-editor.js";
+import { crewFields } from "../crew-fields.js";
 import { logTrip } from "./home.js";
 
 const REVIEW_ROUTE = /^#\/review(\/|$)/;
@@ -30,6 +33,9 @@ let pendingUndo = null;
 
 /** History state on a trip detail entry opened from the list, so Back returns to it. */
 const FROM_LIST = { fromReviewList: true };
+
+/** Crew changes save this long after the last keystroke, like sighting notes. */
+const CREW_SAVE_DELAY_MS = 300;
 
 // ---------- Trip list ----------
 
@@ -85,12 +91,14 @@ export async function renderReview(root, { store }, yearParam) {
 
 function tripCard(trip, count) {
   const inProgress = trip.status === "inProgress";
+  const crew = crewLine(trip);
   return h(
     "button",
     { type: "button", class: "trip-card", onclick: () => navigate(`/trips/${trip.id}`, { state: FROM_LIST }) },
     h("span", { class: "trip-card__boat" }, trip.boatName),
     inProgress ? h("span", { class: "badge" }, "In progress") : null,
     h("span", { class: "trip-card__when" }, `${formatTripDate(trip.startTime)} · ${formatClock(trip.startTime)}`),
+    crew ? h("span", { class: "trip-card__crew" }, crew) : null,
     h("span", { class: "trip-card__count" }, sightingCount(count)),
   );
 }
@@ -218,6 +226,7 @@ export async function renderTripDetail(root, { store }, tripId) {
   });
 
   const status = inProgress ? "In progress" : trip.endedAt ? `Ended ${formatClock(trip.endedAt)}` : "Ended";
+  const crew = crewSection(store, trip);
 
   renderList();
   root.replaceChildren(
@@ -236,6 +245,7 @@ export async function renderTripDetail(root, { store }, tripId) {
         `${formatTripDate(trip.startTime)} · `,
         h("span", { class: inProgress ? "badge" : null }, status),
       ),
+      crew.el,
       error,
       h("section", { class: "sighting-list-wrap" }, empty, list),
       h(
@@ -250,7 +260,62 @@ export async function renderTripDetail(root, { store }, tripId) {
   );
 
   return () => {
+    crew.cleanup();
     disarmDelete();
     closeSheets();
+  };
+}
+
+/** Captain and mate on trip detail, saved automatically like sighting edits (FR-29, Q6). */
+function crewSection(store, trip) {
+  const status = h("span", { class: "sheet__status", role: "status" });
+  let saving = Promise.resolve();
+  let timer = null;
+
+  function save() {
+    clearTimeout(timer);
+    timer = null;
+    status.textContent = "Saving…";
+    status.dataset.state = "saving";
+    saving = saving
+      .then(() => store.updateTripCrew(trip.id, fields.values()))
+      .then(() => {
+        status.textContent = "Saved ✓";
+        status.dataset.state = "saved";
+      })
+      .catch((err) => {
+        console.error(err);
+        status.textContent = "Couldn't save";
+        status.dataset.state = "error";
+      });
+  }
+  const flush = () => {
+    if (timer !== null) save();
+  };
+  const onHide = () => {
+    if (document.visibilityState === "hidden") flush();
+  };
+  document.addEventListener("visibilitychange", onHide);
+
+  const fields = crewFields({
+    crew: trip,
+    onChange: () => {
+      clearTimeout(timer);
+      status.textContent = "";
+      timer = setTimeout(save, CREW_SAVE_DELAY_MS);
+    },
+  });
+
+  return {
+    el: h(
+      "section",
+      { class: "trip-crew", "aria-label": "Crew" },
+      fields.el,
+      h("p", { class: "trip-crew__hint" }, "Changes save automatically. ", status),
+    ),
+    cleanup() {
+      document.removeEventListener("visibilitychange", onHide);
+      flush();
+    },
   };
 }

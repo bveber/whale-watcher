@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Review |
+| **Status** | Done (merged in PR #3) |
 | **Type** | Feature |
 | **Branch** | `005-review-trips-claude` |
 | **Requirements touched** | FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, FR-28 (new: delete/undo trips), FR-27 (no GPS edits); reuses FR-15, FR-16 |

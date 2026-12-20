@@ -56,6 +56,19 @@ test("starting a trip ends the previous in-progress trip (spec 004 Q5)", async (
   store.close();
 });
 
+test("updateTripCrew changes only the crew and updatedAt (FR-29)", async () => {
+  const store = await openDb(freshName());
+  const t = trip({ captain: "Clint" });
+  await store.startTrip(t);
+  const updated = await store.updateTripCrew(t.id, { captain: "Zach", mate: "  Bree " }, at(30));
+  assert.deepEqual(updated, { ...t, captain: "Zach", mate: "Bree", updatedAt: at(30).toISOString() });
+  assert.deepEqual(await store.getTrip(t.id), updated);
+  const cleared = await store.updateTripCrew(t.id, { captain: "", mate: null }, at(31));
+  assert.equal(cleared.captain, null);
+  assert.equal(cleared.mate, null);
+  store.close();
+});
+
 test("ending a trip leaves no active trip (FR-17)", async () => {
   const store = await openDb(freshName());
   const t = trip();

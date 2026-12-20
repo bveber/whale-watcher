@@ -11,6 +11,12 @@
   --color-flash: #5fb3e6;
   --color-danger: #a4161a;
   --color-on-danger: #ffffff;
+  --tone-red: #b71c1c;
+  --tone-green: #1b6e2a;
+  --tone-orange: #f57c00;
+  --tone-on-orange: #1a0f00;
+  --tone-crew: #6a1b9a;
+  --tone-on-dark: #ffffff;
   --tap-min: 44px; /* NFR-3 minimum; real controls are larger */
   --radius: 0.75rem;
 
@@ -28,6 +34,9 @@
     --color-flash: #ffffff;
     --color-danger: #ff6b6b;
     --color-on-danger: #1a0000;
+    --tone-red: #c62828;
+    --tone-green: #2e7d32;
+    --tone-crew: #7b1fa2;
   }
 }
 
@@ -254,6 +263,13 @@ button {
   font-weight: 600;
 }
 
+.crew-fields,
+.crew-field {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .field input,
 .field select,
 .field textarea {
@@ -283,12 +299,12 @@ button {
 
 .btn--end {
   width: auto;
-  min-height: var(--tap-min);
-  padding: 0.25rem 0.875rem;
+  min-height: 3rem;
+  padding: 0.25rem 1rem;
   border-color: var(--color-danger);
   background: transparent;
   color: var(--color-danger);
-  font-size: 1rem;
+  font-size: 1.125rem;
 }
 
 .btn--end.is-armed {
@@ -303,18 +319,43 @@ button {
   gap: 0.5rem;
 }
 
+/* Bigger than the rest of the app: read and tapped on a moving boat (NFR-3).
+   Colors come from the config's `tone` (FR-11); the default is dark blue. */
 .behavior {
-  min-height: max(4rem, 8.5dvh);
+  --behavior-bg: var(--color-primary);
+  --behavior-fg: var(--color-on-primary);
+
+  min-height: max(4.75rem, 10dvh);
   padding: 0.375rem 0.5rem;
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--behavior-bg);
   border-radius: var(--radius);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-size: 1.125rem;
+  background: var(--behavior-bg);
+  color: var(--behavior-fg);
+  font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.15;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.behavior--red {
+  --behavior-bg: var(--tone-red);
+  --behavior-fg: var(--tone-on-dark);
+}
+
+.behavior--green {
+  --behavior-bg: var(--tone-green);
+  --behavior-fg: var(--tone-on-dark);
+}
+
+.behavior--orange {
+  --behavior-bg: var(--tone-orange);
+  --behavior-fg: var(--tone-on-orange);
+}
+
+.behavior--crew {
+  --behavior-bg: var(--tone-crew);
+  --behavior-fg: var(--tone-on-dark);
 }
 
 .behavior:active {
@@ -336,7 +377,7 @@ button {
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--color-muted);
 }
 
@@ -392,6 +433,7 @@ button {
   border: 0;
   border-bottom: 1px solid var(--color-surface);
   background: none;
+  font-size: 1.125rem;
   text-align: left;
 }
 
@@ -461,6 +503,7 @@ button {
 }
 
 .trip-card__when,
+.trip-card__crew,
 .trip-card__count {
   grid-column: 1 / -1;
 }
@@ -537,6 +580,12 @@ button {
   margin: -0.5rem 0 0;
   color: var(--color-muted);
   font-weight: 600;
+}
+
+.trip-crew__hint {
+  margin: 0.5rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
 }
 
 .sighting-list-wrap {
@@ -653,19 +702,28 @@ button {
   margin-top: 0.5rem;
 }
 
-/* Short phones (iPhone SE/8 and smaller): tighten the grid so the event
-   list keeps a few rows visible. Targets stay well above 44px (NFR-3). */
+/* Shorter screens, which include most iPhones in a Safari tab (the toolbars
+   take the room): tighten the grid so about 3 sightings stay visible under
+   it. Targets stay well above 44px (NFR-3). */
 @media (max-height: 700px) {
   .screen--logging {
     gap: 0.5rem;
   }
 
   .screen--logging .screen__title {
-    font-size: 1.125rem;
+    font-size: 1.25rem;
   }
 
   .behavior {
+    min-height: 3.75rem;
+    font-size: 1.25rem;
+  }
+}
+
+/* Very short screens (an iPhone SE in a Safari tab). */
+@media (max-height: 600px) {
+  .behavior {
     min-height: 3.25rem;
-    font-size: 1rem;
+    font-size: 1.125rem;
   }
 }
