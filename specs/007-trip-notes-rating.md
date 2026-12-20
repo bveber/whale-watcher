@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Progress |
+| **Status** | In Review |
 | **Type** | Feature |
 | **Branch** | `007-trip-notes-rating-claude` |
 | **Requirements touched** | FR-17, FR-18 (a short "Trip ended" step after ending), FR-21 (**Starred only** filter), FR-22 (star and notes on the trip card), FR-23, FR-24 (star and notes on trip detail); new FR-34 (trip notes), FR-35 (star); REQUIREMENTS.md §4 data model |
@@ -126,7 +126,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] E2E flows and screenshots (see Testing approach)
 - [x] Docs: `DECISIONS.md` (D-009); `REQUIREMENTS.md` (FR-17, FR-21 – FR-24, new FR-34 and FR-35, §4 data model); `DEV_SETUP.md` (file table, e2e list, phone checklist)
 - [ ] Manual real-phone check on the PR preview (owner)
-- [ ] Raise PR referencing this spec and its FR IDs
+- [x] Raise PR referencing this spec and its FR IDs
 
 ## 5. Approval
 
