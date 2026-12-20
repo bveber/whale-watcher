@@ -30,8 +30,10 @@ import {
   tripYear,
   tripsForYear,
   visibleEventsNewestFirst,
+  withGoProNote,
   yearOptions,
 } from "../web/js/trips.js";
+import { GOPRO_NOTE } from "../web/js/config/behaviors.js";
 
 const NOW = new Date(2026, 11, 19, 8, 47, 12); // 19 Dec 2026, 08:47:12 local
 
@@ -388,4 +390,15 @@ test("largestFit finds the exact edge, and keeps min when nothing fits (spec 009
   assert.equal(largestFit(() => true, { min: 22, max: 60 }), 60);
   assert.equal(largestFit(() => true, { min: 22, max: 10 }), 22, "a box smaller than the floor keeps the floor");
   assert.equal(largestFit((s) => s <= 30, { min: 20.5, max: 40.9 }), 30, "whole sizes only");
+});
+
+test("withGoProNote puts the GoPro words first, once, within 500 characters (spec 009 Q4)", () => {
+  assert.equal(GOPRO_NOTE, "GoPro in the water");
+  assert.equal(withGoProNote("", GOPRO_NOTE), "GoPro in the water");
+  assert.equal(withGoProNote(null, GOPRO_NOTE), "GoPro in the water");
+  assert.equal(withGoProNote("  Two whales near the boat ", GOPRO_NOTE), "GoPro in the water. Two whales near the boat");
+  assert.equal(withGoProNote("GoPro in the water. Two whales", GOPRO_NOTE), "GoPro in the water. Two whales");
+  const long = withGoProNote("x".repeat(500), GOPRO_NOTE);
+  assert.equal(long.length, 500);
+  assert.ok(long.startsWith("GoPro in the water. x"));
 });

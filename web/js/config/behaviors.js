@@ -32,6 +32,9 @@ export const BEHAVIORS = [
   { key: "other", label: "Other" },
 ];
 
+// The quick note offered after Other is tapped (spec 009 Q4, Q5).
+export const GOPRO_NOTE = "GoPro in the water";
+
 // Behaviors that no longer have a button. Past sightings keep their old
 // name, because Escort, Calf and Mother are different behaviors (spec 006 Q8).
 export const RETIRED_BEHAVIORS = [

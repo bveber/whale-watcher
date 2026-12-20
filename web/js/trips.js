@@ -33,6 +33,19 @@ export function tripNotes(text) {
   return trimmed || null;
 }
 
+/** A sighting's note is capped at this many characters (the edit sheet's box). */
+export const EVENT_NOTE_MAX = 500;
+
+/**
+ * The note after "GoPro in the water" is tapped (spec 009 Q4): the GoPro words
+ * first, then anything already typed. Tapping it twice doesn't repeat them.
+ */
+export function withGoProNote(note, gopro) {
+  const typed = String(note ?? "").trim();
+  if (typed.startsWith(gopro)) return typed;
+  return (typed ? `${gopro}. ${typed}` : gopro).slice(0, EVENT_NOTE_MAX).trim();
+}
+
 /**
  * Build a new in-progress trip. The date is always today's (FR-7); `time` is
  * the scheduled "HH:MM" start, not the moment the button was tapped.

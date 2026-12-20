@@ -122,7 +122,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] Rename **Tail throw** and **Fluke**, plus the config test (FR-10, FR-11, Q3)
 - [x] Named text sizes and bigger text on every screen, buttons the same size (NFR-3, Q1)
 - [x] `largestFit` + unit tests, and each behavior label sized to its button (NFR-3, Q2)
-- [ ] `withGoProNote` + unit tests (Q4)
+- [x] `withGoProNote` + unit tests (Q4)
 - [ ] The **Other** pop-up, and the note on **Other** rows in the logging list (FR-12, FR-14, FR-15, FR-39, Q5 – Q7)
 - [ ] E2E flows and screenshots (see Testing approach)
 - [ ] Docs: `DECISIONS.md` (D-011: text sizes, each behavior label sized to its button, the new names, the **Other** pop-up and its GoPro note; revisits D-006's names); `REQUIREMENTS.md` (FR-11's note on names, FR-14, new FR-39, NFR-3); `DEV_SETUP.md` (e2e list, phone checklist); `OPEN_QUESTIONS.md` (nothing open expected)
