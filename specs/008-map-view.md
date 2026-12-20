@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Progress |
+| **Status** | In Review |
 | **Type** | Feature |
 | **Branch** | `008-map-view-claude` |
 | **Requirements touched** | FR-21 (**Show on map** on the trip list), FR-23, FR-24 (locations and **Show on map** on trip detail), FR-36 (new: map of the trips in Review), FR-37 (new: pins grouped by trip, time and place), FR-38 (new: a sighting's location on trip detail), NFR-1 (map pictures need signal), NFR-6 (map pictures come from OpenStreetMap), REQUIREMENTS.md overview ("no map view"); revisits D-004 (no coordinates shown); D-002 (a new library) |
@@ -140,7 +140,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] E2E flows and screenshots (see Testing approach), with tile requests blocked
 - [x] Docs: `DECISIONS.md` (D-010: Leaflet, OpenStreetMap, grouping numbers, 30 trip colors, locations on trip detail, which revisits D-004's "no coordinates"); `REQUIREMENTS.md` (overview's "no map view", FR-21, FR-23, FR-24, new FR-36 – FR-38, NFR-1 note on map pictures, NFR-6); `DEV_SETUP.md` (where Leaflet lives and how to update it, e2e list, phone checklist); `OPEN_QUESTIONS.md` (nothing open expected)
 - [ ] Manual real-phone check on the PR preview (owner)
-- [ ] Raise PR referencing this spec and its FR IDs
+- [x] Raise PR referencing this spec and its FR IDs
 
 ## 5. Approval
 
