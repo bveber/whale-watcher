@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Review (revision 2) |
+| **Status** | Done (merged in PR #6) |
 | **Type** | Feature |
 | **Branch** | `007-trip-notes-rating-claude` |
 | **Requirements touched** | FR-17, FR-18 (a short "Trip ended" step after ending), FR-21 (**Starred only** filter), FR-22 (star and notes on the trip card), FR-23, FR-24 (star and notes on trip detail; revision 2: a **Done** button); new FR-34 (trip notes), FR-35 (star); REQUIREMENTS.md §4 data model |
