@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Progress (revision 2) |
+| **Status** | In Review (revision 2) |
 | **Type** | Feature |
 | **Branch** | `003-remote-sync-claude` |
 | **Requirements touched** | FR-2, FR-25 (also saved online), NFR-1, NFR-2 (unchanged, must still hold), NFR-4 (one trip in progress *per phone*), NFR-6 (amended), overview "Out of scope" (accounts, sharing); new FR-30 – FR-33; REQUIREMENTS.md §4 data model |
@@ -192,7 +192,7 @@ Firebase is Google Cloud, so it matches your preference. It never sleeps, needs 
 - [x] *Revision 2:* one trip in progress per phone: `phoneId`, the `Store` trip methods, merge, Home and Review (Q16, Q17) + unit and e2e tests
 - [x] *Revision 2:* fill in the logbook UID in `firebase/firestore.rules`; docs: `DECISIONS.md` (D-008; D-004 and D-007 amended), `REQUIREMENTS.md` (FR-2, FR-30, FR-32, NFR-4, NFR-6, overview, §4), `DEV_SETUP.md` (§5), `CLAUDE.md` rule 6, `implement-spec` skill
 - [ ] Manual real-phone check on the PR preview (owner)
-- [ ] Raise PR referencing this spec and its FR IDs
+- [x] Raise PR referencing this spec and its FR IDs
 
 ## 5. Approval
 
