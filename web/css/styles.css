@@ -473,7 +473,16 @@ button {
 
 .event__behavior {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An Other sighting's note, beside it on one line (spec 009 Q7). */
+.event__note {
+  font-weight: 400;
 }
 
 .event__time {

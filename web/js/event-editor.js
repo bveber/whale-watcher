@@ -1,12 +1,13 @@
 // Edit sheet for one sighting (FR-15, FR-16), shared by the logging screen and
-// trip detail (spec 005). Every change saves automatically; there is no Save
-// button. Only the behavior, the note and deletion can change: a sighting's
-// time and GPS location are never edited (OQ-8, spec 005).
+// trip detail (spec 005), and the pop-up after Other (FR-39, spec 009). Every
+// change saves automatically; there is no Save button. Only the behavior, the
+// note and deletion can change: a sighting's time and GPS location are never
+// edited (OQ-8, spec 005).
 
 import { h } from "./dom.js";
-import { BEHAVIORS, behaviorLabel } from "./config/behaviors.js";
-import { formatClockSeconds } from "./trips.js";
-import { field, openSheet, sheetHeader, twoTapConfirm } from "./ui.js";
+import { BEHAVIORS, GOPRO_NOTE, behaviorLabel } from "./config/behaviors.js";
+import { EVENT_NOTE_MAX, formatClockSeconds, withGoProNote } from "./trips.js";
+import { autoSaver, field, openSheet, sheetHeader, twoTapConfirm } from "./ui.js";
 
 /** Notes save this long after the last keystroke (and immediately on Back). */
 const NOTE_SAVE_DELAY_MS = 300;
@@ -26,7 +27,7 @@ export function openEventEditor({ store, event, onChange, onDelete }) {
       ? null
       : h("option", { value: event.behaviorType, selected: true }, behaviorLabel(event.behaviorType)),
   );
-  const note = h("textarea", { id: "edit-note", rows: 3, maxlength: "500", placeholder: "Optional note" });
+  const note = h("textarea", { id: "edit-note", rows: 3, maxlength: String(EVENT_NOTE_MAX), placeholder: "Optional note" });
   note.value = event.note ?? "";
   const status = h("span", { class: "sheet__status", role: "status" });
 
@@ -106,6 +107,45 @@ export function openEventEditor({ store, event, onChange, onDelete }) {
       sheet.dialog.close();
     },
   });
+}
+
+/**
+ * The pop-up after Other is logged (FR-39, spec 009): one tap on GoPro in the
+ * water, or a typed note. The sighting is already saved, so closing it any
+ * way keeps a plain Other. onChange(updated) is called after each saved change.
+ */
+export function openOtherSheet({ store, event, onChange }) {
+  const saver = autoSaver();
+  // No autofocus: the keyboard would cover the GoPro button (spec 009 Q6).
+  const note = h("textarea", { id: "other-note", rows: 2, maxlength: String(EVENT_NOTE_MAX) });
+  const saveNote = (text) => store.updateEvent(event.id, { note: text }).then(onChange);
+  const saveTyped = () => saveNote(note.value);
+  note.addEventListener("input", () => saver.later(saveTyped));
+  note.addEventListener("blur", () => saver.flush());
+
+  const close = () => sheet.dialog.close();
+  const gopro = h("button", { type: "button", class: "btn btn--primary" }, GOPRO_NOTE);
+  gopro.addEventListener("click", () => {
+    saver.now(() => saveNote(withGoProNote(note.value, GOPRO_NOTE)));
+    close();
+  });
+
+  const title = `${behaviorLabel(event.behaviorType)} · ${formatClockSeconds(event.timestamp)}`;
+  const sheet = openSheet(
+    [
+      sheetHeader(title, close, saver.status),
+      h(
+        "div",
+        { class: "form" },
+        gopro,
+        field("What did you see? (optional)", note),
+        h("p", { class: "sheet__hint" }, "Changes save automatically."),
+        h("button", { type: "button", class: "btn btn--secondary", onclick: close }, "Done"),
+      ),
+    ],
+    { label: "Other" },
+  );
+  sheet.closed.then(() => saver.stop());
 }
 
 /** Close any open sheet: call from a screen's cleanup when leaving it. */

@@ -9,7 +9,7 @@ import { buildEvent, formatClockSeconds, largestFit, tripTitle, visibleEventsNew
 import { currentCoords, locationStatus, onLocationStatus, startLocation, stopLocation } from "../location.js";
 import { allowScreenOff, keepScreenOn } from "../wakelock.js";
 import { flash, twoTapConfirm } from "../ui.js";
-import { closeSheets, openEventEditor } from "../event-editor.js";
+import { closeSheets, openEventEditor, openOtherSheet } from "../event-editor.js";
 import { showTripEndedOnHome } from "./home.js";
 
 const GPS_TEXT = {
@@ -30,6 +30,7 @@ export async function renderLogging(root, { store }, tripId) {
   }
 
   let events = visibleEventsNewestFirst(await store.listEvents(tripId));
+  let shown = true;
 
   startLocation();
   keepScreenOn();
@@ -54,14 +55,21 @@ export async function renderLogging(root, { store }, tripId) {
   }
 
   function eventRow(event) {
+    // "Other" says nothing by itself, so its note shows beside it (spec 009 Q7).
+    const showNote = event.behaviorType === "other" && event.note;
     return h(
       "li",
       {},
       h(
         "button",
         { type: "button", class: "event", onclick: () => openEditor(event) },
-        h("span", { class: "event__behavior" }, behaviorLabel(event.behaviorType)),
-        event.note ? h("span", { class: "event__icon", title: "Has a note", "aria-label": "has note" }, "✎") : null,
+        h(
+          "span",
+          { class: "event__behavior" },
+          behaviorLabel(event.behaviorType),
+          showNote ? h("span", { class: "event__note" }, ` · ${event.note}`) : null,
+        ),
+        event.note && !showNote ? h("span", { class: "event__icon", title: "Has a note", "aria-label": "has note" }, "✎") : null,
         event.latitude !== null ? h("span", { class: "event__icon", title: "Location saved", "aria-label": "location saved" }, "📍") : null,
         h("time", { class: "event__time", datetime: event.timestamp }, formatClockSeconds(event.timestamp)),
       ),
@@ -77,6 +85,11 @@ export async function renderLogging(root, { store }, tripId) {
       events = visibleEventsNewestFirst([event, ...events]);
       error.hidden = true;
       renderList();
+      // After the save, never before it, so Other stays one tap (FR-12, FR-39).
+      // Not over another sheet (a double tap), nor once the screen has closed.
+      if (behavior.key === "other" && shown && !document.querySelector("dialog.sheet[open]")) {
+        openOtherSheet({ store, event, onChange: replaceEvent });
+      }
     } catch {
       error.textContent = `Couldn't save "${behavior.label}". Please tap it again.`;
       error.hidden = false;
@@ -143,6 +156,7 @@ export async function renderLogging(root, { store }, tripId) {
   const stopFitting = fitLabelsWhileShown(grid);
 
   return () => {
+    shown = false;
     stopFitting();
     unsubscribeGps();
     disarmEnd();
