@@ -33,6 +33,8 @@ test("the owner's grid order and colors (spec 006)", () => {
 test("renamed behaviors relabel old sightings; retired ones keep their old name (spec 006 Q8)", () => {
   assert.equal(behaviorLabel("head_lunge"), "Chin slap");
   assert.equal(behaviorLabel("competition_pod"), "Comp pod");
+  assert.equal(behaviorLabel("peduncle_throw"), "Tail throw"); // spec 009 Q3
+  assert.equal(behaviorLabel("fluke_up_dive"), "Fluke");
   assert.equal(behaviorLabel("blow"), "Blow");
   assert.equal(behaviorLabel("logging"), "Logging (resting)");
   assert.equal(behaviorLabel("mother_calf"), "Mother & calf");

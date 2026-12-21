@@ -89,6 +89,57 @@ test("log, edit, delete, survive a reload, resume, and end a trip", async ({ pag
   await expect(homeActions(page)).toHaveText(["Log a trip", "Review"]);
 });
 
+/** Each behavior button's height, its label's size, and whether the label fits inside its padding. */
+function measureGrid(page) {
+  return grid(page)
+    .getByRole("button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const label = button.querySelector(".behavior__label").getBoundingClientRect();
+        const style = getComputedStyle(button);
+        const px = (...names) => names.reduce((sum, name) => sum + parseFloat(style[name]), 0);
+        const { width, height } = button.getBoundingClientRect();
+        return {
+          text: button.textContent,
+          height,
+          minHeight: px("minHeight"),
+          size: parseFloat(getComputedStyle(button.firstChild).fontSize),
+          floor: px("fontSize"),
+          fits:
+            label.width <= width - px("paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth") &&
+            label.height <= height - px("paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"),
+        };
+      }),
+    );
+}
+
+test("each behavior label is as big as its button allows, and buttons keep their size (spec 009 Q2)", async ({ page }) => {
+  await startKaiTrip(page);
+  await expect(grid(page).getByRole("button", { name: "Tail throw", exact: true })).toBeVisible(); // spec 009 Q3
+  await expect(grid(page).getByRole("button", { name: "Fluke", exact: true })).toBeVisible();
+
+  const check = async () => {
+    const buttons = await measureGrid(page);
+    for (const b of buttons) {
+      expect(b.fits, `${b.text} fits its button`).toBe(true);
+      expect(b.size, `${b.text} is never smaller than before`).toBeGreaterThanOrEqual(b.floor);
+      expect(b.height, `${b.text} keeps its CSS height`).toBeCloseTo(b.minHeight, 0);
+    }
+    const heights = new Set(buttons.map((b) => b.height));
+    expect([...heights], "every button is the same height").toHaveLength(1);
+    const size = (text) => buttons.find((b) => b.text === text).size;
+    expect(size("Fluke")).toBeGreaterThan(size("Tail throw"));
+    return { height: [...heights][0], fluke: size("Fluke") };
+  };
+
+  const tall = await check();
+  // A shorter screen (Safari's toolbars showing) has shorter buttons: the labels are refitted.
+  await page.setViewportSize({ width: 390, height: 560 });
+  await expect.poll(async () => (await measureGrid(page)).find((b) => b.text === "Fluke").size).toBeLessThan(tall.fluke);
+  const short = await check();
+  expect(short.height).toBeLessThan(tall.height);
+});
+
 test("rapid repeat taps each log an event (FR-12)", async ({ page }) => {
   await startKaiTrip(page);
   const escort = grid(page).getByRole("button", { name: "Escort", exact: true });
@@ -213,4 +264,74 @@ test("the edit sheet closes with Back, the phone's back gesture, or a backdrop t
   // After closing with a button, Back leaves the screen as normal (no dead entries).
   await page.goBack();
   await expect(heading).toHaveText("Kai: start time");
+});
+
+test.describe("the pop-up after Other (FR-39, spec 009)", () => {
+  const popup = (page) => page.getByRole("dialog", { name: "Other" });
+
+  test("GoPro in the water saves a note in one more tap", async ({ page }) => {
+    await startKaiTrip(page);
+    await tap(page, "Other");
+    await expect(page.getByText("1 logged")).toBeVisible(); // saved before the pop-up (FR-12)
+    await expect(popup(page)).toBeVisible();
+    await expect(popup(page).getByLabel("What did you see? (optional)")).not.toBeFocused(); // no keyboard (Q6)
+    await popup(page).getByRole("button", { name: "GoPro in the water" }).click();
+    await expect(popup(page)).toHaveCount(0);
+    await expect(rowLabels(page)).toHaveText(["Other · GoPro in the water"]);
+    await expect(rows(page).getByLabel("has note")).toHaveCount(0); // the note shows instead of ✎ (Q7)
+    await sheetHistorySettled(page);
+
+    // Trip detail shows it like any other note.
+    await page.getByRole("button", { name: "End trip" }).click();
+    await page.getByRole("button", { name: "Tap again to end" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Review" }).click();
+    await page.locator(".trip-card").first().click();
+    await expect(page.locator(".sighting__note")).toHaveText("GoPro in the water");
+  });
+
+  test("a typed note saves by itself, and GoPro goes before it", async ({ page }) => {
+    await startKaiTrip(page);
+    await tap(page, "Other");
+    await popup(page).getByLabel("What did you see? (optional)").fill("Two whales near the boat");
+    await expect(popup(page).getByText("Saved ✓")).toBeVisible();
+    await popup(page).getByRole("button", { name: "Done" }).click();
+    await expect(rowLabels(page)).toHaveText(["Other · Two whales near the boat"]);
+    await sheetHistorySettled(page);
+    await page.reload();
+    await expect(rowLabels(page)).toHaveText(["Other · Two whales near the boat"]);
+
+    await tap(page, "Other");
+    await popup(page).getByLabel("What did you see? (optional)").fill("Calf close by");
+    await popup(page).getByRole("button", { name: "GoPro in the water" }).click();
+    await expect(rowLabels(page)).toHaveText(["Other · GoPro in the water. Calf close by", "Other · Two whales near the boat"]);
+  });
+
+  test("Back, the phone's Back and the dimmed screen close it, keeping one plain Other", async ({ page }) => {
+    await startKaiTrip(page);
+    await tap(page, "Other");
+    await popup(page).getByRole("button", { name: "‹ Back" }).click();
+    await expect(popup(page)).toHaveCount(0);
+    await sheetHistorySettled(page);
+
+    await tap(page, "Other");
+    await expect(popup(page)).toBeVisible();
+    await page.goBack();
+    await expect(popup(page)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kai · 9:50 AM"); // still logging
+
+    await tap(page, "Other");
+    await expect(popup(page)).toBeVisible();
+    await page.mouse.click(200, 150); // the dimmed screen, over Breach and Spyhop
+    await expect(popup(page)).toHaveCount(0);
+    await expect(page.getByText("3 logged")).toBeVisible(); // the tap logged nothing
+    await expect(rowLabels(page)).toHaveText(["Other", "Other", "Other"]);
+  });
+
+  test("no other behavior opens it", async ({ page }) => {
+    await startKaiTrip(page);
+    for (const label of ["Breach", "Tail throw", "Fluke", "Escort"]) await tap(page, label);
+    await expect(page.getByText("4 logged")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
 });

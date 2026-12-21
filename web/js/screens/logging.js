@@ -5,11 +5,11 @@
 import { h } from "../dom.js";
 import { navigate } from "../router.js";
 import { BEHAVIORS, behaviorLabel } from "../config/behaviors.js";
-import { buildEvent, formatClockSeconds, tripTitle, visibleEventsNewestFirst } from "../trips.js";
+import { buildEvent, formatClockSeconds, largestFit, tripTitle, visibleEventsNewestFirst } from "../trips.js";
 import { currentCoords, locationStatus, onLocationStatus, startLocation, stopLocation } from "../location.js";
 import { allowScreenOff, keepScreenOn } from "../wakelock.js";
 import { flash, twoTapConfirm } from "../ui.js";
-import { closeSheets, openEventEditor } from "../event-editor.js";
+import { closeSheets, openEventEditor, openOtherSheet } from "../event-editor.js";
 import { showTripEndedOnHome } from "./home.js";
 
 const GPS_TEXT = {
@@ -30,6 +30,7 @@ export async function renderLogging(root, { store }, tripId) {
   }
 
   let events = visibleEventsNewestFirst(await store.listEvents(tripId));
+  let shown = true;
 
   startLocation();
   keepScreenOn();
@@ -54,14 +55,21 @@ export async function renderLogging(root, { store }, tripId) {
   }
 
   function eventRow(event) {
+    // "Other" says nothing by itself, so its note shows beside it (spec 009 Q7).
+    const showNote = event.behaviorType === "other" && event.note;
     return h(
       "li",
       {},
       h(
         "button",
         { type: "button", class: "event", onclick: () => openEditor(event) },
-        h("span", { class: "event__behavior" }, behaviorLabel(event.behaviorType)),
-        event.note ? h("span", { class: "event__icon", title: "Has a note", "aria-label": "has note" }, "✎") : null,
+        h(
+          "span",
+          { class: "event__behavior" },
+          behaviorLabel(event.behaviorType),
+          showNote ? h("span", { class: "event__note" }, ` · ${event.note}`) : null,
+        ),
+        event.note && !showNote ? h("span", { class: "event__icon", title: "Has a note", "aria-label": "has note" }, "✎") : null,
         event.latitude !== null ? h("span", { class: "event__icon", title: "Location saved", "aria-label": "location saved" }, "📍") : null,
         h("time", { class: "event__time", datetime: event.timestamp }, formatClockSeconds(event.timestamp)),
       ),
@@ -77,6 +85,11 @@ export async function renderLogging(root, { store }, tripId) {
       events = visibleEventsNewestFirst([event, ...events]);
       error.hidden = true;
       renderList();
+      // After the save, never before it, so Other stays one tap (FR-12, FR-39).
+      // Not over another sheet (a double tap), nor once the screen has closed.
+      if (behavior.key === "other" && shown && !document.querySelector("dialog.sheet[open]")) {
+        openOtherSheet({ store, event, onChange: replaceEvent });
+      }
     } catch {
       error.textContent = `Couldn't save "${behavior.label}". Please tap it again.`;
       error.hidden = false;
@@ -116,7 +129,7 @@ export async function renderLogging(root, { store }, tripId) {
     BEHAVIORS.map((behavior) => {
       const tone = behavior.tone ? ` behavior--${behavior.tone}` : "";
       const props = { type: "button", class: `behavior${tone}`, dataset: { key: behavior.key } };
-      const button = h("button", props, behavior.label);
+      const button = h("button", props, h("span", { class: "behavior__label" }, behavior.label));
       button.addEventListener("click", () => logBehavior(behavior, button));
       return button;
     }),
@@ -140,12 +153,65 @@ export async function renderLogging(root, { store }, tripId) {
       h("section", { class: "event-list-wrap" }, empty, list),
     ),
   );
+  const stopFitting = fitLabelsWhileShown(grid);
 
   return () => {
+    shown = false;
+    stopFitting();
     unsubscribeGps();
     disarmEnd();
     stopLocation();
     allowScreenOff();
     closeSheets();
   };
+}
+
+/**
+ * Each behavior label as big as its button allows (spec 009 Q2), refitted
+ * when the grid changes size (the buttons' height follows the screen's).
+ * Returns a cleanup function.
+ */
+function fitLabelsWhileShown(grid) {
+  let lastSize = "";
+  const refit = () => {
+    const size = `${grid.clientWidth}x${grid.clientHeight}`;
+    if (size === lastSize) return;
+    fitBehaviorLabels(grid);
+    lastSize = `${grid.clientWidth}x${grid.clientHeight}`;
+  };
+  const observer = new ResizeObserver(refit);
+  observer.observe(grid);
+  refit();
+  return () => observer.disconnect();
+}
+
+function fitBehaviorLabels(grid) {
+  const buttons = [...grid.querySelectorAll(".behavior")];
+  const labels = buttons.map((button) => button.querySelector(".behavior__label"));
+  // Measure every button at its CSS size first: a label being tried bigger
+  // can stretch its whole grid row.
+  labels.forEach((label) => label.style.removeProperty("font-size"));
+  const boxes = buttons.map((button) => {
+    const style = getComputedStyle(button);
+    const px = (...names) => names.reduce((sum, name) => sum + (parseFloat(style[name]) || 0), 0);
+    // Exact sizes: whole pixels round down, and a label 0.1px too tall grows its row.
+    const { width, height } = button.getBoundingClientRect();
+    return {
+      floor: px("fontSize"),
+      width: width - px("paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"),
+      height: height - px("paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"),
+    };
+  });
+  labels.forEach((label, i) => {
+    const { floor, width, height } = boxes[i];
+    if (width <= 0 || height <= 0) return; // not laid out: keep the CSS size
+    // The label wraps only between words, so a word too wide for the box
+    // widens the label past it and fails the test.
+    const fits = (size) => {
+      label.style.fontSize = `${size}px`;
+      const box = label.getBoundingClientRect();
+      return box.width <= width && box.height <= height;
+    };
+    label.style.fontSize = `${largestFit(fits, { min: floor, max: height })}px`;
+  });
 }

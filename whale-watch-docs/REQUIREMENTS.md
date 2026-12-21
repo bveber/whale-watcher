@@ -2,7 +2,7 @@
 
 Status: v0.2 (platform changed to mobile web app, D-002)
 Owner: Project owner (human)
-Last updated: 2026-12-20 (spec 008)
+Last updated: 2026-12-20 (spec 009)
 
 Requirement IDs are stable. Do not renumber; deprecate with a strikethrough note and add new IDs at the end of each section.
 
@@ -51,15 +51,16 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 ### 2.3 Live logging screen
 
 - **FR-10** — The logging screen presents **12 behavior buttons arranged in a 6×2 grid** (6 rows × 2 columns). Breach and Spyhop are on top, and Mother, Calf and Escort sit together (D-006).
-- **FR-11** — Behavior labels, their grid positions and their button colors are defined in a single configuration source (`web/js/config/behaviors.js`) so the owner can reorder buttons to put the most frequent behaviors in the most convenient positions without touching layout code. Breach is red, Spyhop green, Comp pod orange, and Mother, Calf and Escort share one purple; the rest are dark blue (D-006).
+- **FR-11** — Behavior labels, their grid positions and their button colors are defined in a single configuration source (`web/js/config/behaviors.js`) so the owner can reorder buttons to put the most frequent behaviors in the most convenient positions without touching layout code. Breach is red, Spyhop green, Comp pod orange, and Mother, Calf and Escort share one purple; the rest are dark blue (D-006). Peduncle throw and Fluke-up dive were renamed **Tail throw** and **Fluke**; past sightings show the new names (D-011).
 - **FR-12** — Tapping a behavior button immediately creates a new **event** on the current trip. No confirmation step; logging must be one tap.
 - **FR-13** — Each event records at minimum: behavior type and timestamp (device time at tap). Additional fields: see OQ-3.
-- **FR-14** — The logging screen shows the trip's events as they accumulate (most recent first), displaying simple data elements per event (behavior name, time).
+- **FR-14** — The logging screen shows the trip's events as they accumulate (most recent first), displaying simple data elements per event (behavior name, time). An **Other** sighting also shows its note on the same line, cut with "…" if long: "Other · GoPro in the water" (D-011).
 - **FR-15** — For any event, the user can add or edit an **optional free-text note**.
 - **FR-16** — For any event, the user can **change its behavior type** after creation (e.g., correcting a mis-tap).
 - **FR-17** — The logging screen has an **End trip** button that finishes logging for the trip and marks it ended. Home then opens with a **Trip ended** panel for the trip's star and notes (FR-34, FR-35), closed with **Done**. Trips ended by **End & start new** or **End & continue** don't show it (D-009).
 - **FR-18** — Ending a trip requires a confirmation step (to prevent accidental endings), but the confirmation must be lightweight (single extra tap).
 - **FR-27** — When an event is created (FR-12), the app also captures the device's current geographic coordinates (latitude/longitude) via the browser Geolocation API (requires HTTPS and the user's location permission) and stores them on the event. This capture must not block or delay event creation (see NFR-2): if a location fix isn't available yet or location access is off/denied, the event is still created immediately and its coordinates are stored as null. Coordinates are never backfilled after the fact, and are never edited afterwards (D-004).
+- **FR-39** — After an **Other** sighting is saved (FR-12), a pop-up opens with a **GoPro in the water** button, which saves those words as the sighting's note and closes it, and an optional **What did you see?** box that saves by itself, then **Done**. If something was typed, the GoPro words go before it. **Done**, **‹ Back**, the phone's Back or a tap on the dimmed screen close it, keeping the sighting. Other behaviors open no pop-up (D-011).
 
 ### 2.4 Resuming ended trips
 
@@ -97,7 +98,7 @@ GPS tracking is now in scope for v1 (see FR-27) but is limited to tagging each e
 
 - **NFR-1 (Offline-first)** — Every feature above must work with no network connectivity once the app has been loaded at least once (app shell cached by a service worker). No feature may block on a network call. The one exception is the map's pictures (FR-36): without signal, the map shows its pins on a plain background and says it needs signal (D-010).
 - **NFR-2 (Speed of capture)** — From app-in-foreground on the logging screen, recording a behavior takes exactly one tap and reflects in the event list in under 500 ms.
-- **NFR-3 (Outdoor usability)** — Behavior buttons must be large touch targets (≥ 44 CSS px, ideally larger) and legible in bright sunlight; respect the user's browser/OS text size where feasible. The logging screen uses larger buttons and text than the rest of the app (D-006).
+- **NFR-3 (Outdoor usability)** — Behavior buttons must be large touch targets (≥ 44 CSS px, ideally larger) and legible in bright sunlight; respect the user's browser/OS text size where feasible. The logging screen uses larger buttons and text than the rest of the app (D-006). Text is about a fifth larger than in v1 with buttons kept the same size, and each behavior label is sized to fill its button (D-011).
 - **NFR-4 (Data safety)** — Writes are committed immediately on each event; no batching that could lose events on crash. At most one trip is in progress on each phone (D-004, D-008).
 - **NFR-5 (Platform)** — Mobile web app (PWA) for phone browsers: iOS Safari 16.4+ and current Android Chrome, portrait-oriented layout for v1, installable to the Home Screen, served over HTTPS. Plain HTML/CSS/JavaScript with no build step unless a decision in DECISIONS.md says otherwise (see D-002, which supersedes D-001). One library is copied into the app unchanged: Leaflet, for the map (D-010).
 - **NFR-6 (Privacy)** — No analytics or tracking. Trip and event data, including coordinates, leaves the device only for a signed-in phone, only to the project's Firebase database over HTTPS, and is readable only by phones signed in to the shared logbook (and the owner as the Firebase project's administrator). The host (GitHub Pages) serves only static app files; no trip/event data is ever sent to it. PR previews and development copies save to separate test areas (spec 003). While a map is open, its pictures are downloaded from OpenStreetMap, which can tell roughly which area is on screen; no trips, sightings or notes are sent there (D-010).

@@ -33,6 +33,19 @@ export function tripNotes(text) {
   return trimmed || null;
 }
 
+/** A sighting's note is capped at this many characters (the edit sheet's box). */
+export const EVENT_NOTE_MAX = 500;
+
+/**
+ * The note after "GoPro in the water" is tapped (spec 009 Q4): the GoPro words
+ * first, then anything already typed. Tapping it twice doesn't repeat them.
+ */
+export function withGoProNote(note, gopro) {
+  const typed = String(note ?? "").trim();
+  if (typed.startsWith(gopro)) return typed;
+  return (typed ? `${gopro}. ${typed}` : gopro).slice(0, EVENT_NOTE_MAX).trim();
+}
+
 /**
  * Build a new in-progress trip. The date is always today's (FR-7); `time` is
  * the scheduled "HH:MM" start, not the moment the button was tapped.
@@ -266,6 +279,25 @@ export function mapPins(trips, events, { radiusM, gapMs, colorCount }) {
 export function formatCoords(event) {
   if (!hasLocation(event)) return "";
   return `Lat ${event.latitude.toFixed(5)}, Long ${event.longitude.toFixed(5)}`;
+}
+
+// ---------- Behavior labels (spec 009) ----------
+
+/**
+ * The largest whole size from `min` to `max` for which `fits(size)` is true,
+ * assuming bigger never fits better. `min` when nothing fits: the floor
+ * (spec 009 Q2: never smaller than before).
+ */
+export function largestFit(fits, { min, max }) {
+  let lo = Math.ceil(min);
+  let hi = Math.floor(max);
+  if (hi <= lo || !fits(lo)) return lo;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (fits(mid)) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
 }
 
 // ---------- Cloud backup (spec 003) ----------

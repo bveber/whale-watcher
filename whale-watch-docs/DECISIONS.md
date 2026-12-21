@@ -14,6 +14,20 @@ Format:
 
 ---
 
+## D-011 — Bigger text, Tail throw and Fluke, and a pop-up for Other (spec 009) (2026-12-20)
+**Resolves:** — (owner request from user feedback; revisits D-006's names)
+**Decision:**
+- **Text about a fifth bigger** on every screen, with **buttons the same size** (padding shrinks instead). Sizes are named once at the top of `styles.css`. The map (pictures, credit, pin numbers) and the Home title are unchanged. The logging screen's title keeps its old size, as its header has no room.
+- **Each behavior label as big as its own button allows** (owner). *Agent proposal, how:* `logging.js` tries whole pixel sizes and keeps the largest that fits inside the button's padding, never smaller than before. Words never split; a two-word label may go on two lines when that's bigger. Refitted when the grid changes size. *Not chosen:* one size for all 12.
+- **Peduncle throw → Tail throw, Fluke-up dive → Fluke.** Same behaviors and keys, so past sightings show the new names. **Tail slap** and **Tail throw** both stay (owner).
+- **Other opens a pop-up** after the sighting is saved, so logging stays one tap: **GoPro in the water**, or **What did you see? (optional)**, then **Done**. One quick choice only (owner). No keyboard until she taps the box.
+- **The GoPro mark is the sighting's note** (owner): "GoPro in the water", before anything typed. No new field, so nothing changes in storage or backup.
+- **An Other row on the logging screen shows its note**, "Other · GoPro in the water", in place of the ✎ (owner). Other behaviors keep the ✎.
+**Rationale:** Owner, 2026-12-20: "If a question is unanswered, assume your assumptions are good: 2. Each option as big as it allows. 3. Keep both 4. Save it as a note 5. Just GoPro is fine 7. Other is fine. After that, the spec is approved". User feedback asked for bigger text and a quick way to mark when the underwater GoPro went in.
+**Affects:** FR-11, FR-14, FR-39 (new), NFR-3, `web/css/styles.css`, `web/js/config/behaviors.js`, `web/js/screens/logging.js`, `web/js/event-editor.js`, `web/js/trips.js`, specs/009-bigger-text-other-popup.md
+
+---
+
 ## D-010 — Map of sightings, and locations for Happywhale (spec 008) (2026-12-20)
 **Resolves:** — (owner request; revisits D-002's "no libraries" and D-004's "no coordinates shown")
 **Decision:**

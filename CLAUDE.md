@@ -34,7 +34,7 @@ npm run check        # both
 ## Map
 - `web/js/app.js`: storage and routes. `router.js`: hash routes. `dom.js`: `h()` element builder.
 - `web/js/db.js`: `Store` (IndexedDB). `trips.js`: pure, unit-tested logic. `ui.js`: sheets, headers, two-tap confirm.
-- `web/js/screens/`: home, setup, logging, review, map, backup. `event-editor.js`: the shared sighting edit sheet.
+- `web/js/screens/`: home, setup, logging, review, map, backup. `event-editor.js`: the shared sighting edit sheet, and the pop-up after **Other**.
 - `web/js/config/`: the behavior buttons (labels, order, colors), boat time slots and crew names (D-006). `crew-fields.js`: the shared Captain and Mate dropdowns. `trip-extras.js`: the star, Trip notes and the Trip ended panel.
 - `tests/` (unit), `e2e/` (Playwright), `.github/workflows/` (CI, the live site on GitHub Pages, PR previews).
 
