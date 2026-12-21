@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | In Progress |
+| **Status** | In Review |
 | **Type** | Feature |
 | **Branch** | `009-bigger-text-other-popup-claude` |
 | **Requirements touched** | NFR-3 (bigger text, buttons the same size), FR-10 and FR-11 (two behaviors renamed), FR-12 (still one tap for **Other**: the pop-up comes after the sighting is saved), FR-14 (an **Other** sighting shows its note in the list), FR-15 (a quick note for **Other**), FR-39 (new: the **Other** pop-up); revisits D-006 (behavior names) |
@@ -139,7 +139,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] E2E flows and screenshots (see Testing approach)
 - [x] Docs: `DECISIONS.md` (D-011: text sizes, each behavior label sized to its button, the new names, the **Other** pop-up and its GoPro note; revisits D-006's names); `REQUIREMENTS.md` (FR-11's note on names, FR-14, new FR-39, NFR-3); `DEV_SETUP.md` (e2e list, phone checklist); `OPEN_QUESTIONS.md` (nothing open expected)
 - [ ] Manual real-phone check on the PR preview (owner)
-- [ ] Raise PR referencing this spec and its FR IDs
+- [x] Raise PR referencing this spec and its FR IDs
 
 ## 5. Approval
 
