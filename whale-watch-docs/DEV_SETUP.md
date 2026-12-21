@@ -34,11 +34,11 @@ Use `PORT=3000 npm run dev` to change the port. Both commands also print a **Net
 | Path | Purpose |
 |---|---|
 | `web/index.html`, `web/js/app.js` | App shell and entry point (storage + hash router) |
-| `web/js/config/behaviors.js` | **The 12 behavior buttons, their grid order and colors** (FR-11). Edit labels, order and `tone` here. |
+| `web/js/config/behaviors.js` | **The 12 behavior buttons, their grid order and colors** (FR-11). Edit labels, order and `tone` here. Also the words of the **GoPro in the water** quick note (`GOPRO_NOTE`, spec 009). |
 | `web/js/config/boats.js` | **Kai and Aloha start-time slots** (FR-4, FR-5). |
 | `web/js/config/crew.js` | **Captain and mate names** (FR-29), the same for every boat. |
 | `web/js/screens/` | Home, trip setup, logging, Review (trip list, trip detail, map) and Backup screens |
-| `web/js/event-editor.js` | The sighting edit sheet, shared by logging and trip detail |
+| `web/js/event-editor.js` | The sighting edit sheet, shared by logging and trip detail, and the pop-up after **Other** (spec 009) |
 | `web/js/crew-fields.js` | The Captain and Mate dropdowns, shared by trip setup and trip detail |
 | `web/js/trip-extras.js` | The star button and Trip notes box, and the **Trip ended** panel (spec 007) |
 | `web/js/config/map.js` | **The map** (spec 008): where map pictures come from, the pin grouping (250 m, 20 minutes) and the 30 trip colors |
@@ -53,6 +53,8 @@ Use `PORT=3000 npm run dev` to change the port. Both commands also print a **Net
 | `e2e/`, `playwright.config.mjs` | End-to-end UX flows (`npm run test:e2e`) |
 
 **Editing the config files:** the order in `behaviors.js` is the grid order, left to right and top to bottom. Never change a behavior's `key` once trips have been logged with it; change its `label` instead. To drop a behavior, move it to `RETIRED_BEHAVIORS`, so old sightings keep its name. `npm test` fails if there aren't exactly 12 behaviors, or if a key or time slot is invalid.
+
+**Text sizes:** the app's text sizes are named at the top of `web/css/styles.css` (`--text-small`, `--text-body`, `--text-large`, `--text-button`, `--text-title`, spec 009). Change them there to make all text bigger or smaller. The behavior buttons are the exception: `logging.js` sizes each label to fill its button.
 
 **Adding a file under `web/`:** add it to `PRECACHE_URLS` in `web/sw.js` and bump `CACHE_VERSION`. `npm test` fails if a JS module or a file under `web/vendor/` is missing from that list.
 
@@ -73,6 +75,8 @@ npm run check      # = npm test + npm run test:e2e
   - home shows exactly two actions;
   - start a Kai trip → log 3 behaviors → edit one, delete one → reload mid-trip → Resume → End trip (two taps);
   - the grid's first buttons are Breach and Spyhop;
+  - bigger text (spec 009): each behavior label fits inside its button, **Fluke** is bigger than **Tail throw**, no label is smaller than before, the buttons keep their height, and the labels are refitted on a shorter screen;
+  - the pop-up after **Other** (spec 009): the sighting is counted before it opens; **GoPro in the water** saves the note and closes it; a typed note saves by itself and survives a reload, with GoPro going before it; **‹ Back**, the phone's Back and a tap on the dimmed screen close it without logging anything else; no other behavior opens it; the logging list shows "Other · GoPro in the water";
   - the crew step (spec 006): Captain and Mate dropdowns, **Other…** with a typed name, Back, the Other boat form, and the crew on trip cards and trip detail (changed there and kept after a reload);
   - rapid repeat taps;
   - the Other boat form;
@@ -124,6 +128,9 @@ https://<github-user>.github.io/whale-watcher/pr-preview/pr-<N>/
 - [ ] Log a trip → Kai → a time slot. Pick a captain and a mate, then **Start trip**. The location permission prompt appears; allow it. "📍 GPS on" shows.
 - [ ] Tap 5 or so behaviors, including two quick taps on the same one. Every tap appears instantly, newest first, with 📍.
 - [ ] The buttons are easy to hit one-handed and readable in sunlight, and the colors are easy to tell apart. About 3 recent sightings still show under the grid.
+- [ ] Every behavior label fits inside its button, and the mixed sizes (big **Fluke**, smaller **Tail throw**) are easy to read. The text on other screens is easier to read, and nothing is cut off.
+- [ ] Tap **Other**: the pop-up opens. Tap **GoPro in the water**: it closes and the list shows "Other · GoPro in the …". Tap **Other** again, type a note with the phone keyboard (the keyboard mustn't hide **Done**), then tap **Done**.
+- [ ] With the pop-up open, tap the dimmed screen above it: it closes and nothing else is logged. It's quick to close when a whale breaches straight after.
 - [ ] Tap an event and change its behavior and note, then tap another event and delete it (two taps).
 - [ ] The screen doesn't dim or lock while you're on the logging screen.
 - [ ] Swipe the app closed and reopen it: Home shows **Resume trip**, and all events are intact.

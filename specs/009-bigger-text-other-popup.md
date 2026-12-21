@@ -104,6 +104,18 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - **A failed note save** shows "Couldn't save" in the pop-up's header, as the edit sheet does.
 - **iOS Safari:** check the keyboard doesn't hide **Done** while typing (the sheet scrolls; the keyboard's own **done** also closes the keyboard), and that a tap on the dimmed area closes the pop-up without logging the button under it.
 
+### Implementation notes (found while building)
+- **Sizes chosen** (`--text-*` at the top of `styles.css`): small grey text 17 px, ordinary text 18, text boxes, dropdowns and list rows 20, big buttons and screen titles 24. A few small labels went up less to keep room: the "In progress" badge 14 → 16, "Saved ✓" 14 → 16, and the title in a pop-up's header stays at 18, beside **‹ Back** and "Saved ✓".
+- **The logging screen's title** keeps its old size (22 px, 20 on shorter screens). Its header holds **‹ Home**, the trip and **End trip** on one line, and a bigger title wrapped.
+- **Button heights:** measured before and after on every screen at 390×664, 390×800 and 375×548. No button changed height. Button padding shrank to make room. **Done / Back to Home** on trip detail is 5 px shorter, since its padding shrank too. Text boxes are 4 px taller, trip cards 5 px. A sighting's location on trip detail now goes on two lines, "Lat 20.79000," then "Long -156.51000", which makes each row taller.
+- **Behavior label sizes** on an iPhone 13 (390 wide): Safari tab (60 px buttons): **Tail throw** 34 px on one line, **Comp pod** 32, **Fluke**, **Calf**, **Escort** and **Other** 42. Home Screen app (80 px buttons): **Fluke** and **Calf** 61, **Other** 59, **Tail throw** 34. iPhone SE in a tab (52 px buttons): 30–34. With today's button heights, one line was always bigger than two, except for **Pec slap** at 125% text. The buttons' side padding went from 8 to 12 px so the biggest labels don't touch the edges.
+- **Exact sizes:** whole-pixel measuring let a label be 0.1 px too tall, which grew its row by 0.1 px. The fit uses exact sizes (`getBoundingClientRect`), and the e2e test checks each button keeps its CSS height.
+- **At 125% text**, the behavior labels fill their buttons as at 100%. Elsewhere, the logging header was already cramped before this spec: the title wraps to "Kai · 9:50 / AM", and an armed **Tap again to end** goes on two lines. Not changed here.
+- **An Other note is cut short on the logging screen** at 390 px: "Other · GoPro in the …", because the 📍 and the time share the line. As approved (Q7: one line). Raised with the owner.
+- **Double tap on Other** logs two sightings, as before, but opens only one pop-up.
+- **The renamed labels on old sightings** are covered by the config unit test (`behaviorLabel("peduncle_throw")` is "Tail throw"), not by an e2e test: the key is unchanged, so new and old sightings are the same to the app.
+- **GoPro words** live in `config/behaviors.js` (`GOPRO_NOTE`), and the 500-character note limit is now one constant (`EVENT_NOTE_MAX`), shared with the edit sheet.
+
 ### Testing approach
 - **Unit (`npm test`):** `withGoProNote` with an empty note, a typed note, a note that already starts with the GoPro words, and a long note; `largestFit` finds the edge exactly, returns `min` when nothing fits and `max` when everything does; config test: the two new labels, and keys unchanged.
 - **E2E (`npm run test:e2e`):**
@@ -125,7 +137,7 @@ No item in `OPEN_QUESTIONS.md` is touched (there are none open).
 - [x] `withGoProNote` + unit tests (Q4)
 - [x] The **Other** pop-up, and the note on **Other** rows in the logging list (FR-12, FR-14, FR-15, FR-39, Q5 – Q7)
 - [x] E2E flows and screenshots (see Testing approach)
-- [ ] Docs: `DECISIONS.md` (D-011: text sizes, each behavior label sized to its button, the new names, the **Other** pop-up and its GoPro note; revisits D-006's names); `REQUIREMENTS.md` (FR-11's note on names, FR-14, new FR-39, NFR-3); `DEV_SETUP.md` (e2e list, phone checklist); `OPEN_QUESTIONS.md` (nothing open expected)
+- [x] Docs: `DECISIONS.md` (D-011: text sizes, each behavior label sized to its button, the new names, the **Other** pop-up and its GoPro note; revisits D-006's names); `REQUIREMENTS.md` (FR-11's note on names, FR-14, new FR-39, NFR-3); `DEV_SETUP.md` (e2e list, phone checklist); `OPEN_QUESTIONS.md` (nothing open expected)
 - [ ] Manual real-phone check on the PR preview (owner)
 - [ ] Raise PR referencing this spec and its FR IDs
 
